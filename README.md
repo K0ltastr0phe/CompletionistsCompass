@@ -75,7 +75,7 @@ dotnet build CompletionistsCompass/CompletionistsCompass.csproj -c Release -p:Ho
 
 Release builds write `dist/CompletionistsCompass/CompletionistsCompass.zip` and `SHA.txt`.
 
-GitHub Actions uses `BadMagic100/setup-hk` to fetch the API and dependencies, builds the DLL, and on a `v*` tag publishes the zip and SHA256. Game DLLs are never committed.
+GitHub Actions downloads the pinned Modding API, managed references, and dependency zips, retries failed downloads with backoff, and caches those zips. It builds the DLL, and on a `v*` tag publishes the zip and SHA256. Game DLLs are never committed.
 
 ## Credits
 

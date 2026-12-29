@@ -3,6 +3,7 @@ bin/
 obj/
 dist/
 HKManaged/
+.hk-cache/
 *.user
 *.suo
 *.userosscache

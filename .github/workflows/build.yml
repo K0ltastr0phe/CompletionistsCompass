@@ -17,11 +17,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Hollow Knight Modding API
-        uses: BadMagic100/setup-hk@v3
+      - name: Cache Hollow Knight reference zips
+        uses: actions/cache@v4
         with:
-          apiPath: HKManaged
-          dependencyFilePath: ModDependencies.txt
+          path: .hk-cache
+          key: hk-refs-1.5.78.11833-api77-linux-v1
+          restore-keys: |
+            hk-refs-1.5.78.11833-api77-linux-
+
+      - name: Fetch Hollow Knight references
+        run: bash scripts/fetch-hk-refs.sh
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4

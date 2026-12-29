@@ -25,7 +25,7 @@ namespace CompletionistsCompass
             {
                 foreach (var step in CompassMod.LS.DoneSteps) Done.Add(step);
             }
-            if (CompassMod.LS != null && IsDone(CompassMod.LS.SelectedStep))
+            if (CompassMod.LS != null)
             {
                 CompassMod.LS.SelectedStep = FirstNotDone();
             }
@@ -153,13 +153,25 @@ namespace CompletionistsCompass
                 CompassMod.LS.SuppressedAuto.Remove(step.Step);
                 if (!met) CompassMod.LS.ManualDone.Remove(step.Step);
             }
-            int first = FirstNotDone();
-            if (IsDone(SelectedStep) || SelectedStep < first)
+            if (checkedCount > 0 || uncheckedCount > 0)
             {
-                CompassMod.LS.SelectedStep = first;
+                CompassMod.LS.SelectedStep = FirstNotDone();
+            }
+            else
+            {
+                SnapBackIfEarlierStepOpen();
             }
             MarkProgressDirty();
             MarkViewDirty();
+        }
+
+        private static void SnapBackIfEarlierStepOpen()
+        {
+            int first = FirstNotDone();
+            if (CompassMod.LS != null && (IsDone(SelectedStep) || SelectedStep > first))
+            {
+                CompassMod.LS.SelectedStep = first;
+            }
         }
 
         private static void SetDone(int step, bool done)
@@ -253,6 +265,7 @@ namespace CompletionistsCompass
             if (!PlayerDataUtil.Ready) return;
             TryLoadSync();
             if (_loadSyncPending) return;
+            int firstBefore = FirstNotDone();
             if (!CompassMod.GS.AutoCheck && !CompassMod.GS.KeepMatchedToSave) return;
             bool changed = false;
             bool revertedManual = false;
@@ -295,7 +308,7 @@ namespace CompletionistsCompass
             }
             if (revertedManual) ShowNotice("Not done in save yet");
             int first = FirstNotDone();
-            if (IsDone(SelectedStep) || SelectedStep < first)
+            if (first < firstBefore || IsDone(SelectedStep) || SelectedStep < first)
             {
                 if (SelectedStep != first)
                 {
