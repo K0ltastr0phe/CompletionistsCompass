@@ -62,6 +62,7 @@ namespace CompletionistsCompass
             _routeLine = null;
             _routePoints.Clear();
             _lastKey = "";
+            RoomPath.Clear();
         }
 
         public static void Refresh(bool force = false)
@@ -100,8 +101,14 @@ namespace CompletionistsCompass
             Vector3 live;
             if (!TryLiveLocalPosition(out live)) return;
             if ((_routePoints[0] - live).sqrMagnitude < 0.0004f) return;
-            _routePoints[0] = new Vector3(live.x, live.y, -1.5f);
-            _routeLine.SetPosition(0, _routePoints[0]);
+            var plan = CompassState.CurrentPlan;
+            if (plan == null) return;
+            var points = BuildRoutePoints(plan);
+            if (points.Count < 2) return;
+            _routePoints.Clear();
+            _routePoints.AddRange(points);
+            _routeLine.positionCount = points.Count;
+            _routeLine.SetPositions(points.ToArray());
         }
 
         public static Vector4? ColorForScene(string scene)
@@ -188,60 +195,49 @@ namespace CompletionistsCompass
             var points = new List<Vector3>();
             Vector3 live;
             bool haveLive = TryLiveLocalPosition(out live);
-            if (haveLive) points.Add(new Vector3(live.x, live.y, -1.5f));
+            Vector3 cursor = haveLive ? live : Vector3.zero;
+            bool haveCursor = haveLive;
 
             var scenes = plan.Scenes;
             for (int i = 0; i < scenes.Count; i++)
             {
                 string scene = scenes[i];
-                // Current room: live point straight to the exit that leads to the next route room.
-                // Later rooms: only the entry door and the exit door.
-                if (i > 0)
+                Vector3 entry;
+                if (i == 0 && haveLive)
                 {
-                    AddDoor(points, plan, scene, scenes[i - 1], liveOrLast(points));
+                    entry = live;
                 }
+                else if (i > 0 && TryBestDoor(plan, scene, scenes[i - 1], haveCursor ? cursor : Vector3.zero, out entry))
+                {
+                }
+                else if (!TryRoomLocalPosition(scene, out entry))
+                {
+                    continue;
+                }
+
+                Vector3 exit;
                 if (i < scenes.Count - 1)
                 {
-                    AddDoor(points, plan, scene, scenes[i + 1], liveOrLast(points));
+                    if (!TryBestDoor(plan, scene, scenes[i + 1], entry, out exit) && !TryRoomLocalPosition(scene, out exit))
+                    {
+                        continue;
+                    }
                 }
                 else
                 {
-                    Vector3 end;
                     var target = RouteCatalog.Get(CompassState.SelectedStep);
-                    if (target != null && TryRoomLocalPosition(target.Scene, out end))
+                    if (target == null || !TryRoomLocalPosition(target.Scene, out exit))
                     {
-                        AddPoint(points, end);
-                    }
-                    else if (TryRoomLocalPosition(scene, out end))
-                    {
-                        AddPoint(points, end);
+                        if (!TryRoomLocalPosition(scene, out exit)) exit = entry;
                     }
                 }
+
+                SpriteRenderer renderer = FindSprite(FindRoomTransform(scene));
+                RoomPath.Append(points, scene, entry, exit, renderer, _root != null ? _root.transform : null);
+                cursor = exit;
+                haveCursor = true;
             }
             return points;
-        }
-
-        private static Vector3 liveOrLast(List<Vector3> points)
-        {
-            return points.Count > 0 ? points[points.Count - 1] : Vector3.zero;
-        }
-
-        private static void AddDoor(List<Vector3> points, RoutePlan plan, string scene, string otherScene, Vector3 near)
-        {
-            Vector3 door;
-            if (TryBestDoor(plan, scene, otherScene, near, out door)) AddPoint(points, door);
-            else
-            {
-                Vector3 center;
-                if (TryRoomLocalPosition(scene, out center)) AddPoint(points, center);
-            }
-        }
-
-        private static void AddPoint(List<Vector3> points, Vector3 local)
-        {
-            var p = new Vector3(local.x, local.y, -1.5f);
-            if (points.Count > 0 && (points[points.Count - 1] - p).sqrMagnitude < 0.0001f) return;
-            points.Add(p);
         }
 
         private static bool TryBestDoor(RoutePlan plan, string scene, string otherScene, Vector3 near, out Vector3 local)
