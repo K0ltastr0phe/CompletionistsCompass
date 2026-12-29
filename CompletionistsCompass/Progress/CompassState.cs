@@ -22,6 +22,10 @@ namespace CompletionistsCompass
             {
                 foreach (var step in CompassMod.LS.DoneSteps) Done.Add(step);
             }
+            if (CompassMod.LS != null && IsDone(CompassMod.LS.SelectedStep))
+            {
+                CompassMod.LS.SelectedStep = FirstNotDone();
+            }
             _progressDirty = true;
             _viewDirty = true;
             _planKey = "";
@@ -163,12 +167,12 @@ namespace CompletionistsCompass
                     changed = true;
                 }
             }
-            if (IsDone(SelectedStep))
+            int first = FirstNotDone();
+            if (IsDone(SelectedStep) || SelectedStep < first)
             {
-                int next = FirstNotDone();
-                if (next != SelectedStep)
+                if (SelectedStep != first)
                 {
-                    CompassMod.LS.SelectedStep = next;
+                    CompassMod.LS.SelectedStep = first;
                     changed = true;
                 }
             }

@@ -9,6 +9,7 @@ namespace CompletionistsCompass
     {
         private static GameObject _root;
         private static GameObject _pin;
+        private static Transform _mapRoot;
         private static readonly List<LineRenderer> _lines = new List<LineRenderer>();
         private static Sprite _pinSprite;
         private static string _lastKey = "";
@@ -26,8 +27,12 @@ namespace CompletionistsCompass
         {
             Clear();
             if (goMap == null) return;
+            _mapRoot = goMap.transform;
             _root = new GameObject("CompletionistsCompass Overlay");
-            _root.transform.SetParent(goMap.transform, false);
+            _root.transform.SetParent(_mapRoot, false);
+            _root.transform.localPosition = Vector3.zero;
+            _root.transform.localRotation = Quaternion.identity;
+            _root.transform.localScale = Vector3.one;
             _root.layer = 5;
             _pin = CreatePin(_root.transform);
             _mapOpen = false;
@@ -44,6 +49,7 @@ namespace CompletionistsCompass
             }
             _root = null;
             _pin = null;
+            _mapRoot = null;
             _lastKey = "";
         }
 
@@ -56,7 +62,11 @@ namespace CompletionistsCompass
 
             var plan = CompassState.CurrentPlan;
             var target = RouteCatalog.Get(CompassState.SelectedStep);
-            string key = (plan == null ? "" : string.Join(">", plan.Scenes.ToArray())) + "|" + CompassState.SelectedStep;
+            // Include map openness in the key so quick-map and world-map transforms are resampled.
+            string key = (plan == null ? "" : string.Join(">", plan.Scenes.ToArray()))
+                + "|" + CompassState.SelectedStep
+                + "|" + (_mapOpen ? "open" : "closed")
+                + "|" + MapTransformKey();
             if (!force && key == _lastKey) return;
             _lastKey = key;
             RouteScenes.Clear();
@@ -101,22 +111,15 @@ namespace CompletionistsCompass
                 return;
             }
 
-            float x, y;
-            if (!TryRoomPosition(target.Scene, out x, out y))
+            Vector3 local;
+            if (!TryRoomLocalPosition(target.Scene, out local))
             {
                 _pin.SetActive(false);
                 return;
             }
 
-            // Offset within the room when we have a recorded item point, but never invent a corner.
-            if (target.PointX.HasValue && target.PointY.HasValue)
-            {
-                x += Mathf.Clamp(target.PointX.Value * 0.02f, -0.35f, 0.35f);
-                y += Mathf.Clamp(target.PointY.Value * 0.02f, -0.35f, 0.35f);
-            }
-
             _pin.SetActive(true);
-            _pin.transform.localPosition = new Vector3(x, y, -1.6f);
+            _pin.transform.localPosition = new Vector3(local.x, local.y, -1.6f);
         }
 
         private static void DrawRoute(RoutePlan plan)
@@ -131,16 +134,19 @@ namespace CompletionistsCompass
             var points = new List<Vector3>();
             foreach (var scene in plan.Scenes)
             {
-                float x, y;
-                if (TryRoomPosition(scene, out x, out y))
-                {
-                    points.Add(new Vector3(x, y, -1.5f));
-                }
+                Vector3 local;
+                if (!TryRoomLocalPosition(scene, out local)) continue;
+                // Skip rooms that have no map sprite rather than inventing an off-map point.
+                if (points.Count > 0 && (points[points.Count - 1] - local).sqrMagnitude < 0.0001f) continue;
+                points.Add(new Vector3(local.x, local.y, -1.5f));
             }
             if (points.Count < 2) return;
 
             var go = new GameObject("Compass Route");
             go.transform.SetParent(_root.transform, false);
+            go.transform.localPosition = Vector3.zero;
+            go.transform.localRotation = Quaternion.identity;
+            go.transform.localScale = Vector3.one;
             go.layer = 5;
             var lr = go.AddComponent<LineRenderer>();
             lr.useWorldSpace = false;
@@ -157,51 +163,105 @@ namespace CompletionistsCompass
             _lines.Add(lr);
         }
 
-        private static bool TryRoomPosition(string scene, out float x, out float y)
+        private static bool TryRoomLocalPosition(string scene, out Vector3 local)
         {
-            x = 0;
-            y = 0;
-            if (string.IsNullOrEmpty(scene)) return false;
+            local = Vector3.zero;
+            Transform room = FindRoomTransform(scene);
+            if (room == null || _root == null) return false;
+
+            Vector3 world = RoomWorldCenter(room);
+            local = _root.transform.InverseTransformPoint(world);
+            return true;
+        }
+
+        private static Vector3 RoomWorldCenter(Transform room)
+        {
+            var sr = FindSprite(room);
+            if (sr != null && sr.sprite != null)
+            {
+                // Inactive room sprites still have a valid local sprite bounds.
+                // bounds.center is unreliable while the room object is hidden.
+                return sr.transform.TransformPoint(sr.sprite.bounds.center);
+            }
+            return room.position;
+        }
+
+        private static SpriteRenderer FindSprite(Transform room)
+        {
+            if (room == null) return null;
+            var sr = room.GetComponent<SpriteRenderer>();
+            if (sr != null) return sr;
+            for (int i = 0; i < room.childCount; i++)
+            {
+                var found = FindSprite(room.GetChild(i));
+                if (found != null) return found;
+            }
+            return null;
+        }
+
+        private static Transform FindRoomTransform(string scene)
+        {
+            if (string.IsNullOrEmpty(scene)) return null;
+            string mapped = null;
+            try { mapped = Finder.GetMappedScene(scene); } catch { }
+            if (string.IsNullOrEmpty(mapped)) mapped = RouteCatalog.CanonicalScene(scene);
+
+            Transform found = FindMappedRoom(mapped) ?? FindMappedRoom(scene);
+            if (found != null) return found;
+
+            if (_mapRoot == null) return null;
+            return FindChildNamed(_mapRoot, mapped) ?? FindChildNamed(_mapRoot, scene);
+        }
+
+        private static Transform FindMappedRoom(string scene)
+        {
+            if (string.IsNullOrEmpty(scene)) return null;
             try
             {
-                string mapped = Finder.GetMappedScene(scene);
-                if (string.IsNullOrEmpty(mapped)) mapped = RouteCatalog.CanonicalScene(scene);
                 if (BuiltInObjects.SelectableRooms != null)
                 {
                     SelectableGroup<MapChanger.MonoBehaviours.RoomSprite> group;
-                    if (BuiltInObjects.SelectableRooms.TryGetValue(mapped, out group) ||
-                        BuiltInObjects.SelectableRooms.TryGetValue(scene, out group))
+                    if (BuiltInObjects.SelectableRooms.TryGetValue(scene, out group) && group != null)
                     {
                         foreach (var room in group.Selectables)
                         {
-                            if (room == null) continue;
-                            Vector2 position = room.transform.parent.localPosition + room.transform.localPosition;
-                            x = position.x;
-                            y = position.y;
-                            return true;
+                            if (room != null) return room.transform;
                         }
                     }
                 }
                 if (BuiltInObjects.MappedRooms != null)
                 {
                     MapChanger.MonoBehaviours.RoomSprite room;
-                    if (BuiltInObjects.MappedRooms.TryGetValue(mapped, out room) ||
-                        BuiltInObjects.MappedRooms.TryGetValue(scene, out room))
+                    if (BuiltInObjects.MappedRooms.TryGetValue(scene, out room) && room != null)
                     {
-                        if (room != null)
-                        {
-                            Vector2 position = room.transform.parent.localPosition + room.transform.localPosition;
-                            x = position.x;
-                            y = position.y;
-                            return true;
-                        }
+                        return room.transform;
                     }
                 }
             }
             catch
             {
             }
-            return false;
+            return null;
+        }
+
+        private static Transform FindChildNamed(Transform parent, string name)
+        {
+            if (parent == null || string.IsNullOrEmpty(name)) return null;
+            if (parent.name == name) return parent;
+            for (int i = 0; i < parent.childCount; i++)
+            {
+                var found = FindChildNamed(parent.GetChild(i), name);
+                if (found != null) return found;
+            }
+            return null;
+        }
+
+        private static string MapTransformKey()
+        {
+            if (_mapRoot == null) return "";
+            var p = _mapRoot.position;
+            var s = _mapRoot.lossyScale;
+            return p.x.ToString("0.00") + "," + p.y.ToString("0.00") + "," + s.x.ToString("0.00") + "," + s.y.ToString("0.00");
         }
 
         private static GameObject CreatePin(Transform parent)
