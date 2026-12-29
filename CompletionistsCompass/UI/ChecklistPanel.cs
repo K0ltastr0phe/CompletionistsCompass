@@ -10,8 +10,11 @@ namespace CompletionistsCompass
         private GameObject _canvas;
         private RectTransform _panel;
         private Text _text;
+        private Image _image;
         private bool _visible;
         private string _side;
+        private float _opacity = -1f;
+        private float _offset = -1f;
 
         public void Ensure()
         {
@@ -32,9 +35,9 @@ namespace CompletionistsCompass
             var panelGo = new GameObject("Panel");
             panelGo.transform.SetParent(_canvas.transform, false);
             _panel = panelGo.AddComponent<RectTransform>();
-            var image = panelGo.AddComponent<Image>();
-            image.color = new Color(0.04f, 0.05f, 0.07f, 0.62f);
-            image.raycastTarget = false;
+            _image = panelGo.AddComponent<Image>();
+            _image.color = new Color(0.04f, 0.05f, 0.07f, CompassMod.GS.PanelOpacity);
+            _image.raycastTarget = false;
 
             var textGo = new GameObject("Text");
             textGo.transform.SetParent(panelGo.transform, false);
@@ -52,6 +55,9 @@ namespace CompletionistsCompass
             _text.color = new Color(0.95f, 0.95f, 0.93f, 1f);
             _text.raycastTarget = false;
             _text.supportRichText = false;
+            var outline = textGo.AddComponent<Outline>();
+            outline.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            outline.effectDistance = new Vector2(1f, -1f);
 
             ApplySide(CompassMod.GS.PanelSide);
             _visible = true;
@@ -68,6 +74,7 @@ namespace CompletionistsCompass
         {
             Ensure();
             ApplySide(CompassMod.GS.PanelSide);
+            ApplyLook();
             if (_text == null) return;
             _text.text = BuildText();
         }
@@ -88,21 +95,30 @@ namespace CompletionistsCompass
             float width = 390f;
             float height = 430f;
             float pad = 18f;
+            float top = -1080f * Mathf.Clamp(CompassMod.GS.PanelOffset, 0.12f, 0.60f);
+            _offset = CompassMod.GS.PanelOffset;
             if (right)
             {
                 _panel.anchorMin = new Vector2(1f, 1f);
                 _panel.anchorMax = new Vector2(1f, 1f);
                 _panel.pivot = new Vector2(1f, 1f);
-                _panel.anchoredPosition = new Vector2(-pad, -pad);
+                _panel.anchoredPosition = new Vector2(-pad, top);
             }
             else
             {
                 _panel.anchorMin = new Vector2(0f, 1f);
                 _panel.anchorMax = new Vector2(0f, 1f);
                 _panel.pivot = new Vector2(0f, 1f);
-                _panel.anchoredPosition = new Vector2(pad, -pad);
+                _panel.anchoredPosition = new Vector2(pad, top);
             }
             _panel.sizeDelta = new Vector2(width, height);
+        }
+
+        private void ApplyLook()
+        {
+            if (_image == null) return;
+            _opacity = CompassMod.GS.PanelOpacity;
+            _image.color = new Color(0.04f, 0.05f, 0.07f, _opacity);
         }
 
         private static Font CanvasFont()

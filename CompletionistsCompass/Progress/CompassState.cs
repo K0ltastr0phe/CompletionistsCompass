@@ -244,5 +244,6 @@ namespace CompletionistsCompass
         public string StartSource;
         public string TargetScene;
         public List<string> Scenes = new List<string>();
+        public List<string> Terms = new List<string>();
     }
 }

@@ -37,6 +37,34 @@ namespace CompletionistsCompass
                         CancelAction = _ => UIManager.instance.UIGoToDynamicMenu(modListMenu),
                         Style = HorizontalOptionStyle.VanillaStyle
                     });
+                    c.AddHorizontalOption("PanelOffset", new HorizontalOptionConfig
+                    {
+                        Label = "Checklist height",
+                        Options = new[] { "High", "Below HUD", "Middle", "Low" },
+                        ApplySetting = (_, index) =>
+                        {
+                            float[] values = { 0.18f, 0.28f, 0.38f, 0.48f };
+                            CompassMod.GS.PanelOffset = values[Mathf.Clamp(index, 0, values.Length - 1)];
+                            CompassState.MarkViewDirty();
+                        },
+                        RefreshSetting = (s, _) => s.optionList.SetOptionTo(Nearest(CompassMod.GS.PanelOffset, new[] { 0.18f, 0.28f, 0.38f, 0.48f })),
+                        CancelAction = _ => UIManager.instance.UIGoToDynamicMenu(modListMenu),
+                        Style = HorizontalOptionStyle.VanillaStyle
+                    });
+                    c.AddHorizontalOption("PanelOpacity", new HorizontalOptionConfig
+                    {
+                        Label = "Checklist opacity",
+                        Options = new[] { "20%", "30%", "40%", "55%", "70%" },
+                        ApplySetting = (_, index) =>
+                        {
+                            float[] values = { 0.20f, 0.30f, 0.40f, 0.55f, 0.70f };
+                            CompassMod.GS.PanelOpacity = values[Mathf.Clamp(index, 0, values.Length - 1)];
+                            CompassState.MarkViewDirty();
+                        },
+                        RefreshSetting = (s, _) => s.optionList.SetOptionTo(Nearest(CompassMod.GS.PanelOpacity, new[] { 0.20f, 0.30f, 0.40f, 0.55f, 0.70f })),
+                        CancelAction = _ => UIManager.instance.UIGoToDynamicMenu(modListMenu),
+                        Style = HorizontalOptionStyle.VanillaStyle
+                    });
 
                     var binds = CompassMod.GS.Keybinds;
                     c.AddKeybind("TogglePanel", binds.TogglePanel, Bind("Toggle checklist", modListMenu));
@@ -71,6 +99,18 @@ namespace CompletionistsCompass
                 CancelAction = _ => UIManager.instance.UIGoToDynamicMenu(back),
                 Style = HorizontalOptionStyle.VanillaStyle
             };
+        }
+
+        private static int Nearest(float value, float[] options)
+        {
+            int best = 0;
+            float dist = float.MaxValue;
+            for (int i = 0; i < options.Length; i++)
+            {
+                float d = Mathf.Abs(options[i] - value);
+                if (d < dist) { dist = d; best = i; }
+            }
+            return best;
         }
 
         private static KeybindConfig Bind(string label, MenuScreen back)

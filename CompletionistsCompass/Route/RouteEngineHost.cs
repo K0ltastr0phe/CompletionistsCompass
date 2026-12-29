@@ -17,6 +17,11 @@ namespace CompletionistsCompass
             return _engine != null && _engine.KnowsScene(scene);
         }
 
+        public static RouteEngine Engine
+        {
+            get { return _engine; }
+        }
+
         public static string ProgressSignature()
         {
             Dictionary<string, double> prog;
@@ -78,6 +83,7 @@ namespace CompletionistsCompass
                 plan.Found = true;
                 plan.Status = result.Status;
                 plan.Scenes = result.Scenes;
+                plan.Terms = result.Terms;
                 plan.Message = result.Message + " Start: " + startSource + ".";
                 return plan;
             }
@@ -99,6 +105,7 @@ namespace CompletionistsCompass
                 plan.Partial = true;
                 plan.Status = "partial";
                 plan.Scenes = prefix;
+                plan.Terms = open.Terms;
                 string missing = _engine.MissingRequirement(startScene, targetScene, prog, new HashSet<string>(forced));
                 plan.Message = missing + " Showing the reachable part of the route.";
                 return plan;

@@ -50,6 +50,8 @@ namespace CompletionistsCompass
         public bool ShowRouteOnMap = true;
         public bool AutoCheck = true;
         public string PanelSide = "Left";
+        public float PanelOpacity = 0.30f;
+        public float PanelOffset = 0.28f;
 
         [JsonConverter(typeof(PlayerActionSetConverter))]
         public CompassKeybinds Keybinds = new CompassKeybinds();

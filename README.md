@@ -60,7 +60,7 @@ Defaults, remappable in **Options → Mods → Completionist's Compass**:
 | Previous not-done step | Page Down |
 | Hide / show done steps | F11 |
 
-The same menu has toggles for the checklist panel, checklist side, the map route, auto check-off, and hiding done steps. The route pin and line appear only while the map is open.
+The same menu has toggles for the checklist panel, checklist side, checklist height, checklist opacity, the map route, auto check-off, and hiding done steps. The route pin and line appear only while the map is open. The line starts at the Knight's live map position and follows room exits.
 
 MapChanger must be enabled for the pin and route highlight. If Vanilla Map Mod is also installed, switch MapChanger's mode to **Compass** (or disable Vanilla Map Mod) so this mod's room highlight is active.
 

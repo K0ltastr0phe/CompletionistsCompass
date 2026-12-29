@@ -13,6 +13,8 @@ namespace CompletionistsCompass
         private int _drawnRevision = -1;
         private bool _drawnVisible;
         private string _drawnSide;
+        private float _drawnOpacity = -1f;
+        private float _drawnOffset = -1f;
 
         private void Awake()
         {
@@ -71,13 +73,18 @@ namespace CompletionistsCompass
 
                 bool visible = _panelVisible && CompassMod.GS.ShowPanel;
                 string side = CompassMod.GS.PanelSide ?? "Left";
-                if (_drawnRevision != CompassState.Revision || _drawnVisible != visible || _drawnSide != side)
+                float opacity = CompassMod.GS.PanelOpacity;
+                float offset = CompassMod.GS.PanelOffset;
+                if (_drawnRevision != CompassState.Revision || _drawnVisible != visible || _drawnSide != side
+                    || _drawnOpacity != opacity || _drawnOffset != offset)
                 {
                     _panel.Refresh();
                     _panel.SetVisible(visible);
                     _drawnRevision = CompassState.Revision;
                     _drawnVisible = visible;
                     _drawnSide = side;
+                    _drawnOpacity = opacity;
+                    _drawnOffset = offset;
                 }
 
                 MapOverlay.Refresh();

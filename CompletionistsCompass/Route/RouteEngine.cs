@@ -23,6 +23,8 @@ namespace CompletionistsCompass
         private readonly Dictionary<string, string> macros = new Dictionary<string, string>();
         private readonly Dictionary<string, string> trScene = new Dictionary<string, string>();
         private readonly Dictionary<string, string> trTarget = new Dictionary<string, string>();
+        private readonly Dictionary<string, string> trDir = new Dictionary<string, string>();
+        private readonly Dictionary<string, string> trGate = new Dictionary<string, string>();
         private readonly Dictionary<string, List<string>> sceneTrans = new Dictionary<string, List<string>>();
         private readonly Dictionary<string, object> parsed = new Dictionary<string, object>();
 
@@ -37,6 +39,8 @@ namespace CompletionistsCompass
                 string scene = t.Value<string>("scene");
                 trScene[kv.Key] = scene;
                 trTarget[kv.Key] = t["target"] == null || t["target"].Type == JTokenType.Null ? null : t.Value<string>("target");
+                trDir[kv.Key] = t.Value<string>("dir") ?? "";
+                trGate[kv.Key] = t.Value<string>("gate") ?? "";
                 List<string> list;
                 if (!sceneTrans.TryGetValue(scene, out list))
                 {
@@ -50,6 +54,34 @@ namespace CompletionistsCompass
         public bool KnowsScene(string scene)
         {
             return scene != null && (sceneTrans.ContainsKey(scene) || (defs.ContainsKey(scene) && !trScene.ContainsKey(scene)));
+        }
+
+        public bool TryGetTransition(string term, out string scene, out string dir, out string gate, out string target)
+        {
+            scene = null;
+            dir = null;
+            gate = null;
+            target = null;
+            if (term == null || !trScene.ContainsKey(term)) return false;
+            scene = trScene[term];
+            trDir.TryGetValue(term, out dir);
+            trGate.TryGetValue(term, out gate);
+            trTarget.TryGetValue(term, out target);
+            return true;
+        }
+
+        public List<string> TransitionsLeavingToward(string fromScene, string toScene)
+        {
+            var found = new List<string>();
+            List<string> terms;
+            if (fromScene == null || !sceneTrans.TryGetValue(fromScene, out terms)) return found;
+            foreach (var term in terms)
+            {
+                string target;
+                if (!trTarget.TryGetValue(term, out target) || string.IsNullOrEmpty(target)) continue;
+                if (SceneOf(target) == toScene) found.Add(term);
+            }
+            return found;
         }
 
         public string SceneOf(string term)

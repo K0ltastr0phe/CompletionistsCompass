@@ -22,7 +22,7 @@ namespace CompletionistsCompass
 
         public override string GetVersion()
         {
-            return "0.1.2";
+            return "0.1.3";
         }
 
         public bool ToggleButtonInsideMenu => false;
@@ -44,6 +44,8 @@ namespace CompletionistsCompass
             {
                 GS.PanelSide = "Left";
             }
+            if (GS.PanelOpacity < 0.15f || GS.PanelOpacity > 0.85f) GS.PanelOpacity = 0.30f;
+            if (GS.PanelOffset < 0.12f || GS.PanelOffset > 0.60f) GS.PanelOffset = 0.28f;
         }
 
         public GlobalSettings OnSaveGlobal()
