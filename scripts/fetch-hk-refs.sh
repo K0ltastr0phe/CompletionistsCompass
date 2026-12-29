@@ -47,11 +47,18 @@ extract_zip() {
   unzip -o -q "$zip" -d "$dest"
 }
 
-# Vanilla managed references for Hollow Knight 1.5.78.11833, Linux.
-download \
-  "https://files.hk-modding.org/managed-linux.zip" \
-  "$CACHE_DIR/managed-linux.zip" \
-  "bfdb303bba98b982b4a7593b63ed1db4570d3e429899bdebcee7038b000b954a"
+# Unity and PlayMaker compile references, pinned to a public GitHub commit.
+# files.hk-modding.org is not used.
+REF_BASE="https://github.com/ZRace/ZRace/raw/a8788af70694e9ad2c3b642a71f9a49a53809754/ZRace/Build/ZRace_Data/Managed"
+download "$REF_BASE/PlayMaker.dll" "$CACHE_DIR/PlayMaker.dll" "c846ec9b56134c9d4a8c82ba347a61775aa777b1f1e922d0f6d75bf665c59ae7"
+download "$REF_BASE/UnityEngine.dll" "$CACHE_DIR/UnityEngine.dll" "6c59b2cd3292fa7742f3a16ad9e96999625d1613a91e70818fd782dec1229e66"
+download "$REF_BASE/UnityEngine.CoreModule.dll" "$CACHE_DIR/UnityEngine.CoreModule.dll" "73c552a6ab83358f9b41939daabc58d42dbbef9184472f4314e7245fb8bfabcc"
+download "$REF_BASE/UnityEngine.ImageConversionModule.dll" "$CACHE_DIR/UnityEngine.ImageConversionModule.dll" "391b5394e27d448a0848019d2b34142ab62edb1ae26e9ea10eb8cae3330a7ebf"
+download "$REF_BASE/UnityEngine.InputLegacyModule.dll" "$CACHE_DIR/UnityEngine.InputLegacyModule.dll" "6c88358fbc2a21033d82a0ff0d1f3f0e4e16bf569d613b183308120cafcdad99"
+download "$REF_BASE/UnityEngine.TextRenderingModule.dll" "$CACHE_DIR/UnityEngine.TextRenderingModule.dll" "5fba4ebc5d2cf526e59109189862a688c5e1d22e1e7df3d621bcf6d63851872d"
+download "$REF_BASE/UnityEngine.UI.dll" "$CACHE_DIR/UnityEngine.UI.dll" "c7544881076348b183e49e23b1dbcd7ff8eb91429d6e4b54036f3a246f6fd0a7"
+download "$REF_BASE/UnityEngine.UIModule.dll" "$CACHE_DIR/UnityEngine.UIModule.dll" "7f6e28ba248aea1f3fd34d8fd8399d0693523edac12d2f8073714844479ac5f6"
+download "$REF_BASE/UnityEngine.AnimationModule.dll" "$CACHE_DIR/UnityEngine.AnimationModule.dll" "eb4f5931ff5596d4915baabdd07ddae6900e5492a583ef088d06b0c0ef82c426"
 
 # Modding API v77, pinned GitHub release.
 download \
@@ -79,7 +86,9 @@ download \
   "$CACHE_DIR/Vasi.zip" \
   "b93fa7ecdf40d5f91f942acfd31cd2a5243551720c96e18dde99fd64919162ec"
 
-extract_zip "$CACHE_DIR/managed-linux.zip" "$REFS_DIR"
+for name in PlayMaker.dll UnityEngine.dll UnityEngine.CoreModule.dll UnityEngine.ImageConversionModule.dll UnityEngine.InputLegacyModule.dll UnityEngine.TextRenderingModule.dll UnityEngine.UI.dll UnityEngine.UIModule.dll UnityEngine.AnimationModule.dll; do
+  cp "$CACHE_DIR/$name" "$REFS_DIR/$name"
+done
 extract_zip "$CACHE_DIR/moddingapi.v77.linux.zip" "$REFS_DIR"
 extract_zip "$CACHE_DIR/MapChanger.zip" "$REFS_DIR/Mods/MapChanger"
 extract_zip "$CACHE_DIR/MagicUI.zip" "$REFS_DIR/Mods/MagicUI"

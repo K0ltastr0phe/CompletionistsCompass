@@ -21,9 +21,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .hk-cache
-          key: hk-refs-1.5.78.11833-api77-linux-v1
+          key: hk-refs-1.5.78.11833-api77-github-v2
           restore-keys: |
-            hk-refs-1.5.78.11833-api77-linux-
+            hk-refs-1.5.78.11833-api77-github-
 
       - name: Fetch Hollow Knight references
         run: bash scripts/fetch-hk-refs.sh
