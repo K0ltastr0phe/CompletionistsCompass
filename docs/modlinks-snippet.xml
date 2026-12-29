@@ -1,0 +1,39 @@
+<!--
+  Draft hk-modding/modlinks entry for Completionist's Compass.
+  Do not submit until a tagged GitHub release exists.
+  Replace VERSION, DOWNLOAD_URL, and SHA256 with the release zip values.
+  SHA256 is the hash of CompletionistsCompass.zip, uppercase hex.
+-->
+<Manifest>
+    <Name>CompletionistsCompass</Name>
+    <DisplayName>Completionist's Compass</DisplayName>
+    <Description>In-game 112% completion checklist and map route for Hollow Knight. Tracks the 190-step optimized route, auto-checks progress from the save, and draws a room-by-room path on the vanilla map.</Description>
+    <Version>0.1.0.0</Version>
+    <Link SHA256="REPLACE_WITH_RELEASE_ZIP_SHA256"><![CDATA[https://github.com/K0ltastr0phe/CompletionistsCompass/releases/download/v0.1.0/CompletionistsCompass.zip]]></Link>
+    <Dependencies>
+        <Dependency>MapChanger</Dependency>
+        <Dependency>MagicUI</Dependency>
+        <Dependency>Satchel</Dependency>
+        <Dependency>Vasi</Dependency>
+    </Dependencies>
+    <Repository>
+        <![CDATA[https://github.com/K0ltastr0phe/CompletionistsCompass]]>
+    </Repository>
+    <ReadMe>
+        <![CDATA[https://raw.githubusercontent.com/K0ltastr0phe/CompletionistsCompass/main/README.md]]>
+    </ReadMe>
+    <Issues>
+        <![CDATA[https://github.com/K0ltastr0phe/CompletionistsCompass/issues]]>
+    </Issues>
+    <Integrations>
+        <Integration>Vanilla Map Mod</Integration>
+        <Integration>AdditionalMaps</Integration>
+    </Integrations>
+    <Tags>
+        <Tag>Utility</Tag>
+        <Tag>Gameplay</Tag>
+    </Tags>
+    <Authors>
+        <Author>Travis Koltermann</Author>
+    </Authors>
+</Manifest>

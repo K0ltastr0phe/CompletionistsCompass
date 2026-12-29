@@ -1,0 +1,69 @@
+using System;
+using MapChanger;
+using Modding;
+using UnityEngine;
+
+namespace CompletionistsCompass
+{
+    internal static class MapIntegration
+    {
+        private static bool _ready;
+
+        public static bool Available
+        {
+            get { return _ready; }
+        }
+
+        public static void Initialize()
+        {
+            try
+            {
+                if (ModHooks.GetMod("MapChangerMod") == null && ModHooks.GetMod("MapChanger") == null)
+                {
+                    CompassMod.Instance.LogWarn("MapChanger is not loaded; map overlay disabled.");
+                    return;
+                }
+
+                Events.OnEnterGame += OnEnterGame;
+                Events.OnQuitToMenu += OnQuitToMenu;
+                _ready = true;
+            }
+            catch (Exception e)
+            {
+                CompassMod.Instance.LogError("Map integration failed: " + e);
+                _ready = false;
+            }
+        }
+
+        private static void OnEnterGame()
+        {
+            try
+            {
+                ModeManager.AddModes(new MapMode[] { new CompassMapMode() });
+                Events.OnSetGameMap += OnSetGameMap;
+            }
+            catch (Exception e)
+            {
+                CompassMod.Instance.LogError(e);
+            }
+        }
+
+        private static void OnQuitToMenu()
+        {
+            Events.OnSetGameMap -= OnSetGameMap;
+            MapOverlay.Clear();
+        }
+
+        private static void OnSetGameMap(GameObject goMap)
+        {
+            try
+            {
+                MapOverlay.Attach(goMap);
+            }
+            catch (Exception e)
+            {
+                CompassMod.Instance.LogError(e);
+            }
+        }
+    }
+}

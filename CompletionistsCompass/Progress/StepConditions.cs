@@ -1,0 +1,191 @@
+using System.Collections.Generic;
+
+namespace CompletionistsCompass
+{
+    internal static class StepConditions
+    {
+        private static readonly Dictionary<int, int> CharmByStep = new Dictionary<int, int>
+        {
+            {1, 6}, {5, 2}, {6, 1}, {10, 20}, {16, 12}, {17, 5}, {22, 19}, {23, 18},
+            {24, 23}, {25, 24}, {26, 25}, {29, 31}, {32, 17}, {35, 3}, {42, 33}, {47, 13},
+            {52, 4}, {59, 34}, {64, 38}, {65, 21}, {68, 22}, {69, 14}, {70, 8}, {71, 7},
+            {73, 37}, {74, 15}, {81, 27}, {87, 10}, {89, 11}, {102, 28}, {111, 30},
+            {124, 39}, {130, 32}, {134, 26}, {138, 9}, {141, 16}, {144, 29}, {167, 35}
+        };
+
+        private static readonly Dictionary<string, int> GrubIndexInScene = new Dictionary<string, int>();
+        private static bool _grubIndexReady;
+
+        public static bool IsMet(RouteStep step)
+        {
+            if (step == null || !PlayerDataUtil.Ready) return false;
+            EnsureGrubIndex();
+
+            int charm;
+            if (CharmByStep.TryGetValue(step.Step, out charm))
+            {
+                return PlayerDataUtil.Bool("gotCharm_" + charm);
+            }
+
+            switch (step.Step)
+            {
+                case 2: case 3: case 7: case 11: case 12: case 13: case 18: case 19:
+                case 27: case 33: case 40: case 45: case 53: case 54: case 56: case 58:
+                case 60: case 61: case 66: case 78: case 85: case 91: case 95: case 97:
+                case 98: case 101: case 105: case 113: case 117: case 119: case 120:
+                case 125: case 126: case 131: case 132: case 133: case 142: case 146:
+                case 149: case 150: case 153: case 156: case 159: case 163: case 164:
+                case 165:
+                    return GrubRescued(step);
+
+                case 4: return PlayerDataUtil.Bool("killedBigFly");
+                case 8: return PlayerDataUtil.Bool("falseKnightDefeated") || PlayerDataUtil.Bool("killedFalseKnight");
+                case 9: return PlayerDataUtil.Bool("hasSpell") || PlayerDataUtil.Int("fireballLevel") >= 1;
+                case 14: return PlayerDataUtil.Bool("hornet1Defeated");
+                case 15: return PlayerDataUtil.Bool("hasDash");
+                case 20: return PlayerDataUtil.Bool("slyShellFrag1") || PlayerDataUtil.TotalMaskShards() >= 1;
+                case 21: return PlayerDataUtil.Int("grubRewards") >= 1 || PlayerDataUtil.TotalMaskShards() >= 2;
+                case 28: return PlayerDataUtil.Bool("hasWalljump");
+                case 30: return PlayerDataUtil.TotalMaskShards() >= 3;
+                case 31: return PlayerDataUtil.Bool("brettaRescued");
+                case 34: return PlayerDataUtil.TotalMaskShards() >= 4;
+                case 36: return PlayerDataUtil.TotalMaskShards() >= 5;
+                case 37: return PlayerDataUtil.Bool("mawlekDefeated") || PlayerDataUtil.Bool("killedMawlek");
+                case 38: return PlayerDataUtil.TotalMaskShards() >= 6;
+                case 39: return PlayerDataUtil.Int("nailSmithUpgrades") >= 1;
+                case 41: return PlayerDataUtil.Int("simpleKeys") >= 1 || UsedSimpleKey();
+                case 43: return PlayerDataUtil.Bool("mageLordDefeated") || PlayerDataUtil.Bool("killedMageLord");
+                case 44: return PlayerDataUtil.Int("quakeLevel") >= 1;
+                case 46: return PlayerDataUtil.Bool("defeatedMantisLords") || PlayerDataUtil.Bool("killedMantisLord");
+                case 48: return PlayerDataUtil.TotalVesselFragments() >= 1;
+                case 49: return PlayerDataUtil.Bool("hasLantern");
+                case 50: return PlayerDataUtil.Bool("slyShellFrag2") || PlayerDataUtil.TotalMaskShards() >= 7;
+                case 51: return PlayerDataUtil.Bool("slyVesselFrag1") || PlayerDataUtil.TotalVesselFragments() >= 2;
+                case 55: return PlayerDataUtil.Bool("hasSlykey") || PlayerDataUtil.Bool("gaveSlykey");
+                case 57: return PlayerDataUtil.Bool("hasSuperDash");
+                case 62: return PlayerDataUtil.Int("quakeLevel") >= 2;
+                case 63: return PlayerDataUtil.Bool("hasDreamNail");
+                case 67: return PlayerDataUtil.Int("xeroDefeated") > 0 || PlayerDataUtil.Bool("killedGhostXero");
+                case 72: return PlayerDataUtil.Bool("gaveSlykey") || PlayerDataUtil.Bool("hasWhiteKey");
+                case 75: return PlayerDataUtil.Bool("slyShellFrag3") || PlayerDataUtil.TotalMaskShards() >= 8;
+                case 76: return PlayerDataUtil.Bool("slyShellFrag4") || PlayerDataUtil.TotalMaskShards() >= 9;
+                case 77: return PlayerDataUtil.Bool("slyVesselFrag2") || PlayerDataUtil.TotalVesselFragments() >= 3;
+                case 79: return PlayerDataUtil.Bool("hasCyclone");
+                case 80: return PlayerDataUtil.Int("aladarSlugDefeated") > 0 || PlayerDataUtil.Bool("killedGhostAladar");
+                case 82: return PlayerDataUtil.Bool("nightmareLanternLit") || PlayerDataUtil.Bool("troupeInTown");
+                case 83: return PlayerDataUtil.Bool("gotCharm_40") || PlayerDataUtil.Bool("carefreeShield");
+                case 84: return PlayerDataUtil.Int("fireballLevel") >= 2;
+                case 86: return PlayerDataUtil.Bool("defeatedDungDefender") || PlayerDataUtil.Bool("killedDungDefender");
+                case 88: return PlayerDataUtil.TotalMaskShards() >= 10;
+                case 90: return PlayerDataUtil.Int("ore") >= 1 || PlayerDataUtil.Int("nailSmithUpgrades") >= 4;
+                case 92: return PlayerDataUtil.Int("simpleKeys") >= 1 || UsedSimpleKey();
+                case 93: return PlayerDataUtil.Bool("killedInfectedKnight");
+                case 94: return PlayerDataUtil.Bool("hasDoubleJump");
+                case 96: return PlayerDataUtil.Int("nailSmithUpgrades") >= 2;
+                case 99: return PlayerDataUtil.TotalVesselFragments() >= 4;
+                case 100: return PlayerDataUtil.Bool("hasAcidArmour");
+                case 103: return PlayerDataUtil.Bool("hasUpwardSlash");
+                case 104: return PlayerDataUtil.TotalVesselFragments() >= 5;
+                case 106: return PlayerDataUtil.Int("noEyesDefeated") > 0 || PlayerDataUtil.Bool("killedGhostNoEyes");
+                case 107: return PlayerDataUtil.TotalMaskShards() >= 11;
+                case 108: return PlayerDataUtil.Int("screamLevel") >= 1;
+                case 109: return PlayerDataUtil.Int("elderHuDefeated") > 0 || PlayerDataUtil.Bool("killedGhostHu");
+                case 110: return PlayerDataUtil.Bool("dreamReward5") || PlayerDataUtil.Int("ore") >= 2 || PlayerDataUtil.Int("dreamOrbs") >= 300 && PlayerDataUtil.Int("nailSmithUpgrades") >= 4;
+                case 112: return PlayerDataUtil.Int("guardiansDefeated") >= 2 || PlayerDataUtil.TotalMaskShards() >= 12;
+                case 114: return PlayerDataUtil.Int("ore") >= 3 || PlayerDataUtil.Int("nailSmithUpgrades") >= 4;
+                case 115: return PlayerDataUtil.Int("nailSmithUpgrades") >= 3;
+                case 116: return PlayerDataUtil.TotalMaskShards() >= 13;
+                case 118: return PlayerDataUtil.Bool("hasTramPass");
+                case 121: return NoskDefeated();
+                case 122: return PlayerDataUtil.Int("ore") >= 4 || PlayerDataUtil.Int("nailSmithUpgrades") >= 4;
+                case 123: return PlayerDataUtil.Int("galienDefeated") > 0 || PlayerDataUtil.Bool("killedGhostGalien");
+                case 127: return PlayerDataUtil.Bool("hegemolDefeated");
+                case 128: return PlayerDataUtil.TotalVesselFragments() >= 6;
+                case 129: return PlayerDataUtil.Bool("hasDashSlash");
+                case 135: return PlayerDataUtil.Bool("hornetOutskirtsDefeated");
+                case 136: return PlayerDataUtil.Bool("hasKingsBrand");
+                case 137: return PlayerDataUtil.TotalVesselFragments() >= 7;
+                case 139: return PlayerDataUtil.Int("screamLevel") >= 2;
+                case 140: return PlayerDataUtil.Bool("hasShadowDash");
+                case 143: return PlayerDataUtil.Bool("killedHiveKnight");
+                case 145: return PlayerDataUtil.TotalMaskShards() >= 14;
+                case 147: return PlayerDataUtil.Int("markothDefeated") > 0 || PlayerDataUtil.Bool("killedGhostMarkoth");
+                case 148: return PlayerDataUtil.Int("mumCaterpillarDefeated") > 0 || PlayerDataUtil.Bool("killedGhostMarmu");
+                case 151: return PlayerDataUtil.Bool("hasLoveKey");
+                case 152: return PlayerDataUtil.Bool("killedTraitorLord");
+                case 154: return PlayerDataUtil.Bool("gotQueenFragment") || PlayerDataUtil.Int("royalCharmState") >= 1;
+                case 155: return PlayerDataUtil.TotalVesselFragments() >= 8;
+                case 157: return PlayerDataUtil.Bool("defeatedMegaJelly") || PlayerDataUtil.Bool("killedMegaJellyfish");
+                case 158: return PlayerDataUtil.Bool("monomonDefeated");
+                case 160: return PlayerDataUtil.Bool("killedBlackKnight");
+                case 161: return PlayerDataUtil.Bool("lurienDefeated");
+                case 162: return PlayerDataUtil.Bool("collectorDefeated") || PlayerDataUtil.Bool("killedJarCollector");
+                case 166: return PlayerDataUtil.Int("grubRewards") >= 4 || PlayerDataUtil.Int("ore") >= 5 || PlayerDataUtil.Int("nailSmithUpgrades") >= 4;
+                case 168: return PlayerDataUtil.Bool("colosseumBronzeCompleted");
+                case 169: return PlayerDataUtil.Bool("colosseumSilverCompleted");
+                case 170: return PlayerDataUtil.Int("nailSmithUpgrades") >= 4;
+                case 171: return PlayerDataUtil.Bool("colosseumGoldCompleted");
+                case 172: return PlayerDataUtil.Bool("infectedKnightDreamDefeated");
+                case 173: return PlayerDataUtil.Bool("mageLordDreamDefeated");
+                case 174: return PlayerDataUtil.Bool("dreamReward6") || PlayerDataUtil.TotalVesselFragments() >= 9;
+                case 175: return PlayerDataUtil.Bool("dreamReward7") || PlayerDataUtil.TotalMaskShards() >= 15;
+                case 176: return PlayerDataUtil.Bool("dreamNailUpgraded");
+                case 177: return PlayerDataUtil.Bool("falseKnightDreamDefeated");
+                case 178: return PlayerDataUtil.Bool("whiteDefenderDefeated");
+                case 179: return PlayerDataUtil.Bool("mothDeparted");
+                case 180: return PlayerDataUtil.TotalMaskShards() >= 16;
+                case 181: return PlayerDataUtil.Bool("gotKingFragment") || PlayerDataUtil.Int("royalCharmState") >= 2 || PlayerDataUtil.Bool("gotCharm_36");
+                case 182: return PlayerDataUtil.Int("royalCharmState") >= 3 || PlayerDataUtil.Bool("gotShadeCharm");
+                case 183: return PlayerDataUtil.Int("killsGrimm") > 0 || PlayerDataUtil.Bool("gotCharm_40") && PlayerDataUtil.Int("grimmChildLevel") >= 3;
+                case 184: return PlayerDataUtil.Bool("killedNightmareGrimm") || PlayerDataUtil.Bool("destroyedNightmareLantern") || PlayerDataUtil.Bool("carefreeShield");
+                case 185: return PlayerDataUtil.Bool("godseekerUnlocked");
+                case 186: return PlayerDataUtil.CompletionCompleted("bossDoorStateTier1");
+                case 187: return PlayerDataUtil.CompletionCompleted("bossDoorStateTier2");
+                case 188: return PlayerDataUtil.CompletionCompleted("bossDoorStateTier3");
+                case 189: return PlayerDataUtil.CompletionCompleted("bossDoorStateTier4");
+                case 190: return PlayerDataUtil.Bool("killedHollowKnight") || PlayerDataUtil.Bool("killedFinalBoss");
+                default: return false;
+            }
+        }
+
+        private static bool UsedSimpleKey()
+        {
+            // City storerooms / Godhome junk pit doors consume keys; leftover count alone can drop to 0.
+            return PlayerDataUtil.Bool("godseekerUnlocked") || PlayerDataUtil.Int("simpleKeys") > 0;
+        }
+
+        private static bool GrubRescued(RouteStep step)
+        {
+            int needed;
+            if (!GrubIndexInScene.TryGetValue(step.Step.ToString(), out needed))
+            {
+                needed = 1;
+            }
+            return PlayerDataUtil.CountInList("scenesGrubRescued", step.Scene) >= needed;
+        }
+
+        private static bool NoskDefeated()
+        {
+            if (PlayerDataUtil.CompletionCompleted("statueStateNosk")) return true;
+            if (PlayerDataUtil.ScenePersistentActivated("Deepnest_32", "Battle")) return true;
+            if (PlayerDataUtil.ScenePersistentActivated("Deepnest_32", "Nosk")) return true;
+            return false;
+        }
+
+        private static void EnsureGrubIndex()
+        {
+            if (_grubIndexReady) return;
+            var seen = new Dictionary<string, int>();
+            foreach (var step in RouteCatalog.Steps)
+            {
+                if (step.Category != "Grub") continue;
+                int n;
+                seen.TryGetValue(step.Scene, out n);
+                n++;
+                seen[step.Scene] = n;
+                GrubIndexInScene[step.Step.ToString()] = n;
+            }
+            _grubIndexReady = true;
+        }
+    }
+}

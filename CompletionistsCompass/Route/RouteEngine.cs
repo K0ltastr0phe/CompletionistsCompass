@@ -1,0 +1,378 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Newtonsoft.Json.Linq;
+
+namespace CompletionistsCompass
+{
+    internal sealed class RouteResult
+    {
+        public bool Found;
+        public string Status = "";
+        public string Message = "";
+        public List<string> Scenes = new List<string>();
+        public List<string> Terms = new List<string>();
+        public string TargetScene = "";
+        public bool UsedStag;
+    }
+
+    internal sealed class RouteEngine
+    {
+        private readonly Dictionary<string, string> defs = new Dictionary<string, string>();
+        private readonly Dictionary<string, string> macros = new Dictionary<string, string>();
+        private readonly Dictionary<string, string> trScene = new Dictionary<string, string>();
+        private readonly Dictionary<string, string> trTarget = new Dictionary<string, string>();
+        private readonly Dictionary<string, List<string>> sceneTrans = new Dictionary<string, List<string>>();
+        private readonly Dictionary<string, object> parsed = new Dictionary<string, object>();
+
+        public void Load(string json)
+        {
+            var root = JObject.Parse(json);
+            foreach (var kv in (JObject)root["defs"]) defs[kv.Key] = kv.Value.ToString();
+            foreach (var kv in (JObject)root["macros"]) macros[kv.Key] = kv.Value.ToString();
+            foreach (var kv in (JObject)root["transitions"])
+            {
+                var t = (JObject)kv.Value;
+                string scene = t.Value<string>("scene");
+                trScene[kv.Key] = scene;
+                trTarget[kv.Key] = t["target"] == null || t["target"].Type == JTokenType.Null ? null : t.Value<string>("target");
+                List<string> list;
+                if (!sceneTrans.TryGetValue(scene, out list))
+                {
+                    list = new List<string>();
+                    sceneTrans[scene] = list;
+                }
+                list.Add(kv.Key);
+            }
+        }
+
+        public bool KnowsScene(string scene)
+        {
+            return scene != null && (sceneTrans.ContainsKey(scene) || (defs.ContainsKey(scene) && !trScene.ContainsKey(scene)));
+        }
+
+        public string SceneOf(string term)
+        {
+            string scene;
+            if (trScene.TryGetValue(term, out scene)) return scene;
+            int i = term.IndexOf('[');
+            return i > 0 ? term.Substring(0, i) : term;
+        }
+
+        public List<string> StartTerms(string scene)
+        {
+            var st = new List<string>();
+            if (scene == null) return st;
+            if (defs.ContainsKey(scene) && !trScene.ContainsKey(scene)) { st.Add(scene); return st; }
+            List<string> trans;
+            if (sceneTrans.TryGetValue(scene, out trans)) st.AddRange(trans);
+            return st;
+        }
+
+        public List<string> GoalTerms(string scene)
+        {
+            var g = new List<string>();
+            if (scene == null) return g;
+            if (defs.ContainsKey(scene) && !trScene.ContainsKey(scene)) g.Add(scene);
+            List<string> trans;
+            if (sceneTrans.TryGetValue(scene, out trans)) g.AddRange(trans);
+            if (g.Count == 0 && defs.ContainsKey(scene)) g.Add(scene);
+            return g;
+        }
+
+        private static readonly Regex Tok = new Regex(@"\(|\)|\||\+|`[^`]*`|\$[^\s()+|]+|[^\s()+|]+", RegexOptions.Compiled);
+
+        private object Parse(string s)
+        {
+            object n;
+            if (parsed.TryGetValue(s, out n)) return n;
+            var toks = new List<string>();
+            foreach (Match m in Tok.Matches(s)) toks.Add(m.Value);
+            int i = 0;
+            n = POr(toks, ref i);
+            parsed[s] = n;
+            return n;
+        }
+
+        private static string Peek(List<string> t, int i) { return i < t.Count ? t[i] : null; }
+
+        private object POr(List<string> t, ref int i)
+        {
+            object a = PAnd(t, ref i);
+            while (Peek(t, i) == "|") { i++; object b = PAnd(t, ref i); a = new object[] { "or", a, b }; }
+            return a;
+        }
+
+        private object PAnd(List<string> t, ref int i)
+        {
+            object a = PAtom(t, ref i);
+            while (Peek(t, i) == "+") { i++; object b = PAtom(t, ref i); a = new object[] { "and", a, b }; }
+            return a;
+        }
+
+        private object PAtom(List<string> t, ref int i)
+        {
+            string x = Peek(t, i);
+            if (x == "(")
+            {
+                i++;
+                object a = POr(t, ref i);
+                if (Peek(t, i) == ")") i++;
+                return a;
+            }
+            i++;
+            return new object[] { "term", x ?? "NONE" };
+        }
+
+        private static readonly Regex Cmp = new Regex(@"^(.+?)(>=|<=|>|<|=)(\d+|TRUE|FALSE)$", RegexOptions.Compiled);
+
+        private bool TermValue(string t, HashSet<string> reach, Dictionary<string, double> prog, int depth)
+        {
+            if (t.EndsWith("/")) t = t.Substring(0, t.Length - 1);
+            if (t.Length >= 2 && t[0] == '`' && t[t.Length - 1] == '`') t = t.Substring(1, t.Length - 2);
+            if (t == "ANY" || t == "TRUE") return true;
+            if (t == "NONE" || t == "FALSE") return false;
+            if (t.StartsWith("$StartLocation")) return false;
+            if (t.StartsWith("$"))
+            {
+                string b = t.Split('[')[0];
+                if (b == "$STAGSTATEMODIFIER" || b == "$BENCHRESET" || b == "$HOTSPRINGRESET" || b == "$DEFAULTSTATE" || b == "$ANY") return true;
+                if (b == "$EQUIPPEDCHARM")
+                {
+                    int a = t.IndexOf('['), z = t.LastIndexOf(']');
+                    if (a < 0 || z < a) return false;
+                    return Get(prog, "charm:" + t.Substring(a + 1, z - a - 1)) > 0;
+                }
+                return false;
+            }
+            if (t.StartsWith("*")) t = t.Substring(1);
+            Match m = Cmp.Match(t);
+            if (m.Success)
+            {
+                string name = m.Groups[1].Value, op = m.Groups[2].Value, val = m.Groups[3].Value;
+                double v = Get(prog, name);
+                if (val == "TRUE" || val == "FALSE") return (v > 0) == (val == "TRUE");
+                double n = double.Parse(val, CultureInfo.InvariantCulture);
+                switch (op)
+                {
+                    case ">": return v > n;
+                    case "<": return v < n;
+                    case ">=": return v >= n;
+                    case "<=": return v <= n;
+                    default: return v == n;
+                }
+            }
+            string mac;
+            if (macros.TryGetValue(t, out mac)) return depth > 40 ? false : Eval(Parse(mac), reach, prog, depth + 1);
+            if (defs.ContainsKey(t)) return reach.Contains(t);
+            return Get(prog, t) > 0;
+        }
+
+        private static double Get(Dictionary<string, double> p, string k)
+        {
+            double v;
+            return p.TryGetValue(k, out v) ? v : 0;
+        }
+
+        private bool Eval(object node, HashSet<string> reach, Dictionary<string, double> prog, int depth)
+        {
+            var a = (object[])node;
+            string k = (string)a[0];
+            if (k == "term") return TermValue((string)a[1], reach, prog, depth);
+            if (k == "and") return Eval(a[1], reach, prog, depth) && Eval(a[2], reach, prog, depth);
+            return Eval(a[1], reach, prog, depth) || Eval(a[2], reach, prog, depth);
+        }
+
+        private void ClauseTerms(object node, HashSet<string> reach, Dictionary<string, double> prog, List<string> outp, int depth)
+        {
+            var a = (object[])node;
+            string k = (string)a[0];
+            if (k == "or")
+            {
+                if (Eval(a[1], reach, prog, depth)) ClauseTerms(a[1], reach, prog, outp, depth);
+                if (Eval(a[2], reach, prog, depth)) ClauseTerms(a[2], reach, prog, outp, depth);
+            }
+            else if (k == "and")
+            {
+                ClauseTerms(a[1], reach, prog, outp, depth);
+                ClauseTerms(a[2], reach, prog, outp, depth);
+            }
+            else
+            {
+                string t = (string)a[1];
+                if (t.EndsWith("/")) t = t.Substring(0, t.Length - 1);
+                if (t.StartsWith("*")) t = t.Substring(1);
+                string mac;
+                if (macros.TryGetValue(t, out mac)) { if (depth < 40) ClauseTerms(Parse(mac), reach, prog, outp, depth + 1); }
+                else if (defs.ContainsKey(t)) outp.Add(t);
+            }
+        }
+
+        private void Search(List<string> starts, Dictionary<string, double> prog, HashSet<string> forced,
+                    out HashSet<string> reach, out Dictionary<string, List<string>> deps, out Dictionary<string, string> trav)
+        {
+            reach = new HashSet<string>(starts);
+            foreach (var f in forced) reach.Add(f);
+            deps = new Dictionary<string, List<string>>();
+            trav = new Dictionary<string, string>();
+            bool changed = true;
+            while (changed)
+            {
+                changed = false;
+                foreach (var kv in defs)
+                {
+                    if (reach.Contains(kv.Key)) continue;
+                    if (kv.Value.Trim() == "NONE") continue;
+                    var node = Parse(kv.Value);
+                    if (Eval(node, reach, prog, 0))
+                    {
+                        reach.Add(kv.Key);
+                        changed = true;
+                        var src = new List<string>();
+                        ClauseTerms(node, reach, prog, src, 0);
+                        src.RemoveAll(s => s == kv.Key);
+                        deps[kv.Key] = src;
+                    }
+                }
+                foreach (var kv in trTarget)
+                {
+                    string tgt = kv.Value;
+                    if (tgt != null && reach.Contains(kv.Key) && !reach.Contains(tgt))
+                    {
+                        reach.Add(tgt);
+                        trav[tgt] = kv.Key;
+                        changed = true;
+                    }
+                }
+            }
+        }
+
+        public HashSet<string> ReachableScenes(string startScene, Dictionary<string, double> prog, IEnumerable<string> forcedList)
+        {
+            var scenes = new HashSet<string>();
+            var starts = StartTerms(startScene);
+            if (starts.Count == 0) return scenes;
+            HashSet<string> reach;
+            Dictionary<string, List<string>> deps;
+            Dictionary<string, string> trav;
+            Search(starts, prog, new HashSet<string>(forcedList ?? new string[0]), out reach, out deps, out trav);
+            foreach (var term in reach)
+            {
+                scenes.Add(SceneOf(term));
+            }
+            scenes.Add(startScene);
+            return scenes;
+        }
+
+        public RouteResult Find(string startScene, string targetScene, Dictionary<string, double> prog, IEnumerable<string> forcedList)
+        {
+            var res = new RouteResult();
+            res.TargetScene = targetScene ?? "";
+            var starts = StartTerms(startScene);
+            if (starts.Count == 0) { res.Status = "unknown-start"; res.Message = "Current room is not in the route data."; return res; }
+            var goals = GoalTerms(targetScene);
+            if (goals.Count == 0) { res.Status = "notarget"; res.Message = "Next step's room is not in the route data."; return res; }
+            if (startScene == targetScene)
+            {
+                res.Status = "same-room"; res.Found = true; res.Scenes.Add(startScene); return res;
+            }
+            var forced = new HashSet<string>(forcedList ?? new string[0]);
+            HashSet<string> reach; Dictionary<string, List<string>> deps; Dictionary<string, string> trav;
+            Search(starts, prog, forced, out reach, out deps, out trav);
+
+            var fwd = new Dictionary<string, List<string>>();
+            Action<string, string> addEdge = (u, v) =>
+            {
+                List<string> l;
+                if (!fwd.TryGetValue(u, out l)) { l = new List<string>(); fwd[u] = l; }
+                l.Add(v);
+            };
+            foreach (var kv in deps) foreach (var s in kv.Value) addEdge(s, kv.Key);
+            foreach (var kv in trav) addEdge(kv.Value, kv.Key);
+
+            var startSet = new HashSet<string>(starts);
+            var prev = new Dictionary<string, string>();
+            var q = new Queue<string>();
+            foreach (var s in starts) { if (reach.Contains(s)) { prev[s] = null; q.Enqueue(s); } }
+            string goal = null;
+            var goalSet = new HashSet<string>(goals);
+            while (q.Count > 0)
+            {
+                string u = q.Dequeue();
+                if (goalSet.Contains(u) && !startSet.Contains(u)) { goal = u; break; }
+                List<string> l;
+                if (!fwd.TryGetValue(u, out l)) continue;
+                foreach (var v in l)
+                {
+                    if (!prev.ContainsKey(v)) { prev[v] = u; q.Enqueue(v); }
+                }
+            }
+            if (goal == null)
+            {
+                res.Status = "nopath";
+                res.Message = MissingRequirement(startScene, targetScene, prog, forced);
+                return res;
+            }
+            var terms = new List<string>();
+            for (string c = goal; c != null; c = prev[c]) terms.Add(c);
+            terms.Reverse();
+            res.Terms = terms;
+            foreach (var t in terms)
+            {
+                string s = SceneOf(t);
+                if (res.Scenes.Count == 0 || res.Scenes[res.Scenes.Count - 1] != s) res.Scenes.Add(s);
+                if (t == "Can_Stag") res.UsedStag = true;
+            }
+            if (res.Scenes[0] != startScene) res.Scenes.Insert(0, startScene);
+            if (res.Scenes[res.Scenes.Count - 1] != targetScene) res.Scenes.Add(targetScene);
+            res.Found = true;
+            res.Status = "ok";
+            res.Message = res.UsedStag ? "Route found (includes Stagways)." : "Route found.";
+            return res;
+        }
+
+        private static readonly string[,] ReqNames = new string[,] {
+            {"CREST","City Crest"},{"LEFTDASH","Mothwing Cloak"},{"LEFTCLAW","Mantis Claw"},{"WINGS","Monarch Wings"},
+            {"LEFTSUPERDASH","Crystal Heart"},{"ACID","Isma's Tear"},{"QUAKE","Desolate Dive"},{"LEFTDASH2","Shade Cloak"},
+            {"LANTERN","Lumafly Lantern"},{"TRAM","Tram Pass"},{"Love_Key","Love Key"},{"King's_Brand","King's Brand"},
+            {"SHOPKEY","Shopkeeper's Key"},{"ELEGANT","Elegant Key"},{"SIMPLE","Simple Key"},{"DREAMNAIL","Dream Nail"}
+        };
+
+        public string MissingRequirement(string startScene, string targetScene, Dictionary<string, double> prog, HashSet<string> forced)
+        {
+            var missing = new List<string>();
+            for (int i = 0; i < ReqNames.GetLength(0); i++)
+            {
+                string key = ReqNames[i, 0];
+                var p2 = new Dictionary<string, double>(prog);
+                if (key == "LEFTDASH2") { if (Get(prog, "LEFTDASH") >= 2) continue; p2["LEFTDASH"] = 2; p2["RIGHTDASH"] = 2; }
+                else if (key == "SIMPLE") { p2["SIMPLE"] = Get(prog, "SIMPLE") + 1; }
+                else if (key == "QUAKE") { if (Get(prog, "QUAKE") > 0) continue; p2["QUAKE"] = 1; }
+                else { if (Get(prog, key) > 0) continue; p2[key] = 1; if (key == "LEFTDASH") p2["RIGHTDASH"] = 1; if (key == "LEFTCLAW") p2["RIGHTCLAW"] = 1; if (key == "LEFTSUPERDASH") p2["RIGHTSUPERDASH"] = 1; if (key == "ACID") p2["SWIM"] = 1; }
+                HashSet<string> reach; Dictionary<string, List<string>> deps; Dictionary<string, string> trav;
+                Search(StartTerms(startScene), p2, forced, out reach, out deps, out trav);
+                foreach (var g in GoalTerms(targetScene)) if (reach.Contains(g)) { missing.Add(ReqNames[i, 1]); break; }
+            }
+            if (missing.Count > 0) return "No full route with current items — requires " + string.Join(" or ", missing.ToArray()) + ".";
+            return "No route found with current progress (a door, lever, or boss may still be in the way).";
+        }
+
+        public static Dictionary<string, double> FullAbilityProgress()
+        {
+            var p = new Dictionary<string, double>();
+            p["LEFTDASH"] = 2; p["RIGHTDASH"] = 2;
+            p["LEFTCLAW"] = 1; p["RIGHTCLAW"] = 1;
+            p["LEFTSUPERDASH"] = 1; p["RIGHTSUPERDASH"] = 1;
+            p["WINGS"] = 1; p["ACID"] = 1; p["SWIM"] = 1;
+            p["FIREBALL"] = 2; p["QUAKE"] = 2; p["SCREAM"] = 2; p["SPELLS"] = 2;
+            p["DREAMNAIL"] = 2;
+            p["Cyclone_Slash"] = 1; p["Dash_Slash"] = 1; p["Great_Slash"] = 1;
+            p["LEFTSLASH"] = 1; p["RIGHTSLASH"] = 1; p["UPSLASH"] = 1; p["DOWNSLASH"] = 1;
+            p["LANTERN"] = 1; p["TRAM"] = 1; p["CREST"] = 1; p["SHOPKEY"] = 1;
+            p["SIMPLE"] = 4; p["Love_Key"] = 1; p["King's_Brand"] = 1; p["ELEGANT"] = 1;
+            p["DREAMER"] = 3; p["ESSENCE"] = 2400; p["FOCUS"] = 1; p["NONRANDOMELEVATORS"] = 1;
+            return p;
+        }
+    }
+}

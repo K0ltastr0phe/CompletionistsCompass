@@ -1,0 +1,225 @@
+using System.Collections.Generic;
+using MapChanger;
+using MapChanger.Map;
+using UnityEngine;
+
+namespace CompletionistsCompass
+{
+    internal static class MapOverlay
+    {
+        private static GameObject _root;
+        private static GameObject _pin;
+        private static readonly List<LineRenderer> _lines = new List<LineRenderer>();
+        private static Sprite _pinSprite;
+        private static string _lastKey = "";
+
+        public static void Attach(GameObject goMap)
+        {
+            Clear();
+            if (goMap == null) return;
+            _root = new GameObject("CompletionistsCompass Overlay");
+            _root.transform.SetParent(goMap.transform, false);
+            _root.layer = 5;
+            _pin = CreatePin(_root.transform);
+            Refresh(true);
+        }
+
+        public static void Clear()
+        {
+            _lines.Clear();
+            if (_root != null)
+            {
+                Object.Destroy(_root);
+            }
+            _root = null;
+            _pin = null;
+            _lastKey = "";
+        }
+
+        public static void Refresh(bool force = false)
+        {
+            if (_root == null) return;
+            bool show = CompassMod.GS.ShowRouteOnMap && MapIntegration.Available;
+            _root.SetActive(show);
+            if (!show) return;
+
+            var plan = CompassState.CurrentPlan;
+            var target = RouteCatalog.Get(CompassState.SelectedStep);
+            string key = (plan == null ? "" : string.Join(">", plan.Scenes.ToArray())) + "|" + CompassState.SelectedStep;
+            if (!force && key == _lastKey) return;
+            _lastKey = key;
+
+            PlacePin(target);
+            DrawRoute(plan);
+        }
+
+        public static Vector4? ColorForScene(string scene)
+        {
+            if (!CompassMod.GS.ShowRouteOnMap || string.IsNullOrEmpty(scene)) return null;
+            var plan = CompassState.CurrentPlan;
+            if (plan == null || plan.Scenes == null || plan.Scenes.Count == 0) return null;
+
+            string canonical = RouteCatalog.CanonicalScene(scene);
+            var target = RouteCatalog.Get(CompassState.SelectedStep);
+            if (target != null && (scene == target.Scene || canonical == RouteCatalog.CanonicalScene(target.Scene)))
+            {
+                return new Vector4(1f, 0.72f, 0.2f, 1f);
+            }
+            if (plan.Scenes.Count > 0 && (scene == plan.Scenes[0] || canonical == plan.Scenes[0]))
+            {
+                return new Vector4(0.45f, 0.85f, 1f, 1f);
+            }
+            foreach (var s in plan.Scenes)
+            {
+                if (s == scene || s == canonical) return new Vector4(0.95f, 0.82f, 0.35f, 1f);
+            }
+            return null;
+        }
+
+        private static void PlacePin(RouteStep target)
+        {
+            if (_pin == null) return;
+            if (target == null)
+            {
+                _pin.SetActive(false);
+                return;
+            }
+
+            float x, y;
+            if (!TryRoomPosition(target.Scene, out x, out y))
+            {
+                _pin.SetActive(false);
+                return;
+            }
+
+            // Offset within the room when we have a recorded item point, but never invent a corner.
+            if (target.PointX.HasValue && target.PointY.HasValue)
+            {
+                x += Mathf.Clamp(target.PointX.Value * 0.02f, -0.35f, 0.35f);
+                y += Mathf.Clamp(target.PointY.Value * 0.02f, -0.35f, 0.35f);
+            }
+
+            _pin.SetActive(true);
+            _pin.transform.localPosition = new Vector3(x, y, -1.6f);
+        }
+
+        private static void DrawRoute(RoutePlan plan)
+        {
+            foreach (var line in _lines)
+            {
+                if (line != null) Object.Destroy(line.gameObject);
+            }
+            _lines.Clear();
+            if (plan == null || plan.Scenes == null || plan.Scenes.Count < 2) return;
+
+            var points = new List<Vector3>();
+            foreach (var scene in plan.Scenes)
+            {
+                float x, y;
+                if (TryRoomPosition(scene, out x, out y))
+                {
+                    points.Add(new Vector3(x, y, -1.5f));
+                }
+            }
+            if (points.Count < 2) return;
+
+            var go = new GameObject("Compass Route");
+            go.transform.SetParent(_root.transform, false);
+            go.layer = 5;
+            var lr = go.AddComponent<LineRenderer>();
+            lr.useWorldSpace = false;
+            lr.positionCount = points.Count;
+            lr.SetPositions(points.ToArray());
+            lr.startWidth = 0.08f;
+            lr.endWidth = 0.08f;
+            lr.numCapVertices = 4;
+            lr.sortingLayerName = "HUD";
+            lr.material = new Material(Shader.Find("Sprites/Default"));
+            var color = plan.Partial ? new Color(1f, 0.55f, 0.2f, 0.9f) : new Color(1f, 0.84f, 0.3f, 0.95f);
+            lr.startColor = color;
+            lr.endColor = color;
+            _lines.Add(lr);
+        }
+
+        private static bool TryRoomPosition(string scene, out float x, out float y)
+        {
+            x = 0;
+            y = 0;
+            if (string.IsNullOrEmpty(scene)) return false;
+            try
+            {
+                string mapped = Finder.GetMappedScene(scene);
+                if (string.IsNullOrEmpty(mapped)) mapped = RouteCatalog.CanonicalScene(scene);
+                if (BuiltInObjects.SelectableRooms != null)
+                {
+                    SelectableGroup<MapChanger.MonoBehaviours.RoomSprite> group;
+                    if (BuiltInObjects.SelectableRooms.TryGetValue(mapped, out group) ||
+                        BuiltInObjects.SelectableRooms.TryGetValue(scene, out group))
+                    {
+                        foreach (var room in group.Selectables)
+                        {
+                            if (room == null) continue;
+                            Vector2 position = room.transform.parent.localPosition + room.transform.localPosition;
+                            x = position.x;
+                            y = position.y;
+                            return true;
+                        }
+                    }
+                }
+                if (BuiltInObjects.MappedRooms != null)
+                {
+                    MapChanger.MonoBehaviours.RoomSprite room;
+                    if (BuiltInObjects.MappedRooms.TryGetValue(mapped, out room) ||
+                        BuiltInObjects.MappedRooms.TryGetValue(scene, out room))
+                    {
+                        if (room != null)
+                        {
+                            Vector2 position = room.transform.parent.localPosition + room.transform.localPosition;
+                            x = position.x;
+                            y = position.y;
+                            return true;
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return false;
+        }
+
+        private static GameObject CreatePin(Transform parent)
+        {
+            var go = new GameObject("Compass Target Pin");
+            go.transform.SetParent(parent, false);
+            go.layer = 5;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = PinSprite();
+            sr.color = new Color(1f, 0.78f, 0.2f, 1f);
+            sr.sortingLayerName = "HUD";
+            go.transform.localScale = new Vector3(0.55f, 0.55f, 1f);
+            return go;
+        }
+
+        private static Sprite PinSprite()
+        {
+            if (_pinSprite != null) return _pinSprite;
+            const int size = 32;
+            var tex = new Texture2D(size, size, TextureFormat.ARGB32, false);
+            var center = new Vector2((size - 1) / 2f, (size - 1) / 2f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x, y), center);
+                    float a = d < 11f ? 1f : (d < 14f ? 0.55f : 0f);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            }
+            tex.Apply();
+            tex.filterMode = FilterMode.Bilinear;
+            _pinSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 32f);
+            return _pinSprite;
+        }
+    }
+}

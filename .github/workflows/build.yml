@@ -1,0 +1,72 @@
+name: Build
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*.*.*", "v*.*.*.*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Hollow Knight Modding API
+        uses: BadMagic100/setup-hk@v3
+        with:
+          apiPath: HKManaged
+          dependencyFilePath: ModDependencies.txt
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Restore
+        run: dotnet restore CompletionistsCompass/CompletionistsCompass.csproj
+
+      - name: Build
+        run: dotnet build CompletionistsCompass/CompletionistsCompass.csproj -c Release -p:HollowKnightRefs=${{ github.workspace }}/HKManaged -p:ExportDir=${{ github.workspace }}/dist
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: CompletionistsCompass
+          path: dist/CompletionistsCompass
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download package
+        uses: actions/download-artifact@v4
+        with:
+          name: CompletionistsCompass
+          path: dist/CompletionistsCompass
+
+      - name: Read SHA256
+        id: hash
+        run: |
+          sha=$(tr -d '[:space:]' < dist/CompletionistsCompass/SHA.txt)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "SHA256: $sha"
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/CompletionistsCompass/CompletionistsCompass.zip
+            dist/CompletionistsCompass/SHA.txt
+          body: |
+            Completionist's Compass ${{ github.ref_name }}
+
+            SHA256: ${{ steps.hash.outputs.sha }}
+
+            Lumafly / modlinks should point at `CompletionistsCompass.zip` and use the SHA256 above.
