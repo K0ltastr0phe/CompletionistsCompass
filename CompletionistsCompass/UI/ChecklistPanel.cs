@@ -8,34 +8,52 @@ namespace CompletionistsCompass
     internal sealed class ChecklistPanel
     {
         private GameObject _canvas;
+        private RectTransform _panel;
         private Text _text;
         private bool _visible;
+        private string _side;
 
         public void Ensure()
         {
             if (_canvas != null) return;
 
-            _canvas = CanvasUtil.CreateCanvas(RenderMode.ScreenSpaceOverlay, 100);
-            _canvas.name = "CompletionistsCompass Panel";
+            _canvas = new GameObject("CompletionistsCompass Panel");
             UnityEngine.Object.DontDestroyOnLoad(_canvas);
+            var canvas = _canvas.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 50;
+            var scaler = _canvas.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0.5f;
+            _canvas.AddComponent<GraphicRaycaster>();
 
-            var panel = CanvasUtil.CreateBasePanel(
-                _canvas,
-                new CanvasUtil.RectData(new Vector2(460, 620), new Vector2(0, 40), new Vector2(0, 0.5f), new Vector2(0, 0.5f)));
-            var image = panel.AddComponent<Image>();
-            image.color = new Color(0.05f, 0.06f, 0.08f, 0.82f);
+            var panelGo = new GameObject("Panel");
+            panelGo.transform.SetParent(_canvas.transform, false);
+            _panel = panelGo.AddComponent<RectTransform>();
+            var image = panelGo.AddComponent<Image>();
+            image.color = new Color(0.04f, 0.05f, 0.07f, 0.62f);
+            image.raycastTarget = false;
 
-            var textObj = CanvasUtil.CreateTextPanel(
-                panel,
-                "",
-                16,
-                TextAnchor.UpperLeft,
-                new CanvasUtil.RectData(new Vector2(430, 590), Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)),
-                false);
-            _text = textObj.GetComponent<Text>();
+            var textGo = new GameObject("Text");
+            textGo.transform.SetParent(panelGo.transform, false);
+            var textRt = textGo.AddComponent<RectTransform>();
+            textRt.anchorMin = Vector2.zero;
+            textRt.anchorMax = Vector2.one;
+            textRt.offsetMin = new Vector2(12f, 10f);
+            textRt.offsetMax = new Vector2(-12f, -10f);
+            _text = textGo.AddComponent<Text>();
+            _text.font = CanvasFont();
+            _text.fontSize = 15;
+            _text.alignment = TextAnchor.UpperLeft;
             _text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _text.verticalOverflow = VerticalWrapMode.Overflow;
-            _text.color = new Color(0.93f, 0.94f, 0.96f, 1f);
+            _text.verticalOverflow = VerticalWrapMode.Truncate;
+            _text.color = new Color(0.95f, 0.95f, 0.93f, 1f);
+            _text.raycastTarget = false;
+            _text.supportRichText = false;
+
+            ApplySide(CompassMod.GS.PanelSide);
             _visible = true;
         }
 
@@ -46,15 +64,10 @@ namespace CompletionistsCompass
             if (_canvas != null) _canvas.SetActive(_visible);
         }
 
-        public bool Visible
-        {
-            get { return _visible && CompassMod.GS.ShowPanel; }
-        }
-
         public void Refresh()
         {
             Ensure();
-            SetVisible(CompassMod.GS.ShowPanel);
+            ApplySide(CompassMod.GS.PanelSide);
             if (_text == null) return;
             _text.text = BuildText();
         }
@@ -63,16 +76,53 @@ namespace CompletionistsCompass
         {
             if (_canvas != null) UnityEngine.Object.Destroy(_canvas);
             _canvas = null;
+            _panel = null;
             _text = null;
+        }
+
+        private void ApplySide(string side)
+        {
+            if (_panel == null) return;
+            bool right = string.Equals(side, "Right", System.StringComparison.OrdinalIgnoreCase);
+            _side = right ? "Right" : "Left";
+            float width = 390f;
+            float height = 430f;
+            float pad = 18f;
+            if (right)
+            {
+                _panel.anchorMin = new Vector2(1f, 1f);
+                _panel.anchorMax = new Vector2(1f, 1f);
+                _panel.pivot = new Vector2(1f, 1f);
+                _panel.anchoredPosition = new Vector2(-pad, -pad);
+            }
+            else
+            {
+                _panel.anchorMin = new Vector2(0f, 1f);
+                _panel.anchorMax = new Vector2(0f, 1f);
+                _panel.pivot = new Vector2(0f, 1f);
+                _panel.anchoredPosition = new Vector2(pad, -pad);
+            }
+            _panel.sizeDelta = new Vector2(width, height);
+        }
+
+        private static Font CanvasFont()
+        {
+            try
+            {
+                if (CanvasUtil.TrajanNormal != null) return CanvasUtil.TrajanNormal;
+            }
+            catch
+            {
+            }
+            return Resources.GetBuiltinResource<Font>("Arial.ttf");
         }
 
         private static string BuildText()
         {
-            var sb = new StringBuilder(1024);
+            var sb = new StringBuilder(768);
             sb.AppendLine("Completionist's Compass");
-            sb.Append("112% route  ·  ");
             sb.Append(CompassState.PercentDone().ToString("0.##"));
-            sb.Append("% / 112  ·  ");
+            sb.Append("% / 112   ");
             sb.Append(CompassState.StepsDone());
             sb.Append(" / ");
             sb.Append(RouteCatalog.Steps.Count);
@@ -86,16 +136,15 @@ namespace CompletionistsCompass
                 return sb.ToString();
             }
 
-            sb.Append("Current  ");
             sb.Append(current.Step);
             sb.Append(". ");
             sb.AppendLine(current.Item);
             sb.Append(current.Area);
-            sb.Append("  ·  ");
+            sb.Append(" · ");
             sb.Append(current.Category);
             if (current.Value > 0)
             {
-                sb.Append("  ·  ");
+                sb.Append(" · ");
                 sb.Append(current.Value.ToString("0.##"));
                 sb.Append("%");
             }
@@ -104,34 +153,22 @@ namespace CompletionistsCompass
             {
                 sb.AppendLine(current.Location);
             }
-            if (!string.IsNullOrEmpty(current.Notes))
-            {
-                sb.Append("Tip: ");
-                sb.AppendLine(current.Notes);
-            }
             sb.AppendLine();
 
             var plan = CompassState.CurrentPlan;
             if (plan != null)
             {
-                sb.Append("Route from ");
-                sb.Append(string.IsNullOrEmpty(plan.StartSource) ? "unknown" : plan.StartSource);
-                if (!string.IsNullOrEmpty(plan.StartScene))
-                {
-                    sb.Append(" (");
-                    sb.Append(plan.StartScene);
-                    sb.Append(")");
-                }
-                sb.AppendLine();
+                sb.Append("From ");
+                sb.AppendLine(RouteCatalog.FriendlyScene(plan.StartScene));
                 if (plan.Scenes != null && plan.Scenes.Count > 0)
                 {
                     int shown = 0;
                     foreach (var scene in plan.Scenes)
                     {
                         if (shown > 0) sb.Append(" → ");
-                        sb.Append(scene);
+                        sb.Append(RouteCatalog.FriendlyScene(scene));
                         shown++;
-                        if (shown >= 8 && plan.Scenes.Count > 8)
+                        if (shown >= 5 && plan.Scenes.Count > 5)
                         {
                             sb.Append(" → …");
                             break;
@@ -146,10 +183,10 @@ namespace CompletionistsCompass
                 sb.AppendLine();
             }
 
-            sb.AppendLine("Next steps");
+            sb.AppendLine("Up next");
             int listed = 0;
             bool hideDone = CompassMod.LS.HideDone;
-            for (int i = current.Step; i <= RouteCatalog.Steps.Count && listed < 6; i++)
+            for (int i = current.Step; i <= RouteCatalog.Steps.Count && listed < 4; i++)
             {
                 var step = RouteCatalog.Get(i);
                 if (hideDone && CompassState.IsDone(step.Step) && step.Step != current.Step) continue;
@@ -161,7 +198,7 @@ namespace CompletionistsCompass
             }
 
             sb.AppendLine();
-            sb.Append("F6 panel  F7 done  F8 undo  F9 next  F10 prev  F11 hide done");
+            sb.Append("F6 panel  F7 done  F8 undo  F9 next  PgDn prev");
             return sb.ToString();
         }
     }

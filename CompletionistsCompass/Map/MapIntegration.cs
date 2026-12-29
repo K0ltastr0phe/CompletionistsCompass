@@ -41,6 +41,9 @@ namespace CompletionistsCompass
             {
                 ModeManager.AddModes(new MapMode[] { new CompassMapMode() });
                 Events.OnSetGameMap += OnSetGameMap;
+                Events.OnWorldMap += OnWorldMap;
+                Events.OnQuickMap += OnQuickMap;
+                Events.OnCloseMap += OnCloseMap;
             }
             catch (Exception e)
             {
@@ -51,6 +54,10 @@ namespace CompletionistsCompass
         private static void OnQuitToMenu()
         {
             Events.OnSetGameMap -= OnSetGameMap;
+            Events.OnWorldMap -= OnWorldMap;
+            Events.OnQuickMap -= OnQuickMap;
+            Events.OnCloseMap -= OnCloseMap;
+            MapOverlay.SetMapOpen(false);
             MapOverlay.Clear();
         }
 
@@ -59,11 +66,27 @@ namespace CompletionistsCompass
             try
             {
                 MapOverlay.Attach(goMap);
+                MapOverlay.SetMapOpen(false);
             }
             catch (Exception e)
             {
                 CompassMod.Instance.LogError(e);
             }
+        }
+
+        private static void OnWorldMap(GameMap map)
+        {
+            MapOverlay.SetMapOpen(true);
+        }
+
+        private static void OnQuickMap(GameMap map, GlobalEnums.MapZone zone)
+        {
+            MapOverlay.SetMapOpen(true);
+        }
+
+        private static void OnCloseMap(GameMap map)
+        {
+            MapOverlay.SetMapOpen(false);
         }
     }
 }

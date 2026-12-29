@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 
 namespace CompletionistsCompass
 {
@@ -7,16 +6,47 @@ namespace CompletionistsCompass
     {
         public static RoutePlan CurrentPlan { get; private set; }
         public static string StatusLine { get; private set; } = "";
+        public static int Revision { get; private set; }
+
+        private static readonly HashSet<int> Done = new HashSet<int>();
+        private static bool _progressDirty = true;
+        private static bool _viewDirty = true;
+        private static string _planKey = "";
 
         public static void OnSaveLoaded()
         {
             CurrentPlan = null;
             StatusLine = "";
+            Done.Clear();
+            if (CompassMod.LS != null && CompassMod.LS.DoneSteps != null)
+            {
+                foreach (var step in CompassMod.LS.DoneSteps) Done.Add(step);
+            }
+            _progressDirty = true;
+            _viewDirty = true;
+            _planKey = "";
+            Revision++;
+        }
+
+        public static void MarkProgressDirty()
+        {
+            _progressDirty = true;
+        }
+
+        public static void MarkViewDirty()
+        {
+            _viewDirty = true;
+            Revision++;
+        }
+
+        public static bool NeedsRefresh
+        {
+            get { return _progressDirty || _viewDirty; }
         }
 
         public static bool IsDone(int step)
         {
-            return CompassMod.LS.DoneSteps.Contains(step);
+            return Done.Contains(step);
         }
 
         public static int FirstNotDone()
@@ -39,14 +69,16 @@ namespace CompletionistsCompass
             }
             set
             {
+                if (CompassMod.LS.SelectedStep == value) return;
                 CompassMod.LS.SelectedStep = value;
+                MarkViewDirty();
             }
         }
 
         public static void MarkDone(int step, bool manual)
         {
             if (step < 1 || step > RouteCatalog.Steps.Count) return;
-            if (!CompassMod.LS.DoneSteps.Contains(step))
+            if (Done.Add(step) && !CompassMod.LS.DoneSteps.Contains(step))
             {
                 CompassMod.LS.DoneSteps.Add(step);
             }
@@ -59,11 +91,13 @@ namespace CompletionistsCompass
             {
                 SelectedStep = FirstNotDone();
             }
+            MarkViewDirty();
         }
 
         public static void Undo(int step)
         {
             if (step < 1 || step > RouteCatalog.Steps.Count) return;
+            Done.Remove(step);
             CompassMod.LS.DoneSteps.Remove(step);
             CompassMod.LS.ManualDone.Remove(step);
             if (!CompassMod.LS.SuppressedAuto.Contains(step))
@@ -71,13 +105,13 @@ namespace CompletionistsCompass
                 CompassMod.LS.SuppressedAuto.Add(step);
             }
             SelectedStep = step;
+            MarkViewDirty();
         }
 
         public static void NextNotDone()
         {
             int first = FirstNotDone();
             int current = SelectedStep;
-            // Never skip ahead of the earliest unfinished step.
             if (current < first)
             {
                 SelectedStep = first;
@@ -110,6 +144,7 @@ namespace CompletionistsCompass
         public static void AutoCheck()
         {
             if (!CompassMod.GS.AutoCheck || !PlayerDataUtil.Ready) return;
+            bool changed = false;
             foreach (var step in RouteCatalog.Steps)
             {
                 bool met = StepConditions.IsMet(step);
@@ -119,15 +154,25 @@ namespace CompletionistsCompass
                     continue;
                 }
                 if (CompassMod.LS.SuppressedAuto.Contains(step.Step)) continue;
-                if (!CompassMod.LS.DoneSteps.Contains(step.Step))
+                if (Done.Add(step.Step))
                 {
-                    CompassMod.LS.DoneSteps.Add(step.Step);
+                    if (!CompassMod.LS.DoneSteps.Contains(step.Step))
+                    {
+                        CompassMod.LS.DoneSteps.Add(step.Step);
+                    }
+                    changed = true;
                 }
             }
             if (IsDone(SelectedStep))
             {
-                SelectedStep = FirstNotDone();
+                int next = FirstNotDone();
+                if (next != SelectedStep)
+                {
+                    CompassMod.LS.SelectedStep = next;
+                    changed = true;
+                }
             }
+            if (changed) MarkViewDirty();
         }
 
         public static double PercentDone()
@@ -142,22 +187,46 @@ namespace CompletionistsCompass
 
         public static int StepsDone()
         {
-            return CompassMod.LS.DoneSteps.Count(s => s >= 1 && s <= RouteCatalog.Steps.Count);
+            int n = 0;
+            foreach (var step in Done)
+            {
+                if (step >= 1 && step <= RouteCatalog.Steps.Count) n++;
+            }
+            return n;
         }
 
-        public static void RefreshPlan()
+        public static void RefreshIfNeeded(bool forceAutoCheck)
         {
-            var target = RouteCatalog.Get(SelectedStep);
-            if (target == null)
+            if (_progressDirty || forceAutoCheck)
             {
-                CurrentPlan = null;
-                StatusLine = "No current step.";
-                return;
+                AutoCheck();
+                _progressDirty = false;
+                _viewDirty = true;
             }
 
+            var target = RouteCatalog.Get(SelectedStep);
             var start = PlayerLocator.ResolveStartScene();
-            CurrentPlan = RouteEngineHost.Plan(start.Scene, target.Scene, start.Source);
-            StatusLine = CurrentPlan != null ? CurrentPlan.Message : "";
+            string key = (start.Scene ?? "") + "|" + (target == null ? "" : target.Scene) + "|" + SelectedStep + "|" + RouteEngineHost.ProgressSignature();
+            if (key != _planKey || CurrentPlan == null)
+            {
+                if (target == null)
+                {
+                    CurrentPlan = null;
+                    StatusLine = "No current step.";
+                }
+                else
+                {
+                    CurrentPlan = RouteEngineHost.Plan(start.Scene, target.Scene, start.Source);
+                    StatusLine = CurrentPlan != null ? CurrentPlan.Message : "";
+                }
+                _planKey = key;
+                _viewDirty = true;
+                Revision++;
+            }
+            else
+            {
+                _viewDirty = false;
+            }
         }
     }
 

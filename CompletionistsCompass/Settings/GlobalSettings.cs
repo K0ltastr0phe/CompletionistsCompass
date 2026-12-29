@@ -1,4 +1,5 @@
 using InControl;
+using Modding;
 using Modding.Converters;
 using Newtonsoft.Json;
 
@@ -26,8 +27,20 @@ namespace CompletionistsCompass
             MarkDone.AddDefaultBinding(Key.F7);
             UndoDone.AddDefaultBinding(Key.F8);
             NextStep.AddDefaultBinding(Key.F9);
-            PrevStep.AddDefaultBinding(Key.F10);
+            PrevStep.AddDefaultBinding(Key.PageDown);
             ToggleHideDone.AddDefaultBinding(Key.F11);
+        }
+
+        public void MigrateLegacyBinds()
+        {
+            // v0.1.0 defaulted Previous step to F10, which toggles the Modding API console.
+            if (PrevStep == null) return;
+            var binding = PrevStep.GetKeyOrMouseBinding();
+            if (binding.Key == Key.F10 && PrevStep.Bindings.Count <= 1)
+            {
+                PrevStep.ClearBindings();
+                PrevStep.AddDefaultBinding(Key.PageDown);
+            }
         }
     }
 
@@ -36,6 +49,7 @@ namespace CompletionistsCompass
         public bool ShowPanel = true;
         public bool ShowRouteOnMap = true;
         public bool AutoCheck = true;
+        public string PanelSide = "Left";
 
         [JsonConverter(typeof(PlayerActionSetConverter))]
         public CompassKeybinds Keybinds = new CompassKeybinds();

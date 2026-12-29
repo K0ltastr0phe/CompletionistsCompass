@@ -28,6 +28,15 @@ namespace CompletionistsCompass
                         () => CompassMod.GS.AutoCheck, v => CompassMod.GS.AutoCheck = v, modListMenu));
                     c.AddHorizontalOption("HideDone", Option("Hide done steps",
                         () => CompassMod.LS.HideDone, v => CompassMod.LS.HideDone = v, modListMenu));
+                    c.AddHorizontalOption("PanelSide", new HorizontalOptionConfig
+                    {
+                        Label = "Checklist side",
+                        Options = new[] { "Left", "Right" },
+                        ApplySetting = (_, index) => { CompassMod.GS.PanelSide = index == 1 ? "Right" : "Left"; CompassState.MarkViewDirty(); },
+                        RefreshSetting = (s, _) => s.optionList.SetOptionTo(string.Equals(CompassMod.GS.PanelSide, "Right", System.StringComparison.OrdinalIgnoreCase) ? 1 : 0),
+                        CancelAction = _ => UIManager.instance.UIGoToDynamicMenu(modListMenu),
+                        Style = HorizontalOptionStyle.VanillaStyle
+                    });
 
                     var binds = CompassMod.GS.Keybinds;
                     c.AddKeybind("TogglePanel", binds.TogglePanel, Bind("Toggle checklist", modListMenu));

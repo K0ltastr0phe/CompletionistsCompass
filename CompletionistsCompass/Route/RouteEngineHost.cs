@@ -17,6 +17,29 @@ namespace CompletionistsCompass
             return _engine != null && _engine.KnowsScene(scene);
         }
 
+        public static string ProgressSignature()
+        {
+            Dictionary<string, double> prog;
+            List<string> forced;
+            LogicProgress.FromPlayerData(out prog, out forced);
+            var sb = new System.Text.StringBuilder(128);
+            foreach (var key in SignatureKeys)
+            {
+                double v;
+                prog.TryGetValue(key, out v);
+                sb.Append(key).Append('=').Append(v.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(';');
+            }
+            forced.Sort();
+            foreach (var f in forced) sb.Append(f).Append(';');
+            return sb.ToString();
+        }
+
+        private static readonly string[] SignatureKeys =
+        {
+            "LEFTDASH", "LEFTCLAW", "WINGS", "LEFTSUPERDASH", "ACID", "QUAKE", "FIREBALL", "SCREAM",
+            "DREAMNAIL", "LANTERN", "TRAM", "CREST", "SIMPLE", "Love_Key", "King's_Brand", "ELEGANT", "DREAMER"
+        };
+
         public static RoutePlan Plan(string startScene, string targetScene, string startSource)
         {
             var plan = new RoutePlan
@@ -76,7 +99,8 @@ namespace CompletionistsCompass
                 plan.Partial = true;
                 plan.Status = "partial";
                 plan.Scenes = prefix;
-                plan.Message = result.Message + " Showing the reachable part of the route.";
+                string missing = _engine.MissingRequirement(startScene, targetScene, prog, new HashSet<string>(forced));
+                plan.Message = missing + " Showing the reachable part of the route.";
                 return plan;
             }
 

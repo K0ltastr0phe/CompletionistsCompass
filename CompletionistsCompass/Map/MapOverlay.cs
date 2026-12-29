@@ -12,6 +12,15 @@ namespace CompletionistsCompass
         private static readonly List<LineRenderer> _lines = new List<LineRenderer>();
         private static Sprite _pinSprite;
         private static string _lastKey = "";
+        private static bool _mapOpen;
+        private static readonly HashSet<string> RouteScenes = new HashSet<string>();
+
+        public static void SetMapOpen(bool open)
+        {
+            _mapOpen = open;
+            if (_root != null && !open) _root.SetActive(false);
+            if (open) Refresh(true);
+        }
 
         public static void Attach(GameObject goMap)
         {
@@ -21,11 +30,13 @@ namespace CompletionistsCompass
             _root.transform.SetParent(goMap.transform, false);
             _root.layer = 5;
             _pin = CreatePin(_root.transform);
-            Refresh(true);
+            _mapOpen = false;
+            _root.SetActive(false);
         }
 
         public static void Clear()
         {
+            _mapOpen = false;
             _lines.Clear();
             if (_root != null)
             {
@@ -39,7 +50,7 @@ namespace CompletionistsCompass
         public static void Refresh(bool force = false)
         {
             if (_root == null) return;
-            bool show = CompassMod.GS.ShowRouteOnMap && MapIntegration.Available;
+            bool show = _mapOpen && CompassMod.GS.ShowRouteOnMap && MapIntegration.Available;
             _root.SetActive(show);
             if (!show) return;
 
@@ -48,6 +59,11 @@ namespace CompletionistsCompass
             string key = (plan == null ? "" : string.Join(">", plan.Scenes.ToArray())) + "|" + CompassState.SelectedStep;
             if (!force && key == _lastKey) return;
             _lastKey = key;
+            RouteScenes.Clear();
+            if (plan != null && plan.Scenes != null)
+            {
+                foreach (var scene in plan.Scenes) RouteScenes.Add(scene);
+            }
 
             PlacePin(target);
             DrawRoute(plan);
@@ -69,9 +85,9 @@ namespace CompletionistsCompass
             {
                 return new Vector4(0.45f, 0.85f, 1f, 1f);
             }
-            foreach (var s in plan.Scenes)
+            if (RouteScenes.Contains(scene) || RouteScenes.Contains(canonical))
             {
-                if (s == scene || s == canonical) return new Vector4(0.95f, 0.82f, 0.35f, 1f);
+                return new Vector4(0.95f, 0.82f, 0.35f, 1f);
             }
             return null;
         }

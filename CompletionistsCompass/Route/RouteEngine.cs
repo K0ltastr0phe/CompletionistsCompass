@@ -311,7 +311,7 @@ namespace CompletionistsCompass
             if (goal == null)
             {
                 res.Status = "nopath";
-                res.Message = MissingRequirement(startScene, targetScene, prog, forced);
+                res.Message = "No route with current items.";
                 return res;
             }
             var terms = new List<string>();

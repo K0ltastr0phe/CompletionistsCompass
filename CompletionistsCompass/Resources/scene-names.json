@@ -1,0 +1,1086 @@
+{
+  "Abyss_01": {
+    "area": "Royal Waterways",
+    "name": "Broken Elevator Shaft"
+  },
+  "Abyss_03": {
+    "area": "Ancient Basin",
+    "name": "Lower Tram (Center)"
+  },
+  "Abyss_03_b": {
+    "area": "Deepnest",
+    "name": "Lower Tram (West)"
+  },
+  "Abyss_03_c": {
+    "area": "Kingdom's Edge",
+    "name": "Lower Tram (East)"
+  },
+  "Abyss_04": {
+    "area": "Ancient Basin",
+    "name": "Ancient Basin"
+  },
+  "Abyss_05": {
+    "area": "Ancient Basin",
+    "name": "Old White Palace Location"
+  },
+  "Abyss_06_Core": {
+    "area": "The Abyss",
+    "name": "Abyss Core"
+  },
+  "Abyss_08": {
+    "area": "The Abyss",
+    "name": "Lifeblood Core"
+  },
+  "Abyss_09": {
+    "area": "The Abyss",
+    "name": "Abyss Lake"
+  },
+  "Abyss_10": {
+    "area": "The Abyss",
+    "name": "Shade Cloak"
+  },
+  "Abyss_12": {
+    "area": "The Abyss",
+    "name": "Abyss Shriek"
+  },
+  "Abyss_15": {
+    "area": "The Abyss",
+    "name": "Void Heart"
+  },
+  "Abyss_17": {
+    "area": "Ancient Basin",
+    "name": "Lesser Mawlek Miniboss for Ore"
+  },
+  "Abyss_18": {
+    "area": "Ancient Basin",
+    "name": "Superdash Over Spikes"
+  },
+  "Abyss_19": {
+    "area": "Ancient Basin",
+    "name": "Broken Vessel"
+  },
+  "Abyss_20": {
+    "area": "Ancient Basin",
+    "name": "Mawlurks"
+  },
+  "Abyss_21": {
+    "area": "Ancient Basin",
+    "name": "Monarch Wings"
+  },
+  "Abyss_22": {
+    "area": "Ancient Basin",
+    "name": "Stag"
+  },
+  "Abyss_Lighthouse_room": {
+    "area": "The Abyss",
+    "name": "Inside Lighthouse"
+  },
+  "Cinematic_Stag_travel": {
+    "area": "",
+    "name": "Stag Travel"
+  },
+  "Cliffs_01": {
+    "area": "Howling Cliffs",
+    "name": "Cliffs West"
+  },
+  "Cliffs_02": {
+    "area": "Howling Cliffs",
+    "name": "Cliffs East & Gorb"
+  },
+  "Cliffs_03": {
+    "area": "Howling Cliffs",
+    "name": "Stag Nest"
+  },
+  "Cliffs_04": {
+    "area": "Howling Cliffs",
+    "name": "Joni's Dark and Spiky Path"
+  },
+  "Cliffs_05": {
+    "area": "Howling Cliffs",
+    "name": "Joni's Repose"
+  },
+  "Cliffs_06": {
+    "area": "Howling Cliffs",
+    "name": "Grimm Summon"
+  },
+  "Crossroads_01": {
+    "area": "Forgotten Crossroads",
+    "name": "Crossroads Entry"
+  },
+  "Crossroads_02": {
+    "area": "Forgotten Crossroads",
+    "name": "Outside Black Egg"
+  },
+  "Crossroads_03": {
+    "area": "Forgotten Crossroads",
+    "name": "Outside Stag"
+  },
+  "Crossroads_04": {
+    "area": "Forgotten Crossroads",
+    "name": "Salubra & Gruz Mother"
+  },
+  "Crossroads_06": {
+    "area": "Forgotten Crossroads",
+    "name": "Outside Ancestral Mound"
+  },
+  "Crossroads_07": {
+    "area": "Forgotten Crossroads",
+    "name": "Platforms"
+  },
+  "Crossroads_08": {
+    "area": "Forgotten Crossroads",
+    "name": "Asipid Miniboss"
+  },
+  "Crossroads_09": {
+    "area": "Forgotten Crossroads",
+    "name": "Brooding Mawlek"
+  },
+  "Crossroads_10": {
+    "area": "Forgotten Crossroads",
+    "name": "False Knight"
+  },
+  "Crossroads_11_alt": {
+    "area": "Forgotten Crossroads",
+    "name": "Baldur Exit Gate"
+  },
+  "Crossroads_22": {
+    "area": "Forgotten Crossroads",
+    "name": "Glowing Womb"
+  },
+  "Crossroads_27": {
+    "area": "Forgotten Crossroads",
+    "name": "Outside Tram"
+  },
+  "Crossroads_30": {
+    "area": "Forgotten Crossroads",
+    "name": "Hot Springs"
+  },
+  "Crossroads_31": {
+    "area": "Forgotten Crossroads",
+    "name": "Spike Pogo Grub"
+  },
+  "Crossroads_33": {
+    "area": "Forgotten Crossroads",
+    "name": "Cornifer"
+  },
+  "Crossroads_38": {
+    "area": "Forgotten Crossroads",
+    "name": "Grubfather"
+  },
+  "Crossroads_45": {
+    "area": "Forgotten Crossroads",
+    "name": "Myla"
+  },
+  "Crossroads_46": {
+    "area": "Forgotten Crossroads",
+    "name": "Upper Tram (West)"
+  },
+  "Crossroads_46b": {
+    "area": "Resting Grounds",
+    "name": "Upper Tram (East)"
+  },
+  "Crossroads_47": {
+    "area": "Forgotten Crossroads",
+    "name": "Stag"
+  },
+  "Crossroads_49": {
+    "area": "Forgotten Crossroads",
+    "name": "West Elevator (Upper)"
+  },
+  "Crossroads_49b": {
+    "area": "City of Tears",
+    "name": "West Elevator (Lower)"
+  },
+  "Crossroads_50": {
+    "area": "Resting Grounds",
+    "name": "Blue Lake"
+  },
+  "Crossroads_ShamanTemple": {
+    "area": "Forgotten Crossroads",
+    "name": "Ancestral Mound"
+  },
+  "Deepnest_01": {
+    "area": "Fungal Wastes",
+    "name": "Outside Moss Prophet"
+  },
+  "Deepnest_09": {
+    "area": "Deepnest",
+    "name": "Stag"
+  },
+  "Deepnest_10": {
+    "area": "Deepnest",
+    "name": "Distant Village"
+  },
+  "Deepnest_14": {
+    "area": "Deepnest",
+    "name": "Failed Tramway (East)"
+  },
+  "Deepnest_26": {
+    "area": "Deepnest",
+    "name": "Failed Tramway (Center)"
+  },
+  "Deepnest_26b": {
+    "area": "Deepnest",
+    "name": "Failed Tramway (West)"
+  },
+  "Deepnest_30": {
+    "area": "Deepnest",
+    "name": "Hot Springs"
+  },
+  "Deepnest_31": {
+    "area": "Deepnest",
+    "name": "Path to Nosk"
+  },
+  "Deepnest_32": {
+    "area": "Deepnest",
+    "name": "Nosk"
+  },
+  "Deepnest_33": {
+    "area": "Deepnest",
+    "name": "Zote is Tied Up"
+  },
+  "Deepnest_35": {
+    "area": "Deepnest",
+    "name": "Outside Galien"
+  },
+  "Deepnest_36": {
+    "area": "Deepnest",
+    "name": "Fake Grubs"
+  },
+  "Deepnest_38": {
+    "area": "Deepnest",
+    "name": "Garpede Pogo Party"
+  },
+  "Deepnest_39": {
+    "area": "Deepnest",
+    "name": "Outside Weaver's Den"
+  },
+  "Deepnest_40": {
+    "area": "Deepnest",
+    "name": "Galien"
+  },
+  "Deepnest_41": {
+    "area": "Deepnest",
+    "name": "Midwife"
+  },
+  "Deepnest_42": {
+    "area": "Deepnest",
+    "name": "Outside Mask Maker"
+  },
+  "Deepnest_44": {
+    "area": "Deepnest",
+    "name": "Sharp Shadow"
+  },
+  "Deepnest_45_v02": {
+    "area": "Deepnest",
+    "name": "Weaver's Den"
+  },
+  "Deepnest_East_03": {
+    "area": "Kingdom's Edge",
+    "name": "Lower Cliff Face"
+  },
+  "Deepnest_East_04": {
+    "area": "Kingdom's Edge",
+    "name": "Bardoon"
+  },
+  "Deepnest_East_06": {
+    "area": "Kingdom's Edge",
+    "name": "Path to Oro"
+  },
+  "Deepnest_East_07": {
+    "area": "Kingdom's Edge",
+    "name": "Upper Cliff Face"
+  },
+  "Deepnest_East_09": {
+    "area": "Kingdom's Edge",
+    "name": "Outside Colosseum"
+  },
+  "Deepnest_East_10": {
+    "area": "Kingdom's Edge",
+    "name": "Markoth"
+  },
+  "Deepnest_East_12": {
+    "area": "Kingdom's Edge",
+    "name": "Outside Hornet 2"
+  },
+  "Deepnest_East_13": {
+    "area": "Kingdom's Edge",
+    "name": "Camp"
+  },
+  "Deepnest_East_14b": {
+    "area": "Kingdom's Edge",
+    "name": "Quick Slash"
+  },
+  "Deepnest_East_15": {
+    "area": "Kingdom's Edge",
+    "name": "Lifeblood"
+  },
+  "Deepnest_East_17": {
+    "area": "Kingdom's Edge",
+    "name": "Very Deep Dive"
+  },
+  "Deepnest_East_Hornet": {
+    "area": "Kingdom's Edge",
+    "name": "Hornet Fight 2"
+  },
+  "Deepnest_Spider_Town": {
+    "area": "Deepnest",
+    "name": "Herrah"
+  },
+  "Fungus1_01b": {
+    "area": "Greenpath",
+    "name": "Bench"
+  },
+  "Fungus1_02": {
+    "area": "Greenpath",
+    "name": "Fireball Skip to Follow Hornet"
+  },
+  "Fungus1_04": {
+    "area": "Greenpath",
+    "name": "Hornet Fight 1"
+  },
+  "Fungus1_06": {
+    "area": "Greenpath",
+    "name": "Cornifer"
+  },
+  "Fungus1_08": {
+    "area": "Greenpath",
+    "name": "The Hunter"
+  },
+  "Fungus1_09": {
+    "area": "Greenpath",
+    "name": "Route to Sheo"
+  },
+  "Fungus1_10": {
+    "area": "Greenpath",
+    "name": "Straightaway (Grimmchild)"
+  },
+  "Fungus1_11": {
+    "area": "Greenpath",
+    "name": "Outside No Eyes"
+  },
+  "Fungus1_13": {
+    "area": "Greenpath",
+    "name": "Durandoo Pogo Party"
+  },
+  "Fungus1_14": {
+    "area": "Greenpath",
+    "name": "Thorns of Agony"
+  },
+  "Fungus1_15": {
+    "area": "Greenpath",
+    "name": "Outside Sheo"
+  },
+  "Fungus1_16_alt": {
+    "area": "Greenpath",
+    "name": "Stag"
+  },
+  "Fungus1_20_v02": {
+    "area": "Greenpath",
+    "name": "Vengefly King"
+  },
+  "Fungus1_21": {
+    "area": "Greenpath",
+    "name": "Outside Hornet 1"
+  },
+  "Fungus1_22": {
+    "area": "Greenpath",
+    "name": "Outside Stag"
+  },
+  "Fungus1_24": {
+    "area": "Queen's Gardens",
+    "name": "Cornifer"
+  },
+  "Fungus1_26": {
+    "area": "Greenpath",
+    "name": "Lake of Unn"
+  },
+  "Fungus1_28": {
+    "area": "Howling Cliffs",
+    "name": "Baldur's Shell"
+  },
+  "Fungus1_29": {
+    "area": "Greenpath",
+    "name": "Moss Charger"
+  },
+  "Fungus1_31": {
+    "area": "Greenpath",
+    "name": "Toll Bench"
+  },
+  "Fungus1_32": {
+    "area": "Greenpath",
+    "name": "Moss Knight Miniboss"
+  },
+  "Fungus1_34": {
+    "area": "Greenpath",
+    "name": "Path to No Eyes"
+  },
+  "Fungus1_35": {
+    "area": "Greenpath",
+    "name": "No Eyes"
+  },
+  "Fungus1_37": {
+    "area": "Greenpath",
+    "name": "Dead End Bench"
+  },
+  "Fungus1_Slug": {
+    "area": "Greenpath",
+    "name": "Unn"
+  },
+  "Fungus2_01": {
+    "area": "Fungal Wastes",
+    "name": "Queen's Station"
+  },
+  "Fungus2_02": {
+    "area": "Fungal Wastes",
+    "name": "Queen's Station Stag"
+  },
+  "Fungus2_05": {
+    "area": "Fungal Wastes",
+    "name": "Shrumal Ogre Miniboss"
+  },
+  "Fungus2_06": {
+    "area": "Fungal Wastes",
+    "name": "Acid Climb"
+  },
+  "Fungus2_09": {
+    "area": "Fungal Wastes",
+    "name": "Meet Cloth"
+  },
+  "Fungus2_10": {
+    "area": "Fungal Wastes",
+    "name": "Outside City"
+  },
+  "Fungus2_11": {
+    "area": "Fungal Wastes",
+    "name": "Explosion Pogo"
+  },
+  "Fungus2_13": {
+    "area": "Fungal Wastes",
+    "name": "Outside Mantis Village"
+  },
+  "Fungus2_14": {
+    "area": "Fungal Wastes",
+    "name": "Mantis Village (Upper)"
+  },
+  "Fungus2_15": {
+    "area": "Fungal Wastes",
+    "name": "Mantis Lords"
+  },
+  "Fungus2_18": {
+    "area": "Fungal Wastes",
+    "name": "Cornifer"
+  },
+  "Fungus2_20": {
+    "area": "Fungal Wastes",
+    "name": "Room of Three Things"
+  },
+  "Fungus2_21": {
+    "area": "Fungal Wastes",
+    "name": "City Entrance (Platforming)"
+  },
+  "Fungus2_23": {
+    "area": "Fungal Wastes",
+    "name": "Bretta Rescue"
+  },
+  "Fungus2_25": {
+    "area": "Deepnest",
+    "name": "Mantis Deepnest Entrance"
+  },
+  "Fungus2_26": {
+    "area": "Fungal Wastes",
+    "name": "Leg Eater"
+  },
+  "Fungus2_29": {
+    "area": "Fungal Wastes",
+    "name": "Upper Fungal Core"
+  },
+  "Fungus2_30": {
+    "area": "Fungal Wastes",
+    "name": "Lower Fungal Core"
+  },
+  "Fungus2_31": {
+    "area": "Fungal Wastes",
+    "name": "Mantis Village (Loot)"
+  },
+  "Fungus2_32": {
+    "area": "Fungal Wastes",
+    "name": "Elder Hu"
+  },
+  "Fungus2_34": {
+    "area": "Fungal Wastes",
+    "name": "Willoh"
+  },
+  "Fungus3_03": {
+    "area": "Fog Canyon",
+    "name": "Acid Entrance"
+  },
+  "Fungus3_05": {
+    "area": "Queen's Gardens",
+    "name": "Mantis Petra Miniboss"
+  },
+  "Fungus3_10": {
+    "area": "Queen's Gardens",
+    "name": "Mantis Traitor Miniboss"
+  },
+  "Fungus3_13": {
+    "area": "Queen's Gardens",
+    "name": "Outside Stag Station"
+  },
+  "Fungus3_21": {
+    "area": "Queen's Gardens",
+    "name": "Path to the Traitor"
+  },
+  "Fungus3_22": {
+    "area": "Queen's Gardens",
+    "name": "That Really Tall Room With a Grub At the Top"
+  },
+  "Fungus3_23": {
+    "area": "Queen's Gardens",
+    "name": "Traitor Lord"
+  },
+  "Fungus3_25": {
+    "area": "Fog Canyon",
+    "name": "Cornifer"
+  },
+  "Fungus3_26": {
+    "area": "Fog Canyon",
+    "name": "Tall Hub"
+  },
+  "Fungus3_28": {
+    "area": "Fog Canyon",
+    "name": "Spicy Charm Notch"
+  },
+  "Fungus3_30": {
+    "area": "Fog Canyon",
+    "name": "Life Blood & Seal"
+  },
+  "Fungus3_35": {
+    "area": "Fog Canyon",
+    "name": "Millibelle the \"Banker\""
+  },
+  "Fungus3_39": {
+    "area": "Queen's Gardens",
+    "name": "Moss Prophet"
+  },
+  "Fungus3_40": {
+    "area": "Queen's Gardens",
+    "name": "Stag & Marmu"
+  },
+  "Fungus3_44": {
+    "area": "Fog Canyon",
+    "name": "Outside Howling Wraiths"
+  },
+  "Fungus3_47": {
+    "area": "Fog Canyon",
+    "name": "Outside Teacher's Archives"
+  },
+  "Fungus3_48": {
+    "area": "Queen's Gardens",
+    "name": "Outside White Lady"
+  },
+  "Fungus3_49": {
+    "area": "Queen's Gardens",
+    "name": "Traitor's Child's Grave"
+  },
+  "Fungus3_50": {
+    "area": "Queen's Gardens",
+    "name": "Toll Bench"
+  },
+  "Fungus3_archive": {
+    "area": "Fog Canyon",
+    "name": "Teacher's Archives"
+  },
+  "Fungus3_archive_02": {
+    "area": "Fog Canyon",
+    "name": "Uumuu & Monomon"
+  },
+  "GG_Atrium": {
+    "area": "Godhome",
+    "name": "Godhome"
+  },
+  "GG_Lurker": {
+    "area": "Kingdom's Edge",
+    "name": "Pale Lurker"
+  },
+  "GG_Pipeway": {
+    "area": "Royal Waterways",
+    "name": "Flukemungas"
+  },
+  "GG_Waterways": {
+    "area": "Royal Waterways",
+    "name": "Junk Pit"
+  },
+  "Grimm_Divine": {
+    "area": "Dirtmouth",
+    "name": "Divine"
+  },
+  "Grimm_Main_Tent": {
+    "area": "Dirtmouth",
+    "name": "Grimm"
+  },
+  "Hive_05": {
+    "area": "The Hive",
+    "name": "Hive Knight"
+  },
+  "Mines_01": {
+    "area": "Crystal Peak",
+    "name": "Dive Entrance"
+  },
+  "Mines_02": {
+    "area": "Crystal Peak",
+    "name": "Entrance Common"
+  },
+  "Mines_06": {
+    "area": "Crystal Peak",
+    "name": "Path to Deep Focus"
+  },
+  "Mines_07": {
+    "area": "Crystal Peak",
+    "name": "Dark Path East"
+  },
+  "Mines_11": {
+    "area": "Crystal Peak",
+    "name": "Shopkeeper's Key"
+  },
+  "Mines_13": {
+    "area": "Crystal Peak",
+    "name": "Northwest Bench"
+  },
+  "Mines_16": {
+    "area": "Crystal Peak",
+    "name": "Fake Grub"
+  },
+  "Mines_18": {
+    "area": "Crystal Peak",
+    "name": "Crystal Guardian"
+  },
+  "Mines_19": {
+    "area": "Crystal Peak",
+    "name": "Crushers & Grub"
+  },
+  "Mines_24": {
+    "area": "Crystal Peak",
+    "name": "Grub Betwixt Spikes"
+  },
+  "Mines_25": {
+    "area": "Crystal Peak",
+    "name": "Peak Climb"
+  },
+  "Mines_28": {
+    "area": "Crystal Peak",
+    "name": "Outside Crystallized Mound"
+  },
+  "Mines_29": {
+    "area": "Crystal Peak",
+    "name": "Southeast Bench"
+  },
+  "Mines_30": {
+    "area": "Crystal Peak",
+    "name": "Cornifer"
+  },
+  "Mines_31": {
+    "area": "Crystal Peak",
+    "name": "Superdash"
+  },
+  "Mines_32": {
+    "area": "Crystal Peak",
+    "name": "Enraged Guardian"
+  },
+  "Mines_33": {
+    "area": "Forgotten Crossroads",
+    "name": "Dark Toll Entrance"
+  },
+  "Mines_34": {
+    "area": "Crystal Peak",
+    "name": "Hallownest's Crown"
+  },
+  "Mines_35": {
+    "area": "Crystal Peak",
+    "name": "Crystallized Mound"
+  },
+  "Mines_36": {
+    "area": "Crystal Peak",
+    "name": "Deep Focus"
+  },
+  "Mines_37": {
+    "area": "Crystal Peak",
+    "name": "Crushers & Cash"
+  },
+  "RestingGrounds_02": {
+    "area": "Resting Grounds",
+    "name": "Xero"
+  },
+  "RestingGrounds_04": {
+    "area": "Resting Grounds",
+    "name": "Dreamer's Interruption"
+  },
+  "RestingGrounds_05": {
+    "area": "Resting Grounds",
+    "name": "Hub"
+  },
+  "RestingGrounds_06": {
+    "area": "Resting Grounds",
+    "name": "Lower West Resting Grounds"
+  },
+  "RestingGrounds_07": {
+    "area": "Resting Grounds",
+    "name": "Moth Seer"
+  },
+  "RestingGrounds_08": {
+    "area": "Resting Grounds",
+    "name": "Spirit's Glade"
+  },
+  "RestingGrounds_09": {
+    "area": "Resting Grounds",
+    "name": "Stag Station"
+  },
+  "RestingGrounds_10": {
+    "area": "Resting Grounds",
+    "name": "Lower Resting Grounds"
+  },
+  "RestingGrounds_12": {
+    "area": "Resting Grounds",
+    "name": "Outside Grey Mourner"
+  },
+  "RestingGrounds_17": {
+    "area": "Resting Grounds",
+    "name": "Dreamshield"
+  },
+  "Room_Bretta": {
+    "area": "Dirtmouth",
+    "name": "Bretta's House"
+  },
+  "Room_Bretta_Basement": {
+    "area": "Dirtmouth",
+    "name": "Bretta's Basement"
+  },
+  "Room_Charm_Shop": {
+    "area": "Forgotten Crossroads",
+    "name": "Salubra's Shop"
+  },
+  "Room_Colosseum_01": {
+    "area": "Kingdom's Edge",
+    "name": "Colosseum Entrance"
+  },
+  "Room_Colosseum_02": {
+    "area": "Kingdom's Edge",
+    "name": "Colosseum Bench"
+  },
+  "Room_Colosseum_Bronze": {
+    "area": "Kingdom's Edge",
+    "name": "Trial of the Warrior"
+  },
+  "Room_Colosseum_Gold": {
+    "area": "Kingdom's Edge",
+    "name": "Trial of the Fool"
+  },
+  "Room_Colosseum_Silver": {
+    "area": "Kingdom's Edge",
+    "name": "Trial of the Conqueror"
+  },
+  "Room_Colosseum_Spectate": {
+    "area": "Kingdom's Edge",
+    "name": "Colosseum Spectate"
+  },
+  "Room_Final_Boss_Atrium": {
+    "area": "Forgotten Crossroads",
+    "name": "Outside Hollow Knight"
+  },
+  "Room_Final_Boss_Core": {
+    "area": "Forgotten Crossroads",
+    "name": "Hollow Knight"
+  },
+  "Room_Fungus_Shaman": {
+    "area": "Fog Canyon",
+    "name": "Howling Wraiths"
+  },
+  "Room_GG_Shortcut": {
+    "area": "Godhome",
+    "name": "Junk Pit Shortcut"
+  },
+  "Room_Mansion": {
+    "area": "Resting Grounds",
+    "name": "Grey Mourner"
+  },
+  "Room_Mask_Maker": {
+    "area": "Deepnest",
+    "name": "Mask Maker"
+  },
+  "Room_Mender_House": {
+    "area": "Forgotten Crossroads",
+    "name": "Menderbug's House"
+  },
+  "Room_Ouiji": {
+    "area": "Dirtmouth",
+    "name": "Jiji"
+  },
+  "Room_Queen": {
+    "area": "Queen's Gardens",
+    "name": "White Lady"
+  },
+  "Room_Slug_Shrine": {
+    "area": "Greenpath",
+    "name": "Lake of Unn Bench"
+  },
+  "Room_Sly_Storeroom": {
+    "area": "Dirtmouth",
+    "name": "Sly's Basement"
+  },
+  "Room_Town_Stag_Station": {
+    "area": "Dirtmouth",
+    "name": "Dirtmouth Stag"
+  },
+  "Room_Wyrm": {
+    "area": "Kingdom's Edge",
+    "name": "Cast off Shell"
+  },
+  "Room_mapper": {
+    "area": "Dirtmouth",
+    "name": "Cornifer's Shop"
+  },
+  "Room_nailmaster": {
+    "area": "Howling Cliffs",
+    "name": "Nailmaster Mato"
+  },
+  "Room_nailmaster_02": {
+    "area": "Greenpath",
+    "name": "Nailmaster Sheo"
+  },
+  "Room_nailmaster_03": {
+    "area": "Kingdom's Edge",
+    "name": "Nailmaster Oro"
+  },
+  "Room_nailsmith": {
+    "area": "City of Tears",
+    "name": "Nailsmith"
+  },
+  "Room_ruinhouse": {
+    "area": "Forgotten Crossroads",
+    "name": "Infected Sly"
+  },
+  "Room_shop": {
+    "area": "Dirtmouth",
+    "name": "Sly's Shop"
+  },
+  "Room_spider_small": {
+    "area": "Deepnest",
+    "name": "Brumm's Betrayal"
+  },
+  "Room_temple": {
+    "area": "Forgotten Crossroads",
+    "name": "Black Egg Temple"
+  },
+  "Ruins1_02": {
+    "area": "City of Tears",
+    "name": "Early City Bench"
+  },
+  "Ruins1_04": {
+    "area": "City of Tears",
+    "name": "Outside Nailsmith"
+  },
+  "Ruins1_05b": {
+    "area": "City of Tears",
+    "name": "Relic Seeker Lemm"
+  },
+  "Ruins1_06": {
+    "area": "City of Tears",
+    "name": "Zote Likes to Hang Out Here"
+  },
+  "Ruins1_09": {
+    "area": "City of Tears",
+    "name": "Soul Twister Miniboss"
+  },
+  "Ruins1_17": {
+    "area": "City of Tears",
+    "name": "Platforms"
+  },
+  "Ruins1_18": {
+    "area": "City of Tears",
+    "name": "Tower Shortcut"
+  },
+  "Ruins1_23": {
+    "area": "City of Tears",
+    "name": "Soul Sanctum Entrance"
+  },
+  "Ruins1_24": {
+    "area": "City of Tears",
+    "name": "Soul Master"
+  },
+  "Ruins1_27": {
+    "area": "City of Tears",
+    "name": "Fountain"
+  },
+  "Ruins1_28": {
+    "area": "City of Tears",
+    "name": "City Storerooms"
+  },
+  "Ruins1_29": {
+    "area": "City of Tears",
+    "name": "City Storerooms Stag"
+  },
+  "Ruins1_31": {
+    "area": "City of Tears",
+    "name": "Cornifer"
+  },
+  "Ruins1_31b": {
+    "area": "City of Tears",
+    "name": "Shade Soul"
+  },
+  "Ruins1_32": {
+    "area": "City of Tears",
+    "name": "After Soul Master"
+  },
+  "Ruins2_01_b": {
+    "area": "City of Tears",
+    "name": "Foot of Watcher's Tower"
+  },
+  "Ruins2_03": {
+    "area": "City of Tears",
+    "name": "Watcher Knights"
+  },
+  "Ruins2_04": {
+    "area": "City of Tears",
+    "name": "Hub Area"
+  },
+  "Ruins2_06": {
+    "area": "City of Tears",
+    "name": "King's Station"
+  },
+  "Ruins2_07": {
+    "area": "City of Tears",
+    "name": "Swim Bypass"
+  },
+  "Ruins2_08": {
+    "area": "City of Tears",
+    "name": "King's Station Stag"
+  },
+  "Ruins2_09": {
+    "area": "City of Tears",
+    "name": "Vessel Fragment"
+  },
+  "Ruins2_10": {
+    "area": "Resting Grounds",
+    "name": "East Elevator (Upper)"
+  },
+  "Ruins2_10b": {
+    "area": "City of Tears",
+    "name": "East Elevator (Lower)"
+  },
+  "Ruins2_11": {
+    "area": "City of Tears",
+    "name": "The Collector"
+  },
+  "Ruins2_11_b": {
+    "area": "City of Tears",
+    "name": "Tower of Love"
+  },
+  "Ruins2_Watcher_Room": {
+    "area": "City of Tears",
+    "name": "Lurien's Tower"
+  },
+  "Ruins_Bathhouse": {
+    "area": "City of Tears",
+    "name": "Bathhouse"
+  },
+  "Ruins_Elevator": {
+    "area": "City of Tears",
+    "name": "Elevator to Bathhouse"
+  },
+  "Ruins_House_01": {
+    "area": "City of Tears",
+    "name": "Husk Sentry Miniboss Room"
+  },
+  "Ruins_House_02": {
+    "area": "City of Tears",
+    "name": "Gorgeous Husk"
+  },
+  "Ruins_House_03": {
+    "area": "City of Tears",
+    "name": "Eternal Emilitia"
+  },
+  "Town": {
+    "area": "Dirtmouth",
+    "name": "Dirtmouth"
+  },
+  "Tutorial_01": {
+    "area": "King's Pass",
+    "name": "King's Pass"
+  },
+  "Waterways_01": {
+    "area": "Royal Waterways",
+    "name": "Top Entrance"
+  },
+  "Waterways_02": {
+    "area": "Royal Waterways",
+    "name": "Slanted Bench"
+  },
+  "Waterways_03": {
+    "area": "Royal Waterways",
+    "name": "Tuk (Egg Seller)"
+  },
+  "Waterways_05": {
+    "area": "Royal Waterways",
+    "name": "Dung Defender"
+  },
+  "Waterways_08": {
+    "area": "Royal Waterways",
+    "name": "Outside Flukemarm"
+  },
+  "Waterways_09": {
+    "area": "Royal Waterways",
+    "name": "Hwurmp Miniboss, Cornifer"
+  },
+  "Waterways_12": {
+    "area": "Royal Waterways",
+    "name": "Flukemarm"
+  },
+  "Waterways_13": {
+    "area": "Royal Waterways",
+    "name": "Isma's Tear"
+  },
+  "Waterways_15": {
+    "area": "Royal Waterways",
+    "name": "White Defender"
+  },
+  "White_Palace_02": {
+    "area": "White Palace",
+    "name": "Kingsmould Miniboss 2"
+  },
+  "White_Palace_03_hub": {
+    "area": "White Palace",
+    "name": "Hub"
+  },
+  "White_Palace_06": {
+    "area": "White Palace",
+    "name": "Outside PoP"
+  },
+  "White_Palace_08": {
+    "area": "White Palace",
+    "name": "Workshop"
+  },
+  "White_Palace_09": {
+    "area": "White Palace",
+    "name": "Throne Room"
+  },
+  "White_Palace_11": {
+    "area": "White Palace",
+    "name": "Entrance"
+  },
+  "White_Palace_17": {
+    "area": "Path of Pain",
+    "name": "Path of Pain 2"
+  },
+  "White_Palace_18": {
+    "area": "Path of Pain",
+    "name": "Path of Pain Entrance"
+  },
+  "White_Palace_19": {
+    "area": "Path of Pain",
+    "name": "Path of Pain 3"
+  },
+  "White_Palace_20": {
+    "area": "Path of Pain",
+    "name": "Path of Pain Finish"
+  }
+}
