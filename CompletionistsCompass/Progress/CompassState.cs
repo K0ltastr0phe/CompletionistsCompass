@@ -6,6 +6,8 @@ namespace CompletionistsCompass
     {
         public static RoutePlan CurrentPlan { get; private set; }
         public static string StatusLine { get; private set; } = "";
+        public static string Notice { get; private set; } = "";
+        public static float NoticeUntil { get; private set; }
         public static int Revision { get; private set; }
 
         private static readonly HashSet<int> Done = new HashSet<int>();
@@ -79,9 +81,81 @@ namespace CompletionistsCompass
             }
         }
 
+        public static void ShowNotice(string text)
+        {
+            Notice = text ?? "";
+            NoticeUntil = UnityEngine.Time.unscaledTime + 3.5f;
+            MarkViewDirty();
+        }
+
+        public static void SyncFromSave()
+        {
+            if (!PlayerDataUtil.Ready)
+            {
+                ShowNotice("Save is not loaded yet.");
+                return;
+            }
+            int checkedCount;
+            int uncheckedCount;
+            ApplySaveSync(out checkedCount, out uncheckedCount);
+            if (CompassMod.LS != null) CompassMod.LS.SaveSyncVersion = 1;
+            ShowNotice("Synced: " + checkedCount + " checked, " + uncheckedCount + " unchecked");
+        }
+
+        private static void ApplySaveSync(out int checkedCount, out int uncheckedCount)
+        {
+            checkedCount = 0;
+            uncheckedCount = 0;
+            foreach (var step in RouteCatalog.Steps)
+            {
+                if (!StepConditions.HasSaveCondition(step)) continue;
+                bool met = StepConditions.IsMet(step);
+                bool done = IsDone(step.Step);
+                if (met && !done)
+                {
+                    SetDone(step.Step, true);
+                    checkedCount++;
+                }
+                else if (!met && done)
+                {
+                    SetDone(step.Step, false);
+                    uncheckedCount++;
+                }
+                CompassMod.LS.SuppressedAuto.Remove(step.Step);
+                if (!met) CompassMod.LS.ManualDone.Remove(step.Step);
+            }
+            int first = FirstNotDone();
+            if (IsDone(SelectedStep) || SelectedStep < first)
+            {
+                CompassMod.LS.SelectedStep = first;
+            }
+            MarkProgressDirty();
+            MarkViewDirty();
+        }
+
+        private static void SetDone(int step, bool done)
+        {
+            if (done)
+            {
+                Done.Add(step);
+                if (!CompassMod.LS.DoneSteps.Contains(step)) CompassMod.LS.DoneSteps.Add(step);
+            }
+            else
+            {
+                Done.Remove(step);
+                CompassMod.LS.DoneSteps.Remove(step);
+                CompassMod.LS.ManualDone.Remove(step);
+            }
+        }
+
         public static void MarkDone(int step, bool manual)
         {
             if (step < 1 || step > RouteCatalog.Steps.Count) return;
+            var routeStep = RouteCatalog.Get(step);
+            if (manual && CompassMod.GS.KeepMatchedToSave && StepConditions.HasSaveCondition(routeStep) && PlayerDataUtil.Ready && !StepConditions.IsMet(routeStep))
+            {
+                ShowNotice("Not done in save yet");
+            }
             if (Done.Add(step) && !CompassMod.LS.DoneSteps.Contains(step))
             {
                 CompassMod.LS.DoneSteps.Add(step);
@@ -147,11 +221,41 @@ namespace CompletionistsCompass
 
         public static void AutoCheck()
         {
-            if (!CompassMod.GS.AutoCheck || !PlayerDataUtil.Ready) return;
+            if (!PlayerDataUtil.Ready) return;
+            if (CompassMod.LS != null && CompassMod.LS.SaveSyncVersion < 1)
+            {
+                int checkedCount;
+                int uncheckedCount;
+                ApplySaveSync(out checkedCount, out uncheckedCount);
+                CompassMod.LS.SaveSyncVersion = 1;
+                ShowNotice("Synced: " + checkedCount + " checked, " + uncheckedCount + " unchecked");
+                return;
+            }
+            if (!CompassMod.GS.AutoCheck && !CompassMod.GS.KeepMatchedToSave) return;
             bool changed = false;
+            bool revertedManual = false;
             foreach (var step in RouteCatalog.Steps)
             {
-                bool met = StepConditions.IsMet(step);
+                bool detectable = StepConditions.HasSaveCondition(step);
+                bool met = detectable && StepConditions.IsMet(step);
+                if (CompassMod.GS.KeepMatchedToSave && detectable)
+                {
+                    bool done = IsDone(step.Step);
+                    if (met && !done)
+                    {
+                        SetDone(step.Step, true);
+                        changed = true;
+                    }
+                    else if (!met && done)
+                    {
+                        SetDone(step.Step, false);
+                        changed = true;
+                        revertedManual = true;
+                    }
+                    CompassMod.LS.SuppressedAuto.Remove(step.Step);
+                    continue;
+                }
+                if (!CompassMod.GS.AutoCheck) continue;
                 if (!met)
                 {
                     CompassMod.LS.SuppressedAuto.Remove(step.Step);
@@ -167,6 +271,7 @@ namespace CompletionistsCompass
                     changed = true;
                 }
             }
+            if (revertedManual) ShowNotice("Not done in save yet");
             int first = FirstNotDone();
             if (IsDone(SelectedStep) || SelectedStep < first)
             {

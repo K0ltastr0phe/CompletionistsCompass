@@ -13,6 +13,7 @@ namespace CompletionistsCompass
         public PlayerAction NextStep;
         public PlayerAction PrevStep;
         public PlayerAction ToggleHideDone;
+        public PlayerAction SyncSave;
 
         public CompassKeybinds()
         {
@@ -22,6 +23,7 @@ namespace CompletionistsCompass
             NextStep = CreatePlayerAction("Next step");
             PrevStep = CreatePlayerAction("Previous step");
             ToggleHideDone = CreatePlayerAction("Hide done steps");
+            SyncSave = CreatePlayerAction("Sync checklist with save");
 
             TogglePanel.AddDefaultBinding(Key.F6);
             MarkDone.AddDefaultBinding(Key.F7);
@@ -29,6 +31,16 @@ namespace CompletionistsCompass
             NextStep.AddDefaultBinding(Key.F9);
             PrevStep.AddDefaultBinding(Key.PageDown);
             ToggleHideDone.AddDefaultBinding(Key.F11);
+            SyncSave.AddDefaultBinding(Key.F12);
+        }
+
+        public void EnsureActions()
+        {
+            if (SyncSave == null)
+            {
+                SyncSave = CreatePlayerAction("Sync checklist with save");
+                SyncSave.AddDefaultBinding(Key.F12);
+            }
         }
 
         public void MigrateLegacyBinds()
@@ -50,8 +62,12 @@ namespace CompletionistsCompass
         public bool ShowRouteOnMap = true;
         public bool AutoCheck = true;
         public string PanelSide = "Left";
-        public float PanelOpacity = 0.30f;
+        public float PanelOpacity = 1f;
+        public float BackgroundOpacity = 0.30f;
         public float PanelOffset = 0.28f;
+        public bool ShowChecklistOnMap;
+        public bool KeepMatchedToSave = true;
+        public int SettingsRevision;
 
         [JsonConverter(typeof(PlayerActionSetConverter))]
         public CompassKeybinds Keybinds = new CompassKeybinds();
@@ -66,6 +82,7 @@ namespace CompletionistsCompass
         public bool HideDone;
         public string LastEntranceScene = "";
         public string LastBenchScene = "";
+        public int SaveSyncVersion;
 
         public void Normalize()
         {

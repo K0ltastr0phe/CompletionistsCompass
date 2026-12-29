@@ -15,6 +15,9 @@ namespace CompletionistsCompass
         private string _drawnSide;
         private float _drawnOpacity = -1f;
         private float _drawnOffset = -1f;
+        private bool _drawnMap;
+        private bool _drawnMapPanel;
+        private string _drawnNotice = "";
 
         private void Awake()
         {
@@ -75,8 +78,12 @@ namespace CompletionistsCompass
                 string side = CompassMod.GS.PanelSide ?? "Left";
                 float opacity = CompassMod.GS.PanelOpacity;
                 float offset = CompassMod.GS.PanelOffset;
+                bool mapOpen = MapOverlay.IsOpen;
+                bool mapPanel = CompassMod.GS.ShowChecklistOnMap;
+                string notice = Time.unscaledTime < CompassState.NoticeUntil ? CompassState.Notice : "";
                 if (_drawnRevision != CompassState.Revision || _drawnVisible != visible || _drawnSide != side
-                    || _drawnOpacity != opacity || _drawnOffset != offset)
+                    || _drawnOpacity != opacity || _drawnOffset != offset || _drawnMap != mapOpen
+                    || _drawnMapPanel != mapPanel || _drawnNotice != notice)
                 {
                     _panel.Refresh();
                     _panel.SetVisible(visible);
@@ -85,6 +92,9 @@ namespace CompletionistsCompass
                     _drawnSide = side;
                     _drawnOpacity = opacity;
                     _drawnOffset = offset;
+                    _drawnMap = mapOpen;
+                    _drawnMapPanel = mapPanel;
+                    _drawnNotice = notice;
                 }
 
                 MapOverlay.Refresh();
@@ -124,6 +134,10 @@ namespace CompletionistsCompass
             if (binds.PrevStep.WasPressed)
             {
                 CompassState.PrevNotDone();
+            }
+            if (binds.SyncSave != null && binds.SyncSave.WasPressed)
+            {
+                CompassState.SyncFromSave();
             }
         }
     }

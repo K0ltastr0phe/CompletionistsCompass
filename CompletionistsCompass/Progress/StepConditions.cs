@@ -16,6 +16,33 @@ namespace CompletionistsCompass
         private static readonly Dictionary<string, int> GrubIndexInScene = new Dictionary<string, int>();
         private static bool _grubIndexReady;
 
+        public static bool HasSaveCondition(RouteStep step)
+        {
+            if (step == null) return false;
+            if (CharmByStep.ContainsKey(step.Step)) return true;
+            if (step.Category == "Grub") return true;
+            switch (step.Step)
+            {
+                case 4: case 8: case 9: case 14: case 15: case 20: case 21: case 28:
+                case 30: case 31: case 34: case 36: case 37: case 38: case 39: case 41:
+                case 43: case 44: case 46: case 48: case 49: case 50: case 51: case 55:
+                case 57: case 62: case 63: case 67: case 72: case 75: case 76: case 77:
+                case 79: case 80: case 82: case 83: case 84: case 86: case 88: case 90:
+                case 92: case 93: case 94: case 96: case 99: case 100: case 103: case 104:
+                case 106: case 107: case 108: case 109: case 110: case 112: case 114: case 115:
+                case 116: case 118: case 121: case 122: case 123: case 127: case 128: case 129:
+                case 135: case 136: case 137: case 139: case 140: case 143: case 145: case 147:
+                case 148: case 151: case 152: case 154: case 155: case 157: case 158: case 160:
+                case 161: case 162: case 166: case 168: case 169: case 170: case 171: case 172:
+                case 173: case 174: case 175: case 176: case 177: case 178: case 179: case 180:
+                case 181: case 182: case 183: case 184: case 185: case 186: case 187: case 188:
+                case 189: case 190:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         public static bool IsMet(RouteStep step)
         {
             if (step == null || !PlayerDataUtil.Ready) return false;

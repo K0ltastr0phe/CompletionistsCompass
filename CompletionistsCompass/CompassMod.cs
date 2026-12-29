@@ -22,7 +22,7 @@ namespace CompletionistsCompass
 
         public override string GetVersion()
         {
-            return "0.1.3";
+            return "0.1.4";
         }
 
         public bool ToggleButtonInsideMenu => false;
@@ -40,11 +40,24 @@ namespace CompletionistsCompass
                 GS.Keybinds = new CompassKeybinds();
             }
             GS.Keybinds.MigrateLegacyBinds();
+            GS.Keybinds.EnsureActions();
             if (string.IsNullOrEmpty(GS.PanelSide))
             {
                 GS.PanelSide = "Left";
             }
-            if (GS.PanelOpacity < 0.15f || GS.PanelOpacity > 0.85f) GS.PanelOpacity = 0.30f;
+            if (GS.SettingsRevision < 2)
+            {
+                // 0.1.3 stored background alpha in PanelOpacity. Whole-panel opacity starts fully visible.
+                if (GS.PanelOpacity >= 0.15f && GS.PanelOpacity <= 0.70f)
+                {
+                    GS.BackgroundOpacity = GS.PanelOpacity;
+                }
+                GS.PanelOpacity = 1f;
+                GS.KeepMatchedToSave = true;
+                GS.SettingsRevision = 2;
+            }
+            if (GS.PanelOpacity < 0.20f || GS.PanelOpacity > 1f) GS.PanelOpacity = 1f;
+            if (GS.BackgroundOpacity < 0.10f || GS.BackgroundOpacity > 0.85f) GS.BackgroundOpacity = 0.30f;
             if (GS.PanelOffset < 0.12f || GS.PanelOffset > 0.60f) GS.PanelOffset = 0.28f;
         }
 

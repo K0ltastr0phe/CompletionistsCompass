@@ -11,10 +11,16 @@ namespace CompletionistsCompass
         private RectTransform _panel;
         private Text _text;
         private Image _image;
+        private CanvasGroup _group;
+        private RectTransform _banner;
+        private Text _bannerText;
+        private Image _bannerImage;
+        private CanvasGroup _bannerGroup;
         private bool _visible;
         private string _side;
         private float _opacity = -1f;
         private float _offset = -1f;
+        private bool _mapMode;
 
         public void Ensure()
         {
@@ -36,8 +42,12 @@ namespace CompletionistsCompass
             panelGo.transform.SetParent(_canvas.transform, false);
             _panel = panelGo.AddComponent<RectTransform>();
             _image = panelGo.AddComponent<Image>();
-            _image.color = new Color(0.04f, 0.05f, 0.07f, CompassMod.GS.PanelOpacity);
+            _image.color = new Color(0.04f, 0.05f, 0.07f, CompassMod.GS.BackgroundOpacity);
             _image.raycastTarget = false;
+            _group = panelGo.AddComponent<CanvasGroup>();
+            _group.alpha = CompassMod.GS.PanelOpacity;
+            _group.blocksRaycasts = false;
+            _group.interactable = false;
 
             var textGo = new GameObject("Text");
             textGo.transform.SetParent(panelGo.transform, false);
@@ -59,6 +69,39 @@ namespace CompletionistsCompass
             outline.effectColor = new Color(0f, 0f, 0f, 0.85f);
             outline.effectDistance = new Vector2(1f, -1f);
 
+            var bannerGo = new GameObject("Map Banner");
+            bannerGo.transform.SetParent(_canvas.transform, false);
+            _banner = bannerGo.AddComponent<RectTransform>();
+            _banner.anchorMin = new Vector2(0.5f, 0f);
+            _banner.anchorMax = new Vector2(0.5f, 0f);
+            _banner.pivot = new Vector2(0.5f, 0f);
+            _banner.anchoredPosition = new Vector2(0f, 28f);
+            _banner.sizeDelta = new Vector2(720f, 36f);
+            _bannerImage = bannerGo.AddComponent<Image>();
+            _bannerImage.color = new Color(0.04f, 0.05f, 0.07f, 0.45f);
+            _bannerImage.raycastTarget = false;
+            _bannerGroup = bannerGo.AddComponent<CanvasGroup>();
+            _bannerGroup.blocksRaycasts = false;
+            var bannerTextGo = new GameObject("Text");
+            bannerTextGo.transform.SetParent(bannerGo.transform, false);
+            var bannerTextRt = bannerTextGo.AddComponent<RectTransform>();
+            bannerTextRt.anchorMin = Vector2.zero;
+            bannerTextRt.anchorMax = Vector2.one;
+            bannerTextRt.offsetMin = new Vector2(12f, 4f);
+            bannerTextRt.offsetMax = new Vector2(-12f, -4f);
+            _bannerText = bannerTextGo.AddComponent<Text>();
+            _bannerText.font = CanvasFont();
+            _bannerText.fontSize = 16;
+            _bannerText.alignment = TextAnchor.MiddleCenter;
+            _bannerText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            _bannerText.verticalOverflow = VerticalWrapMode.Truncate;
+            _bannerText.color = new Color(0.95f, 0.95f, 0.93f, 1f);
+            _bannerText.raycastTarget = false;
+            var bannerOutline = bannerTextGo.AddComponent<Outline>();
+            bannerOutline.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            bannerOutline.effectDistance = new Vector2(1f, -1f);
+            bannerGo.SetActive(false);
+
             ApplySide(CompassMod.GS.PanelSide);
             _visible = true;
         }
@@ -68,6 +111,7 @@ namespace CompletionistsCompass
             Ensure();
             _visible = visible && CompassMod.GS.ShowPanel;
             if (_canvas != null) _canvas.SetActive(_visible);
+            ApplyMapMode();
         }
 
         public void Refresh()
@@ -75,8 +119,10 @@ namespace CompletionistsCompass
             Ensure();
             ApplySide(CompassMod.GS.PanelSide);
             ApplyLook();
+            ApplyMapMode();
             if (_text == null) return;
             _text.text = BuildText();
+            if (_bannerText != null) _bannerText.text = BannerText();
         }
 
         public void Destroy()
@@ -85,6 +131,8 @@ namespace CompletionistsCompass
             _canvas = null;
             _panel = null;
             _text = null;
+            _banner = null;
+            _bannerText = null;
         }
 
         private void ApplySide(string side)
@@ -118,7 +166,27 @@ namespace CompletionistsCompass
         {
             if (_image == null) return;
             _opacity = CompassMod.GS.PanelOpacity;
-            _image.color = new Color(0.04f, 0.05f, 0.07f, _opacity);
+            _image.color = new Color(0.04f, 0.05f, 0.07f, CompassMod.GS.BackgroundOpacity);
+            if (_group != null) _group.alpha = Mathf.Clamp(CompassMod.GS.PanelOpacity, 0.20f, 1f);
+            if (_bannerGroup != null) _bannerGroup.alpha = Mathf.Clamp(CompassMod.GS.PanelOpacity, 0.20f, 1f);
+        }
+
+        private void ApplyMapMode()
+        {
+            _mapMode = MapOverlay.IsOpen && !CompassMod.GS.ShowChecklistOnMap;
+            if (_panel != null) _panel.gameObject.SetActive(!_mapMode);
+            if (_banner != null) _banner.gameObject.SetActive(_mapMode && _visible);
+        }
+
+        private static string BannerText()
+        {
+            if (!string.IsNullOrEmpty(CompassState.Notice) && Time.unscaledTime < CompassState.NoticeUntil)
+            {
+                return CompassState.Notice;
+            }
+            var current = RouteCatalog.Get(CompassState.SelectedStep);
+            if (current == null) return "Route complete.";
+            return current.Step + ". " + current.Item + "  ·  " + current.Area;
         }
 
         private static Font CanvasFont()
@@ -136,6 +204,11 @@ namespace CompletionistsCompass
         private static string BuildText()
         {
             var sb = new StringBuilder(768);
+            if (!string.IsNullOrEmpty(CompassState.Notice) && Time.unscaledTime < CompassState.NoticeUntil)
+            {
+                sb.AppendLine(CompassState.Notice);
+                sb.AppendLine();
+            }
             sb.AppendLine("Completionist's Compass");
             sb.Append(CompassState.PercentDone().ToString("0.##"));
             sb.Append("% / 112   ");
@@ -214,7 +287,7 @@ namespace CompletionistsCompass
             }
 
             sb.AppendLine();
-            sb.Append("F6 panel  F7 done  F8 undo  F9 next  PgDn prev");
+            sb.Append("F6 panel  F7 done  F8 undo  F9 next  PgDn prev  F12 sync");
             return sb.ToString();
         }
     }

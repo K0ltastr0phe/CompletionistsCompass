@@ -20,6 +20,11 @@ namespace CompletionistsCompass
         private static readonly System.Reflection.BindingFlags MapFlags =
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
 
+        public static bool IsOpen
+        {
+            get { return _mapOpen; }
+        }
+
         public static void SetMapOpen(bool open)
         {
             _mapOpen = open;
@@ -182,19 +187,22 @@ namespace CompletionistsCompass
         {
             var points = new List<Vector3>();
             Vector3 live;
-            if (TryLiveLocalPosition(out live)) points.Add(new Vector3(live.x, live.y, -1.5f));
+            bool haveLive = TryLiveLocalPosition(out live);
+            if (haveLive) points.Add(new Vector3(live.x, live.y, -1.5f));
 
             var scenes = plan.Scenes;
             for (int i = 0; i < scenes.Count; i++)
             {
                 string scene = scenes[i];
+                // Current room: live point straight to the exit that leads to the next route room.
+                // Later rooms: only the entry door and the exit door.
                 if (i > 0)
                 {
-                    AddDoor(points, scene, scenes[i - 1], liveOrLast(points));
+                    AddDoor(points, plan, scene, scenes[i - 1], liveOrLast(points));
                 }
                 if (i < scenes.Count - 1)
                 {
-                    AddDoor(points, scene, scenes[i + 1], liveOrLast(points));
+                    AddDoor(points, plan, scene, scenes[i + 1], liveOrLast(points));
                 }
                 else
                 {
@@ -218,10 +226,10 @@ namespace CompletionistsCompass
             return points.Count > 0 ? points[points.Count - 1] : Vector3.zero;
         }
 
-        private static void AddDoor(List<Vector3> points, string scene, string otherScene, Vector3 near)
+        private static void AddDoor(List<Vector3> points, RoutePlan plan, string scene, string otherScene, Vector3 near)
         {
             Vector3 door;
-            if (TryBestDoor(scene, otherScene, near, out door)) AddPoint(points, door);
+            if (TryBestDoor(plan, scene, otherScene, near, out door)) AddPoint(points, door);
             else
             {
                 Vector3 center;
@@ -236,11 +244,23 @@ namespace CompletionistsCompass
             points.Add(p);
         }
 
-        private static bool TryBestDoor(string scene, string otherScene, Vector3 near, out Vector3 local)
+        private static bool TryBestDoor(RoutePlan plan, string scene, string otherScene, Vector3 near, out Vector3 local)
         {
             local = Vector3.zero;
             var engine = RouteEngineHost.Engine;
             if (engine == null) return false;
+
+            string planned = PlannedTransition(plan, scene, otherScene);
+            if (!string.IsNullOrEmpty(planned))
+            {
+                string doorScene, dir, gate, target;
+                if (engine.TryGetTransition(planned, out doorScene, out dir, out gate, out target)
+                    && TryDoorLocal(scene, dir, gate, out local))
+                {
+                    return true;
+                }
+            }
+
             var terms = engine.TransitionsLeavingToward(RouteCatalog.CanonicalScene(scene), RouteCatalog.CanonicalScene(otherScene));
             if (terms.Count == 0)
             {
@@ -265,33 +285,131 @@ namespace CompletionistsCompass
             return found;
         }
 
+        private static string PlannedTransition(RoutePlan plan, string fromScene, string toScene)
+        {
+            var engine = RouteEngineHost.Engine;
+            if (engine == null || plan == null || plan.Terms == null) return null;
+            string from = RouteCatalog.CanonicalScene(fromScene);
+            string to = RouteCatalog.CanonicalScene(toScene);
+            foreach (var term in plan.Terms)
+            {
+                string scene, dir, gate, target;
+                if (!engine.TryGetTransition(term, out scene, out dir, out gate, out target)) continue;
+                if (RouteCatalog.CanonicalScene(scene) != from && scene != fromScene) continue;
+                if (string.IsNullOrEmpty(target)) continue;
+                string targetScene = engine.SceneOf(target);
+                if (targetScene == to || RouteCatalog.CanonicalScene(targetScene) == to) return term;
+            }
+            return null;
+        }
+
         private static bool TryDoorLocal(string scene, string dir, string gate, out Vector3 local)
         {
             local = Vector3.zero;
-            Transform room = FindRoomTransform(scene);
-            var sr = FindSprite(room);
-            if (sr == null || sr.sprite == null || _root == null) return false;
+            if (TryLoadedTransitionLocal(scene, gate, out local)) return true;
 
-            Bounds b = sr.sprite.bounds;
-            Vector3 c = sr.transform.TransformPoint(b.center);
-            Vector3 min = sr.transform.TransformPoint(b.min);
-            Vector3 max = sr.transform.TransformPoint(b.max);
-            Vector3 world = c;
+            Vector3 center;
+            Vector2 size;
+            if (!TryRoomRect(scene, out center, out size)) return false;
+
             string d = dir ?? "";
-            if (d == "Left") world = new Vector3(min.x, c.y, c.z);
-            else if (d == "Right") world = new Vector3(max.x, c.y, c.z);
-            else if (d == "Top") world = new Vector3(c.x, max.y, c.z);
-            else if (d == "Bot") world = new Vector3(c.x, min.y, c.z);
+            float x = center.x;
+            float y = center.y;
+            if (d == "Left") x = center.x - size.x * 0.5f;
+            else if (d == "Right") x = center.x + size.x * 0.5f;
+            else if (d == "Top") y = center.y + size.y * 0.5f;
+            else if (d == "Bot") y = center.y - size.y * 0.5f;
 
             int index = GateIndex(gate);
             if (index > 1)
             {
-                float spread = 0.12f * (index - 1);
-                if (d == "Left" || d == "Right") world.y += spread;
-                else world.x += spread;
+                if (d == "Left" || d == "Right")
+                {
+                    y += size.y * 0.18f * (index - 1);
+                    y = Mathf.Clamp(y, center.y - size.y * 0.45f, center.y + size.y * 0.45f);
+                }
+                else if (d == "Top" || d == "Bot")
+                {
+                    x += size.x * 0.18f * (index - 1);
+                    x = Mathf.Clamp(x, center.x - size.x * 0.45f, center.x + size.x * 0.45f);
+                }
             }
 
-            local = _root.transform.InverseTransformPoint(world);
+            local = new Vector3(x, y, -1.5f);
+            return true;
+        }
+
+        private static bool TryRoomRect(string scene, out Vector3 center, out Vector2 size)
+        {
+            center = Vector3.zero;
+            size = Vector2.zero;
+            Transform room = FindRoomTransform(scene);
+            var sr = FindSprite(room);
+            if (sr == null || sr.sprite == null || _root == null) return false;
+
+            // Same rectangle GameMap uses for the compass: sprite size centered on the room transform.
+            center = _root.transform.InverseTransformPoint(sr.transform.position);
+            Vector3 bounds = sr.sprite.bounds.size;
+            Vector3 corner = _root.transform.InverseTransformPoint(sr.transform.TransformPoint(sr.sprite.bounds.center + sr.sprite.bounds.extents));
+            Vector3 opposite = _root.transform.InverseTransformPoint(sr.transform.TransformPoint(sr.sprite.bounds.center - sr.sprite.bounds.extents));
+            size = new Vector2(Mathf.Abs(corner.x - opposite.x), Mathf.Abs(corner.y - opposite.y));
+            if (size.x < 0.001f || size.y < 0.001f)
+            {
+                size = new Vector2(Mathf.Abs(bounds.x), Mathf.Abs(bounds.y));
+            }
+            return size.x > 0.001f && size.y > 0.001f;
+        }
+
+        private static bool TryLoadedTransitionLocal(string scene, string gate, out Vector3 local)
+        {
+            local = Vector3.zero;
+            if (string.IsNullOrEmpty(gate) || GameManager.instance == null) return false;
+            string current = GameManager.instance.sceneName;
+            if (RouteCatalog.CanonicalScene(current) != RouteCatalog.CanonicalScene(scene) && current != scene) return false;
+
+            TransitionPoint match = null;
+            var points = Resources.FindObjectsOfTypeAll<TransitionPoint>();
+            if (points == null) return false;
+            foreach (var point in points)
+            {
+                if (point == null || point.gameObject == null) continue;
+                if (point.gameObject.name != gate) continue;
+                string pointScene = point.gameObject.scene.name;
+                if (pointScene != current && RouteCatalog.CanonicalScene(pointScene) != RouteCatalog.CanonicalScene(scene)) continue;
+                match = point;
+                break;
+            }
+            if (match == null) return false;
+            return TryMapWorldIntoRoom(scene, match.transform.position, out local);
+        }
+
+        private static bool TryMapWorldIntoRoom(string scene, Vector3 world, out Vector3 local)
+        {
+            local = Vector3.zero;
+            Vector3 center;
+            Vector2 size;
+            if (!TryRoomRect(scene, out center, out size)) return false;
+            GameMap map = _mapRoot != null ? _mapRoot.GetComponent<GameMap>() : null;
+            float width = GameManager.instance != null ? GameManager.instance.GetSceneWidth() : 0f;
+            float height = GameManager.instance != null ? GameManager.instance.GetSceneHeight() : 0f;
+            float offsetX = 0f;
+            float offsetY = 0f;
+            if (map != null)
+            {
+                width = ReadFloat(map, "sceneWidth", width);
+                height = ReadFloat(map, "sceneHeight", height);
+                offsetX = ReadFloat(map, "originOffsetX", 0f);
+                offsetY = ReadFloat(map, "originOffsetY", 0f);
+            }
+            if (width <= 0.01f || height <= 0.01f) return false;
+
+            // GameMap compass formula: room center, sprite size, hero/door world position plus origin offset.
+            float u = Mathf.Clamp01((world.x + offsetX) / width);
+            float v = Mathf.Clamp01((world.y + offsetY) / height);
+            local = new Vector3(
+                center.x - size.x * 0.5f + u * size.x,
+                center.y - size.y * 0.5f + v * size.y,
+                -1.5f);
             return true;
         }
 

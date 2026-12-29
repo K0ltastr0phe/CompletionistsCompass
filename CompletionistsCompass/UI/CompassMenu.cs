@@ -24,6 +24,18 @@ namespace CompletionistsCompass
                         () => CompassMod.GS.ShowPanel, v => CompassMod.GS.ShowPanel = v, modListMenu));
                     c.AddHorizontalOption("ShowRoute", Option("Show route on map",
                         () => CompassMod.GS.ShowRouteOnMap, v => CompassMod.GS.ShowRouteOnMap = v, modListMenu));
+                    c.AddHorizontalOption("ShowChecklistOnMap", Option("Show checklist on map",
+                        () => CompassMod.GS.ShowChecklistOnMap, v => { CompassMod.GS.ShowChecklistOnMap = v; CompassState.MarkViewDirty(); }, modListMenu));
+                    c.AddHorizontalOption("KeepMatched", Option("Keep checklist matched to save",
+                        () => CompassMod.GS.KeepMatchedToSave, v => { CompassMod.GS.KeepMatchedToSave = v; CompassState.MarkViewDirty(); }, modListMenu));
+                    c.AddMenuButton("ResyncSave", new MenuButtonConfig
+                    {
+                        Label = "Resync checklist from save",
+                        Style = MenuButtonStyle.VanillaStyle,
+                        CancelAction = _ => UIManager.instance.UIGoToDynamicMenu(modListMenu),
+                        SubmitAction = _ => CompassState.SyncFromSave(),
+                        Proceed = false
+                    });
                     c.AddHorizontalOption("AutoCheck", Option("Auto check-off from save",
                         () => CompassMod.GS.AutoCheck, v => CompassMod.GS.AutoCheck = v, modListMenu));
                     c.AddHorizontalOption("HideDone", Option("Hide done steps",
@@ -54,14 +66,28 @@ namespace CompletionistsCompass
                     c.AddHorizontalOption("PanelOpacity", new HorizontalOptionConfig
                     {
                         Label = "Checklist opacity",
+                        Options = new[] { "20%", "40%", "60%", "80%", "100%" },
+                        ApplySetting = (_, index) =>
+                        {
+                            float[] values = { 0.20f, 0.40f, 0.60f, 0.80f, 1f };
+                            CompassMod.GS.PanelOpacity = values[Mathf.Clamp(index, 0, values.Length - 1)];
+                            CompassState.MarkViewDirty();
+                        },
+                        RefreshSetting = (s, _) => s.optionList.SetOptionTo(Nearest(CompassMod.GS.PanelOpacity, new[] { 0.20f, 0.40f, 0.60f, 0.80f, 1f })),
+                        CancelAction = _ => UIManager.instance.UIGoToDynamicMenu(modListMenu),
+                        Style = HorizontalOptionStyle.VanillaStyle
+                    });
+                    c.AddHorizontalOption("BackgroundOpacity", new HorizontalOptionConfig
+                    {
+                        Label = "Background opacity",
                         Options = new[] { "20%", "30%", "40%", "55%", "70%" },
                         ApplySetting = (_, index) =>
                         {
                             float[] values = { 0.20f, 0.30f, 0.40f, 0.55f, 0.70f };
-                            CompassMod.GS.PanelOpacity = values[Mathf.Clamp(index, 0, values.Length - 1)];
+                            CompassMod.GS.BackgroundOpacity = values[Mathf.Clamp(index, 0, values.Length - 1)];
                             CompassState.MarkViewDirty();
                         },
-                        RefreshSetting = (s, _) => s.optionList.SetOptionTo(Nearest(CompassMod.GS.PanelOpacity, new[] { 0.20f, 0.30f, 0.40f, 0.55f, 0.70f })),
+                        RefreshSetting = (s, _) => s.optionList.SetOptionTo(Nearest(CompassMod.GS.BackgroundOpacity, new[] { 0.20f, 0.30f, 0.40f, 0.55f, 0.70f })),
                         CancelAction = _ => UIManager.instance.UIGoToDynamicMenu(modListMenu),
                         Style = HorizontalOptionStyle.VanillaStyle
                     });
@@ -73,6 +99,7 @@ namespace CompletionistsCompass
                     c.AddKeybind("NextStep", binds.NextStep, Bind("Next not-done step", modListMenu));
                     c.AddKeybind("PrevStep", binds.PrevStep, Bind("Previous not-done step", modListMenu));
                     c.AddKeybind("ToggleHideDone", binds.ToggleHideDone, Bind("Hide done steps", modListMenu));
+                    c.AddKeybind("SyncSave", binds.SyncSave, Bind("Sync checklist with save", modListMenu));
                 })
                 .AddControls(new SingleContentLayout(new Vector2(0.5f, 0.5f)), c =>
                 {
