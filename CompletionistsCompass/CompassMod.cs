@@ -22,7 +22,7 @@ namespace CompletionistsCompass
 
         public override string GetVersion()
         {
-            return "0.1.4";
+            return "0.1.5";
         }
 
         public bool ToggleButtonInsideMenu => false;
@@ -98,6 +98,7 @@ namespace CompletionistsCompass
                 MapIntegration.Initialize();
                 On.PlayerData.SetBool += OnPlayerBool;
                 On.PlayerData.SetInt += OnPlayerInt;
+                On.GameManager.FinishedEnteringScene += OnFinishedEnteringScene;
 
                 _holder = new GameObject("CompletionistsCompass");
                 UnityEngine.Object.DontDestroyOnLoad(_holder);
@@ -109,6 +110,12 @@ namespace CompletionistsCompass
             {
                 LogError("Failed to initialize Completionist's Compass: " + e);
             }
+        }
+
+        private static void OnFinishedEnteringScene(On.GameManager.orig_FinishedEnteringScene orig, GameManager self)
+        {
+            orig(self);
+            CompassState.TryLoadSync();
         }
 
         private static void OnPlayerBool(On.PlayerData.orig_SetBool orig, PlayerData self, string boolName, bool value)

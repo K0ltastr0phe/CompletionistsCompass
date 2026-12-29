@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""Evaluate every route step against a decrypted Hollow Knight save.
+
+Usage:
+  python3 tools/test_save_conditions.py /path/to/user3.json
+"""
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+STEPS = json.loads((ROOT / "CompletionistsCompass" / "Resources" / "steps.json").read_text())["steps"]
+
+CHARMS = {
+    1: 6, 5: 2, 6: 1, 10: 20, 16: 12, 17: 5, 22: 19, 23: 18,
+    24: 23, 25: 24, 26: 25, 29: 31, 32: 17, 35: 3, 42: 33, 47: 13,
+    52: 4, 59: 34, 64: 38, 65: 21, 68: 22, 69: 14, 70: 8, 71: 7,
+    73: 37, 74: 15, 81: 27, 87: 10, 89: 11, 102: 28, 111: 30,
+    124: 39, 130: 32, 134: 26, 138: 9, 141: 16, 144: 29, 167: 35,
+}
+
+# Slot-3 checklist from the 0.1.4 test save, before the sync fix.
+CHECKED = {
+    *range(1, 41), *range(42, 78), 79, 80, 86, 87, 98, 99, 166, 183,
+    41, 78, 81, 82, 83, 84,
+}
+
+
+def main():
+    if len(sys.argv) != 2:
+        print("usage: test_save_conditions.py SAVE.json", file=sys.stderr)
+        return 2
+    save = json.loads(Path(sys.argv[1]).read_text())
+    pd = save["playerData"]
+    sd = save["sceneData"]
+
+    def flag(name):
+        return bool(pd.get(name))
+
+    def number(name):
+        try:
+            return int(pd.get(name) or 0)
+        except (TypeError, ValueError):
+            return 0
+
+    def masks():
+        base = number("maxHealthBase") or 5
+        return max(0, base - 5) * 4 + max(0, number("heartPieces"))
+
+    def vessels():
+        return (max(0, number("MPReserveMax")) // 33) * 3 + max(0, number("vesselFragments"))
+
+    def rescued(scene):
+        return sum(1 for entry in (pd.get("scenesGrubRescued") or []) if entry == scene)
+
+    def activated(scene, contains):
+        n = 0
+        for item in sd.get("persistentBoolItems") or []:
+            if item.get("sceneName") != scene or not item.get("activated"):
+                continue
+            item_id = item.get("id") or ""
+            if not contains or contains.lower() in item_id.lower():
+                n += 1
+        return n
+
+    def completed(field):
+        value = pd.get(field)
+        return isinstance(value, dict) and bool(value.get("completed"))
+
+    grub_index = {}
+    seen = {}
+    for step in STEPS:
+        if step["category"] != "Grub":
+            continue
+        seen[step["scene"]] = seen.get(step["scene"], 0) + 1
+        grub_index[step["step"]] = seen[step["scene"]]
+
+    def met(step):
+        n = step["step"]
+        if n in CHARMS:
+            return flag("gotCharm_" + str(CHARMS[n]))
+        if step["category"] == "Grub":
+            need = grub_index[n]
+            return rescued(step["scene"]) >= need or activated(step["scene"], "Grub Bottle") >= need
+        checks = {
+            4: flag("killedBigFly"),
+            8: flag("falseKnightDefeated") or flag("killedFalseKnight"),
+            9: flag("hasSpell") or number("fireballLevel") >= 1,
+            14: flag("hornet1Defeated"),
+            15: flag("hasDash"),
+            20: flag("slyShellFrag1") or masks() >= 1,
+            21: number("grubRewards") >= 1 or masks() >= 2,
+            28: flag("hasWalljump"),
+            30: masks() >= 3,
+            31: flag("brettaRescued"),
+            34: masks() >= 4,
+            36: masks() >= 5,
+            37: flag("mawlekDefeated") or flag("killedMawlek"),
+            38: masks() >= 6,
+            39: number("nailSmithUpgrades") >= 1,
+            41: activated("Ruins1_17", "Shiny Item") > 0,
+            43: flag("mageLordDefeated") or flag("killedMageLord"),
+            44: number("quakeLevel") >= 1,
+            46: flag("defeatedMantisLords") or flag("killedMantisLord"),
+            48: vessels() >= 1,
+            49: flag("hasLantern"),
+            50: flag("slyShellFrag2") or masks() >= 7,
+            51: flag("slyVesselFrag1") or vessels() >= 2,
+            55: flag("hasSlykey") or flag("gaveSlykey"),
+            57: flag("hasSuperDash"),
+            62: number("quakeLevel") >= 2,
+            63: flag("hasDreamNail"),
+            67: number("xeroDefeated") > 0 or flag("killedGhostXero"),
+            72: flag("gaveSlykey") or flag("hasWhiteKey"),
+            75: flag("slyShellFrag3") or masks() >= 8,
+            76: flag("slyShellFrag4") or masks() >= 9,
+            77: flag("slyVesselFrag2") or vessels() >= 3,
+            79: flag("hasCyclone"),
+            80: number("aladarSlugDefeated") > 0 or flag("killedGhostAladar"),
+            82: flag("nightmareLanternLit") or flag("troupeInTown"),
+            83: flag("gotCharm_40") or flag("carefreeShield"),
+            84: number("fireballLevel") >= 2,
+            86: flag("defeatedDungDefender") or flag("killedDungDefender"),
+            88: masks() >= 10,
+            90: number("ore") >= 1 or number("nailSmithUpgrades") >= 4,
+            92: activated("Abyss_20", "Shiny Item") > 0,
+            93: flag("killedInfectedKnight"),
+            94: flag("hasDoubleJump"),
+            96: number("nailSmithUpgrades") >= 2,
+            99: vessels() >= 4,
+            100: flag("hasAcidArmour"),
+            103: flag("hasUpwardSlash"),
+            104: vessels() >= 5,
+            106: number("noEyesDefeated") > 0 or flag("killedGhostNoEyes"),
+            107: masks() >= 11,
+            108: number("screamLevel") >= 1,
+            109: number("elderHuDefeated") > 0 or flag("killedGhostHu"),
+            110: flag("dreamReward5") or number("ore") >= 2 or (number("dreamOrbs") >= 300 and number("nailSmithUpgrades") >= 4),
+            112: number("guardiansDefeated") >= 2 or masks() >= 12,
+            114: number("ore") >= 3 or number("nailSmithUpgrades") >= 4,
+            115: number("nailSmithUpgrades") >= 3,
+            116: masks() >= 13,
+            118: flag("hasTramPass"),
+            121: completed("statueStateNosk") or activated("Deepnest_32", "Battle") > 0 or activated("Deepnest_32", "Nosk") > 0,
+            122: number("ore") >= 4 or number("nailSmithUpgrades") >= 4,
+            123: number("galienDefeated") > 0 or flag("killedGhostGalien"),
+            127: flag("hegemolDefeated"),
+            128: vessels() >= 6,
+            129: flag("hasDashSlash"),
+            135: flag("hornetOutskirtsDefeated"),
+            136: flag("hasKingsBrand"),
+            137: vessels() >= 7,
+            139: number("screamLevel") >= 2,
+            140: flag("hasShadowDash"),
+            143: flag("killedHiveKnight"),
+            145: masks() >= 14,
+            147: number("markothDefeated") > 0 or flag("killedGhostMarkoth"),
+            148: number("mumCaterpillarDefeated") > 0 or flag("killedGhostMarmu"),
+            151: flag("hasLoveKey"),
+            152: flag("killedTraitorLord"),
+            154: flag("gotQueenFragment") or number("royalCharmState") >= 1,
+            155: vessels() >= 8,
+            157: flag("defeatedMegaJelly") or flag("killedMegaJellyfish"),
+            158: flag("monomonDefeated"),
+            160: flag("killedBlackKnight"),
+            161: flag("lurienDefeated"),
+            162: flag("collectorDefeated") or flag("killedJarCollector"),
+            166: number("grubRewards") >= 4 or number("ore") >= 5 or number("nailSmithUpgrades") >= 4,
+            168: flag("colosseumBronzeCompleted"),
+            169: flag("colosseumSilverCompleted"),
+            170: number("nailSmithUpgrades") >= 4,
+            171: flag("colosseumGoldCompleted"),
+            172: flag("infectedKnightDreamDefeated"),
+            173: flag("mageLordDreamDefeated"),
+            174: flag("dreamReward6") or vessels() >= 9,
+            175: flag("dreamReward7") or masks() >= 15,
+            176: flag("dreamNailUpgraded"),
+            177: flag("falseKnightDreamDefeated"),
+            178: flag("whiteDefenderDefeated"),
+            179: flag("mothDeparted"),
+            180: masks() >= 16,
+            181: flag("gotKingFragment") or number("royalCharmState") >= 2 or flag("gotCharm_36"),
+            182: number("royalCharmState") >= 3 or flag("gotShadeCharm"),
+            183: number("killsGrimm") > 0 or (flag("gotCharm_40") and number("grimmChildLevel") >= 3),
+            184: flag("killedNightmareGrimm") or flag("destroyedNightmareLantern") or flag("carefreeShield"),
+            185: flag("godseekerUnlocked"),
+            186: completed("bossDoorStateTier1"),
+            187: completed("bossDoorStateTier2"),
+            188: completed("bossDoorStateTier3"),
+            189: completed("bossDoorStateTier4"),
+            190: flag("killedHollowKnight") or flag("killedFinalBoss"),
+        }
+        if n not in checks:
+            return None
+        return checks[n]
+
+    undetectable = []
+    done = []
+    not_done = []
+    should_uncheck = []
+    should_check = []
+    for step in STEPS:
+        result = met(step)
+        if result is None:
+            undetectable.append(step["step"])
+            continue
+        (done if result else not_done).append(step["step"])
+        checked = step["step"] in CHECKED
+        if checked and not result:
+            should_uncheck.append(step["step"])
+        if (not checked) and result:
+            should_check.append(step["step"])
+
+    print("steps", len(STEPS))
+    print("detectable", len(STEPS) - len(undetectable))
+    print("undetectable", undetectable)
+    print("save done", len(done))
+    print("save not done", len(not_done))
+    print("checked but not done", should_uncheck)
+    print("done but not checked", should_check)
+    for n in (41, 78, 81, 82, 83, 84, 86, 87):
+        step = next(s for s in STEPS if s["step"] == n)
+        print(f"step {n} {step['item']}: {'done' if met(step) else 'not done'}")
+
+    assert not undetectable, undetectable
+    assert all(met(next(s for s in STEPS if s["step"] == n)) is False for n in (78, 81, 82, 83, 84))
+    assert all(met(next(s for s in STEPS if s["step"] == n)) is True for n in (41, 86, 87))
+    assert should_uncheck == [78, 81, 82, 83, 84], should_uncheck
+    assert should_check == [], should_check
+    print("ok")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

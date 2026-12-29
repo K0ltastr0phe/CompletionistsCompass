@@ -10,7 +10,7 @@ namespace CompletionistsCompass
 
         public static bool Ready
         {
-            get { return PlayerData.instance != null; }
+            get { return PlayerData.instance != null && SceneData.instance != null; }
         }
 
         public static bool Bool(string name)
@@ -103,6 +103,27 @@ namespace CompletionistsCompass
             int reserve = Math.Max(0, Int("MPReserveMax"));
             int vessels = reserve / 33;
             return vessels * 3 + Math.Max(0, Int("vesselFragments"));
+        }
+
+        public static int CountActivated(string sceneName, string idContains)
+        {
+            int n = 0;
+            try
+            {
+                if (SceneData.instance == null || SceneData.instance.persistentBoolItems == null) return 0;
+                foreach (var item in SceneData.instance.persistentBoolItems)
+                {
+                    if (item.sceneName != sceneName || !item.activated) continue;
+                    if (string.IsNullOrEmpty(idContains) || (item.id != null && item.id.IndexOf(idContains, StringComparison.OrdinalIgnoreCase) >= 0))
+                    {
+                        n++;
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return n;
         }
 
         public static bool ScenePersistentActivated(string sceneName, string idContains)

@@ -69,6 +69,8 @@ namespace CompletionistsCompass
                 bool fallback = Time.unscaledTime >= _nextFallbackCheck;
                 if (fallback) _nextFallbackCheck = Time.unscaledTime + 2f;
 
+                CompassState.TryLoadSync();
+
                 if (CompassState.NeedsRefresh || fallback)
                 {
                     CompassState.RefreshIfNeeded(fallback);

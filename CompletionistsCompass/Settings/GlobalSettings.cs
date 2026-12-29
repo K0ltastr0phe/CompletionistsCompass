@@ -39,6 +39,9 @@ namespace CompletionistsCompass
             if (SyncSave == null)
             {
                 SyncSave = CreatePlayerAction("Sync checklist with save");
+            }
+            if (SyncSave.Bindings.Count == 0)
+            {
                 SyncSave.AddDefaultBinding(Key.F12);
             }
         }

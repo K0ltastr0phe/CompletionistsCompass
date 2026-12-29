@@ -14,6 +14,7 @@ namespace CompletionistsCompass
         private static bool _progressDirty = true;
         private static bool _viewDirty = true;
         private static string _planKey = "";
+        private static bool _loadSyncPending;
 
         public static void OnSaveLoaded()
         {
@@ -31,7 +32,26 @@ namespace CompletionistsCompass
             _progressDirty = true;
             _viewDirty = true;
             _planKey = "";
+            _loadSyncPending = true;
             Revision++;
+        }
+
+        public static void TryLoadSync()
+        {
+            if (!_loadSyncPending) return;
+            if (!PlayerDataUtil.Ready || RouteCatalog.Steps == null || RouteCatalog.Steps.Count == 0) return;
+            if (CompassMod.LS != null && CompassMod.LS.SaveSyncVersion >= 2)
+            {
+                _loadSyncPending = false;
+                return;
+            }
+            int checkedCount;
+            int uncheckedCount;
+            ApplySaveSync(out checkedCount, out uncheckedCount);
+            if (CompassMod.LS != null) CompassMod.LS.SaveSyncVersion = 2;
+            _loadSyncPending = false;
+            LogSync("load", checkedCount, uncheckedCount);
+            ShowNotice("Synced: " + checkedCount + " checked, " + uncheckedCount + " unchecked");
         }
 
         public static void MarkProgressDirty()
@@ -93,13 +113,22 @@ namespace CompletionistsCompass
             if (!PlayerDataUtil.Ready)
             {
                 ShowNotice("Save is not loaded yet.");
+                if (CompassMod.Instance != null) CompassMod.Instance.Log("Save sync skipped: save data is not ready.");
                 return;
             }
             int checkedCount;
             int uncheckedCount;
             ApplySaveSync(out checkedCount, out uncheckedCount);
-            if (CompassMod.LS != null) CompassMod.LS.SaveSyncVersion = 1;
+            if (CompassMod.LS != null) CompassMod.LS.SaveSyncVersion = 2;
+            _loadSyncPending = false;
+            LogSync("manual", checkedCount, uncheckedCount);
             ShowNotice("Synced: " + checkedCount + " checked, " + uncheckedCount + " unchecked");
+        }
+
+        private static void LogSync(string reason, int checkedCount, int uncheckedCount)
+        {
+            if (CompassMod.Instance == null) return;
+            CompassMod.Instance.Log("Save sync (" + reason + "): " + checkedCount + " checked, " + uncheckedCount + " unchecked");
         }
 
         private static void ApplySaveSync(out int checkedCount, out int uncheckedCount)
@@ -222,15 +251,8 @@ namespace CompletionistsCompass
         public static void AutoCheck()
         {
             if (!PlayerDataUtil.Ready) return;
-            if (CompassMod.LS != null && CompassMod.LS.SaveSyncVersion < 1)
-            {
-                int checkedCount;
-                int uncheckedCount;
-                ApplySaveSync(out checkedCount, out uncheckedCount);
-                CompassMod.LS.SaveSyncVersion = 1;
-                ShowNotice("Synced: " + checkedCount + " checked, " + uncheckedCount + " unchecked");
-                return;
-            }
+            TryLoadSync();
+            if (_loadSyncPending) return;
             if (!CompassMod.GS.AutoCheck && !CompassMod.GS.KeepMatchedToSave) return;
             bool changed = false;
             bool revertedManual = false;

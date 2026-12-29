@@ -80,7 +80,7 @@ namespace CompletionistsCompass
                 case 37: return PlayerDataUtil.Bool("mawlekDefeated") || PlayerDataUtil.Bool("killedMawlek");
                 case 38: return PlayerDataUtil.TotalMaskShards() >= 6;
                 case 39: return PlayerDataUtil.Int("nailSmithUpgrades") >= 1;
-                case 41: return PlayerDataUtil.Int("simpleKeys") >= 1 || UsedSimpleKey();
+                case 41: return SimpleKeyCollected("Ruins1_17");
                 case 43: return PlayerDataUtil.Bool("mageLordDefeated") || PlayerDataUtil.Bool("killedMageLord");
                 case 44: return PlayerDataUtil.Int("quakeLevel") >= 1;
                 case 46: return PlayerDataUtil.Bool("defeatedMantisLords") || PlayerDataUtil.Bool("killedMantisLord");
@@ -105,7 +105,7 @@ namespace CompletionistsCompass
                 case 86: return PlayerDataUtil.Bool("defeatedDungDefender") || PlayerDataUtil.Bool("killedDungDefender");
                 case 88: return PlayerDataUtil.TotalMaskShards() >= 10;
                 case 90: return PlayerDataUtil.Int("ore") >= 1 || PlayerDataUtil.Int("nailSmithUpgrades") >= 4;
-                case 92: return PlayerDataUtil.Int("simpleKeys") >= 1 || UsedSimpleKey();
+                case 92: return SimpleKeyCollected("Abyss_20");
                 case 93: return PlayerDataUtil.Bool("killedInfectedKnight");
                 case 94: return PlayerDataUtil.Bool("hasDoubleJump");
                 case 96: return PlayerDataUtil.Int("nailSmithUpgrades") >= 2;
@@ -175,10 +175,10 @@ namespace CompletionistsCompass
             }
         }
 
-        private static bool UsedSimpleKey()
+        private static bool SimpleKeyCollected(string scene)
         {
-            // City storerooms / Godhome junk pit doors consume keys; leftover count alone can drop to 0.
-            return PlayerDataUtil.Bool("godseekerUnlocked") || PlayerDataUtil.Int("simpleKeys") > 0;
+            // The key can be spent later, so the pickup itself is the completion flag.
+            return PlayerDataUtil.ScenePersistentActivated(scene, "Shiny Item");
         }
 
         private static bool GrubRescued(RouteStep step)
@@ -188,7 +188,8 @@ namespace CompletionistsCompass
             {
                 needed = 1;
             }
-            return PlayerDataUtil.CountInList("scenesGrubRescued", step.Scene) >= needed;
+            if (PlayerDataUtil.CountInList("scenesGrubRescued", step.Scene) >= needed) return true;
+            return PlayerDataUtil.CountActivated(step.Scene, "Grub Bottle") >= needed;
         }
 
         private static bool NoskDefeated()
