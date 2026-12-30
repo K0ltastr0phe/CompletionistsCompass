@@ -104,6 +104,7 @@ namespace CompletionistsCompass
             var plan = CompassState.CurrentPlan;
             if (plan == null) return;
             var points = BuildRoutePoints(plan);
+            RoomPath.RemoveSpurs(points);
             if (points.Count < 2) return;
             _routePoints.Clear();
             _routePoints.AddRange(points);
@@ -164,6 +165,7 @@ namespace CompletionistsCompass
             if (plan == null || plan.Scenes == null || plan.Scenes.Count < 1) return;
 
             var points = BuildRoutePoints(plan);
+            RoomPath.RemoveSpurs(points);
             if (points.Count < 2) return;
             _routePoints.Clear();
             _routePoints.AddRange(points);
@@ -332,6 +334,8 @@ namespace CompletionistsCompass
             }
 
             local = new Vector3(x, y, -1.5f);
+            SpriteRenderer renderer = FindSprite(FindRoomTransform(scene));
+            local = RoomPath.SnapDoor(scene, local, d, renderer, _root != null ? _root.transform : null);
             return true;
         }
 
@@ -376,7 +380,10 @@ namespace CompletionistsCompass
                 break;
             }
             if (match == null) return false;
-            return TryMapWorldIntoRoom(scene, match.transform.position, out local);
+            if (!TryMapWorldIntoRoom(scene, match.transform.position, out local)) return false;
+            SpriteRenderer renderer = FindSprite(FindRoomTransform(scene));
+            local = RoomPath.SnapDoor(scene, local, "", renderer, _root != null ? _root.transform : null);
+            return true;
         }
 
         private static bool TryMapWorldIntoRoom(string scene, Vector3 world, out Vector3 local)

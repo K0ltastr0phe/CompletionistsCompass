@@ -28,6 +28,22 @@ namespace CompletionistsCompass
             Paths.Clear();
         }
 
+        public static Vector3 SnapDoor(string scene, Vector3 point, string dir, SpriteRenderer renderer, Transform root)
+        {
+            Mask mask = GetMask(scene, renderer);
+            if (mask == null || renderer == null || root == null) return point;
+            int x, y;
+            if (!ToCell(mask, renderer, root, point, out x, out y)) return point;
+            int bx, by;
+            if (!NearestEdge(mask, x, y, dir, out bx, out by) && !NearestWalkable(mask, ref x, ref y)) return point;
+            if (bx >= 0)
+            {
+                x = bx;
+                y = by;
+            }
+            return CellToOverlay(mask, renderer, root, x, y);
+        }
+
         public static void Append(List<Vector3> points, string scene, Vector3 start, Vector3 end, SpriteRenderer renderer, Transform root)
         {
             var path = Find(scene, start, end, renderer, root);
@@ -36,6 +52,55 @@ namespace CompletionistsCompass
                 if (points.Count > 0 && (points[points.Count - 1] - point).sqrMagnitude < 0.0001f) continue;
                 points.Add(point);
             }
+        }
+
+        public static void RemoveSpurs(List<Vector3> points)
+        {
+            if (points == null || points.Count < 3) return;
+            bool changed = true;
+            int guard = 0;
+            while (changed && guard++ < 64)
+            {
+                changed = false;
+                for (int i = 1; i < points.Count - 1; i++)
+                {
+                    if ((points[i - 1] - points[i + 1]).sqrMagnitude < 0.0004f)
+                    {
+                        points.RemoveAt(i + 1);
+                        points.RemoveAt(i);
+                        changed = true;
+                        break;
+                    }
+                    if (i + 2 < points.Count && Retraces(points[i - 1], points[i], points[i + 1], points[i + 2]))
+                    {
+                        points.RemoveAt(i + 1);
+                        changed = true;
+                        break;
+                    }
+                }
+            }
+            CollapseCollinear(points);
+        }
+
+        private static bool Retraces(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        {
+            // b->c reverses a->b, and the return lands on the earlier segment.
+            Vector3 inbound = b - a;
+            Vector3 outbound = c - b;
+            if (inbound.sqrMagnitude < 0.0001f || outbound.sqrMagnitude < 0.0001f) return false;
+            if (Vector3.Dot(inbound.normalized, outbound.normalized) > -0.95f) return false;
+            return OnSegment(c, a, b) || OnSegment(d, a, b);
+        }
+
+        private static bool OnSegment(Vector3 p, Vector3 a, Vector3 b)
+        {
+            Vector3 ab = b - a;
+            float len = ab.sqrMagnitude;
+            if (len < 0.0001f) return (p - a).sqrMagnitude < 0.0004f;
+            float t = Vector3.Dot(p - a, ab) / len;
+            if (t < -0.02f || t > 1.02f) return false;
+            Vector3 proj = a + ab * Mathf.Clamp01(t);
+            return (p - proj).sqrMagnitude < 0.0008f;
         }
 
         private static List<Vector3> Find(string scene, Vector3 start, Vector3 end, SpriteRenderer renderer, Transform root)
@@ -47,8 +112,7 @@ namespace CompletionistsCompass
                 var exact = new List<Vector3>(cached);
                 if (exact.Count > 0)
                 {
-                    exact[0] = new Vector3(start.x, start.y, -1.5f);
-                    exact[exact.Count - 1] = new Vector3(end.x, end.y, -1.5f);
+                    ReconnectEnds(exact, start, end);
                 }
                 return exact;
             }
@@ -61,7 +125,7 @@ namespace CompletionistsCompass
             }
             if (path == null || path.Count < 2)
             {
-                path = OrthogonalFallback(start, end, renderer, root);
+                path = OrthogonalFallback(start, end);
             }
             Paths[key] = path;
             return path;
@@ -100,11 +164,24 @@ namespace CompletionistsCompass
                 int open = 0;
                 for (int y = 0; y < height; y++)
                 {
-                    int sy = Mathf.Clamp(Mathf.FloorToInt((y + 0.5f) * srcH / height), 0, srcH - 1);
+                    int y0 = Mathf.Clamp(Mathf.FloorToInt(y * srcH / (float)height), 0, srcH - 1);
+                    int y1 = Mathf.Clamp(Mathf.CeilToInt((y + 1) * srcH / (float)height) - 1, 0, srcH - 1);
                     for (int x = 0; x < width; x++)
                     {
-                        int sx = Mathf.Clamp(Mathf.FloorToInt((x + 0.5f) * srcW / width), 0, srcW - 1);
-                        bool inside = pixels[sy * srcW + sx].a >= AlphaCut;
+                        int x0 = Mathf.Clamp(Mathf.FloorToInt(x * srcW / (float)width), 0, srcW - 1);
+                        int x1 = Mathf.Clamp(Mathf.CeilToInt((x + 1) * srcW / (float)width) - 1, 0, srcW - 1);
+                        bool inside = false;
+                        for (int sy = y0; sy <= y1 && !inside; sy++)
+                        {
+                            for (int sx = x0; sx <= x1; sx++)
+                            {
+                                if (pixels[sy * srcW + sx].a >= AlphaCut)
+                                {
+                                    inside = true;
+                                    break;
+                                }
+                            }
+                        }
                         walk[y * width + x] = inside;
                         if (inside) open++;
                     }
@@ -171,86 +248,84 @@ namespace CompletionistsCompass
             if (!ToCell(mask, renderer, root, end, out ex, out ey)) return null;
             if (!NearestWalkable(mask, ref sx, ref sy) || !NearestWalkable(mask, ref ex, ref ey)) return null;
 
-            var cells = AStar(mask, sx, sy, ex, ey);
+            var cells = Search(mask, sx, sy, ex, ey);
             if (cells == null || cells.Count == 0) return null;
 
             var raw = new List<Vector3>();
-            raw.Add(new Vector3(start.x, start.y, -1.5f));
+            Vector3 snappedStart = CellToOverlay(mask, renderer, root, sx, sy);
+            Vector3 snappedEnd = CellToOverlay(mask, renderer, root, ex, ey);
+            AddOrthogonal(raw, start, snappedStart);
             foreach (var cell in cells)
             {
-                raw.Add(CellToOverlay(mask, renderer, root, cell.x, cell.y));
+                AddPoint(raw, CellToOverlay(mask, renderer, root, cell.x, cell.y));
             }
-            raw.Add(new Vector3(end.x, end.y, -1.5f));
-            return Simplify(raw, mask, renderer, root);
+            AddOrthogonal(raw, raw[raw.Count - 1], snappedEnd);
+            // Finish on the pin or door with an orthogonal step, never a diagonal.
+            AddOrthogonal(raw, raw[raw.Count - 1], end);
+            CollapseCollinear(raw);
+            return raw;
         }
 
-        private static List<Vector2Int> AStar(Mask mask, int sx, int sy, int ex, int ey)
+        private static void ReconnectEnds(List<Vector3> path, Vector3 start, Vector3 end)
+        {
+            if (path.Count == 1)
+            {
+                path[0] = new Vector3(start.x, start.y, -1.5f);
+                AddOrthogonal(path, path[0], end);
+                return;
+            }
+            Vector3 next = path.Count > 1 ? path[1] : end;
+            Vector3 prev = path.Count > 1 ? path[path.Count - 2] : start;
+            path[0] = new Vector3(start.x, start.y, -1.5f);
+            path[path.Count - 1] = new Vector3(end.x, end.y, -1.5f);
+            if (Mathf.Abs(path[0].x - next.x) > 0.001f && Mathf.Abs(path[0].y - next.y) > 0.001f)
+            {
+                path.Insert(1, new Vector3(next.x, path[0].y, -1.5f));
+            }
+            if (Mathf.Abs(prev.x - path[path.Count - 1].x) > 0.001f && Mathf.Abs(prev.y - path[path.Count - 1].y) > 0.001f)
+            {
+                path.Insert(path.Count - 1, new Vector3(path[path.Count - 1].x, prev.y, -1.5f));
+            }
+            CollapseCollinear(path);
+        }
+
+        private static List<Vector2Int> Search(Mask mask, int sx, int sy, int ex, int ey)
         {
             int w = mask.Width;
             int h = mask.Height;
             int n = w * h;
             var came = new int[n];
-            var cost = new float[n];
-            var closed = new bool[n];
-            for (int i = 0; i < n; i++)
-            {
-                came[i] = -1;
-                cost[i] = float.PositiveInfinity;
-            }
+            var seen = new bool[n];
+            for (int i = 0; i < n; i++) came[i] = -1;
 
             int start = sy * w + sx;
             int goal = ey * w + ex;
-            cost[start] = 0f;
-            var open = new List<int> { start };
+            var queue = new Queue<int>();
+            queue.Enqueue(start);
+            seen[start] = true;
+            int[] dx = { 1, -1, 0, 0 };
+            int[] dy = { 0, 0, 1, -1 };
 
-            int[] dx = { 1, -1, 0, 0, 1, 1, -1, -1 };
-            int[] dy = { 0, 0, 1, -1, 1, -1, 1, -1 };
-
-            while (open.Count > 0)
+            while (queue.Count > 0)
             {
-                int best = 0;
-                float bestScore = float.PositiveInfinity;
-                for (int i = 0; i < open.Count; i++)
-                {
-                    int idx = open[i];
-                    int cx = idx % w;
-                    int cy = idx / w;
-                    float score = cost[idx] + Mathf.Abs(cx - ex) + Mathf.Abs(cy - ey);
-                    if (score < bestScore)
-                    {
-                        bestScore = score;
-                        best = i;
-                    }
-                }
-                int current = open[best];
-                open.RemoveAt(best);
-                if (closed[current]) continue;
-                closed[current] = true;
+                int current = queue.Dequeue();
                 if (current == goal) break;
-
                 int x = current % w;
                 int y = current / w;
-                for (int i = 0; i < 8; i++)
+                for (int i = 0; i < 4; i++)
                 {
                     int nx = x + dx[i];
                     int ny = y + dy[i];
                     if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
                     int next = ny * w + nx;
-                    if (!mask.Walk[next] || closed[next]) continue;
-                    if (dx[i] != 0 && dy[i] != 0)
-                    {
-                        if (!mask.Walk[y * w + nx] || !mask.Walk[ny * w + x]) continue;
-                    }
-                    float step = (dx[i] != 0 && dy[i] != 0) ? 1.4142f : 1f;
-                    float nextCost = cost[current] + step;
-                    if (nextCost + 0.0001f >= cost[next]) continue;
-                    cost[next] = nextCost;
+                    if (!mask.Walk[next] || seen[next]) continue;
+                    seen[next] = true;
                     came[next] = current;
-                    open.Add(next);
+                    queue.Enqueue(next);
                 }
             }
 
-            if (came[goal] < 0 && goal != start) return null;
+            if (!seen[goal]) return null;
             var cells = new List<Vector2Int>();
             for (int at = goal; at >= 0; at = came[at])
             {
@@ -261,36 +336,34 @@ namespace CompletionistsCompass
             return cells;
         }
 
-        private static List<Vector3> Simplify(List<Vector3> raw, Mask mask, SpriteRenderer renderer, Transform root)
+        private static void AddOrthogonal(List<Vector3> points, Vector3 from, Vector3 to)
         {
-            if (raw.Count <= 2) return raw;
-            var kept = new List<Vector3> { raw[0] };
-            int anchor = 0;
-            for (int i = 2; i < raw.Count; i++)
+            AddPoint(points, from);
+            if (Mathf.Abs(from.x - to.x) > 0.001f && Mathf.Abs(from.y - to.y) > 0.001f)
             {
-                if (!SegmentWalkable(mask, renderer, root, raw[anchor], raw[i]))
-                {
-                    kept.Add(raw[i - 1]);
-                    anchor = i - 1;
-                }
+                AddPoint(points, new Vector3(to.x, from.y, -1.5f));
             }
-            kept.Add(raw[raw.Count - 1]);
-            return kept;
+            AddPoint(points, to);
         }
 
-        private static bool SegmentWalkable(Mask mask, SpriteRenderer renderer, Transform root, Vector3 a, Vector3 b)
+        private static void AddPoint(List<Vector3> points, Vector3 point)
         {
-            int steps = 8;
-            for (int i = 1; i < steps; i++)
+            var p = new Vector3(point.x, point.y, -1.5f);
+            if (points.Count > 0 && (points[points.Count - 1] - p).sqrMagnitude < 0.0001f) return;
+            points.Add(p);
+        }
+
+        private static void CollapseCollinear(List<Vector3> points)
+        {
+            for (int i = points.Count - 2; i >= 1; i--)
             {
-                float t = i / (float)steps;
-                Vector3 p = Vector3.Lerp(a, b, t);
-                int x, y;
-                if (!ToCell(mask, renderer, root, p, out x, out y)) return false;
-                if (x < 0 || y < 0 || x >= mask.Width || y >= mask.Height) return false;
-                if (!mask.Walk[y * mask.Width + x]) return false;
+                Vector3 a = points[i - 1];
+                Vector3 b = points[i];
+                Vector3 c = points[i + 1];
+                bool vertical = Mathf.Abs(a.x - b.x) < 0.001f && Mathf.Abs(b.x - c.x) < 0.001f;
+                bool horizontal = Mathf.Abs(a.y - b.y) < 0.001f && Mathf.Abs(b.y - c.y) < 0.001f;
+                if (vertical || horizontal) points.RemoveAt(i);
             }
-            return true;
         }
 
         private static bool ToCell(Mask mask, SpriteRenderer renderer, Transform root, Vector3 overlay, out int x, out int y)
@@ -321,10 +394,11 @@ namespace CompletionistsCompass
 
         private static bool NearestWalkable(Mask mask, ref int x, ref int y)
         {
-            if (mask.Walk[y * mask.Width + x]) return true;
+            if (Inside(mask, x, y) && mask.Walk[y * mask.Width + x]) return true;
             int best = int.MaxValue;
             int bx = x;
             int by = y;
+            bool found = false;
             for (int yy = 0; yy < mask.Height; yy++)
             {
                 for (int xx = 0; xx < mask.Width; xx++)
@@ -336,38 +410,63 @@ namespace CompletionistsCompass
                         best = d;
                         bx = xx;
                         by = yy;
+                        found = true;
                     }
                 }
             }
-            if (best == int.MaxValue) return false;
+            if (!found) return false;
             x = bx;
             y = by;
             return true;
         }
 
-        private static List<Vector3> OrthogonalFallback(Vector3 start, Vector3 end, SpriteRenderer renderer, Transform root)
+        private static bool NearestEdge(Mask mask, int x, int y, string dir, out int bx, out int by)
         {
-            var path = new List<Vector3>();
-            path.Add(new Vector3(start.x, start.y, -1.5f));
-            Vector3 corner = new Vector3(end.x, start.y, -1.5f);
-            if (renderer != null && root != null && !InsideBounds(renderer, root, corner))
+            bx = -1;
+            by = -1;
+            int best = int.MaxValue;
+            for (int yy = 0; yy < mask.Height; yy++)
             {
-                corner = new Vector3(start.x, end.y, -1.5f);
+                for (int xx = 0; xx < mask.Width; xx++)
+                {
+                    if (!mask.Walk[yy * mask.Width + xx]) continue;
+                    if (!IsEdge(mask, xx, yy, dir)) continue;
+                    int d = (xx - x) * (xx - x) + (yy - y) * (yy - y);
+                    if (d < best)
+                    {
+                        best = d;
+                        bx = xx;
+                        by = yy;
+                    }
+                }
             }
-            if ((corner - start).sqrMagnitude > 0.0001f && (corner - end).sqrMagnitude > 0.0001f)
-            {
-                path.Add(corner);
-            }
-            path.Add(new Vector3(end.x, end.y, -1.5f));
-            return path;
+            return bx >= 0;
         }
 
-        private static bool InsideBounds(SpriteRenderer renderer, Transform root, Vector3 overlay)
+        private static bool IsEdge(Mask mask, int x, int y, string dir)
         {
-            if (renderer.sprite == null) return true;
-            Vector3 local = renderer.transform.InverseTransformPoint(root.TransformPoint(overlay));
-            Bounds bounds = renderer.sprite.bounds;
-            return local.x >= bounds.min.x && local.x <= bounds.max.x && local.y >= bounds.min.y && local.y <= bounds.max.y;
+            if (dir == "Left") return !Walk(mask, x - 1, y);
+            if (dir == "Right") return !Walk(mask, x + 1, y);
+            if (dir == "Top") return !Walk(mask, x, y + 1);
+            if (dir == "Bot") return !Walk(mask, x, y - 1);
+            return true;
+        }
+
+        private static bool Walk(Mask mask, int x, int y)
+        {
+            return Inside(mask, x, y) && mask.Walk[y * mask.Width + x];
+        }
+
+        private static bool Inside(Mask mask, int x, int y)
+        {
+            return x >= 0 && y >= 0 && x < mask.Width && y < mask.Height;
+        }
+
+        private static List<Vector3> OrthogonalFallback(Vector3 start, Vector3 end)
+        {
+            var path = new List<Vector3>();
+            AddOrthogonal(path, start, end);
+            return path;
         }
 
         private static string Quant(Vector3 point)

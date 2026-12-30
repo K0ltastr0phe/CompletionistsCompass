@@ -17,6 +17,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Check room paths
+        run: python3 tools/test_room_paths.py
+
       - name: Cache Hollow Knight reference zips
         uses: actions/cache@v4
         with:
