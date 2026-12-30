@@ -15,6 +15,8 @@ namespace CompletionistsCompass
         private static bool _viewDirty = true;
         private static string _planKey = "";
         private static bool _loadSyncPending;
+        private static int _trustStep;
+        private static float _trustUntil;
 
         public static void OnSaveLoaded()
         {
@@ -40,7 +42,7 @@ namespace CompletionistsCompass
         {
             if (!_loadSyncPending) return;
             if (!PlayerDataUtil.Ready || RouteCatalog.Steps == null || RouteCatalog.Steps.Count == 0) return;
-            if (CompassMod.LS != null && CompassMod.LS.SaveSyncVersion >= 2)
+            if (CompassMod.LS != null && CompassMod.LS.SaveSyncVersion >= 3)
             {
                 _loadSyncPending = false;
                 return;
@@ -48,7 +50,7 @@ namespace CompletionistsCompass
             int checkedCount;
             int uncheckedCount;
             ApplySaveSync(out checkedCount, out uncheckedCount);
-            if (CompassMod.LS != null) CompassMod.LS.SaveSyncVersion = 2;
+            if (CompassMod.LS != null) CompassMod.LS.SaveSyncVersion = 3;
             _loadSyncPending = false;
             LogSync("load", checkedCount, uncheckedCount);
             ShowNotice("Synced: " + checkedCount + " checked, " + uncheckedCount + " unchecked");
@@ -119,7 +121,7 @@ namespace CompletionistsCompass
             int checkedCount;
             int uncheckedCount;
             ApplySaveSync(out checkedCount, out uncheckedCount);
-            if (CompassMod.LS != null) CompassMod.LS.SaveSyncVersion = 2;
+            if (CompassMod.LS != null) CompassMod.LS.SaveSyncVersion = 3;
             _loadSyncPending = false;
             LogSync("manual", checkedCount, uncheckedCount);
             ShowNotice("Synced: " + checkedCount + " checked, " + uncheckedCount + " unchecked");
@@ -145,13 +147,13 @@ namespace CompletionistsCompass
                     SetDone(step.Step, true);
                     checkedCount++;
                 }
-                else if (!met && done)
+                else if (!met && done && !IsTrusted(step.Step))
                 {
                     SetDone(step.Step, false);
                     uncheckedCount++;
                 }
                 CompassMod.LS.SuppressedAuto.Remove(step.Step);
-                if (!met) CompassMod.LS.ManualDone.Remove(step.Step);
+                if (!met && !IsTrusted(step.Step)) CompassMod.LS.ManualDone.Remove(step.Step);
             }
             if (checkedCount > 0 || uncheckedCount > 0)
             {
@@ -195,7 +197,16 @@ namespace CompletionistsCompass
             var routeStep = RouteCatalog.Get(step);
             if (manual && CompassMod.GS.KeepMatchedToSave && StepConditions.HasSaveCondition(routeStep) && PlayerDataUtil.Ready && !StepConditions.IsMet(routeStep))
             {
-                ShowNotice("Not done in save yet");
+                bool confirmed = _trustStep == step && UnityEngine.Time.unscaledTime <= _trustUntil;
+                if (!confirmed)
+                {
+                    _trustStep = step;
+                    _trustUntil = UnityEngine.Time.unscaledTime + 3f;
+                    ShowNotice("Save disagrees. Press done again to keep this check.");
+                    return;
+                }
+                _trustStep = 0;
+                ShowNotice("Kept as manual (save disagrees)");
             }
             if (Done.Add(step) && !CompassMod.LS.DoneSteps.Contains(step))
             {
@@ -281,7 +292,7 @@ namespace CompletionistsCompass
                         SetDone(step.Step, true);
                         changed = true;
                     }
-                    else if (!met && done)
+                    else if (!met && done && !IsTrusted(step.Step))
                     {
                         SetDone(step.Step, false);
                         changed = true;
@@ -317,6 +328,18 @@ namespace CompletionistsCompass
                 }
             }
             if (changed) MarkViewDirty();
+        }
+
+        public static bool SaveDisagrees(int step)
+        {
+            if (!IsTrusted(step) || !PlayerDataUtil.Ready) return false;
+            var routeStep = RouteCatalog.Get(step);
+            return routeStep != null && StepConditions.HasSaveCondition(routeStep) && !StepConditions.IsMet(routeStep);
+        }
+
+        private static bool IsTrusted(int step)
+        {
+            return CompassMod.LS != null && CompassMod.LS.ManualDone != null && CompassMod.LS.ManualDone.Contains(step);
         }
 
         public static double PercentDone()

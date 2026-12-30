@@ -71,7 +71,7 @@ namespace CompletionistsCompass
                 case 14: return PlayerDataUtil.Bool("hornet1Defeated");
                 case 15: return PlayerDataUtil.Bool("hasDash");
                 case 20: return PlayerDataUtil.Bool("slyShellFrag1") || PlayerDataUtil.TotalMaskShards() >= 1;
-                case 21: return PlayerDataUtil.Int("grubRewards") >= 1 || PlayerDataUtil.TotalMaskShards() >= 2;
+                case 21: return PlayerDataUtil.ScenePersistentActivated("Crossroads_38", "Reward 5") || PlayerDataUtil.TotalMaskShards() >= 2;
                 case 28: return PlayerDataUtil.Bool("hasWalljump");
                 case 30: return PlayerDataUtil.TotalMaskShards() >= 3;
                 case 31: return PlayerDataUtil.Bool("brettaRescued");
@@ -104,7 +104,7 @@ namespace CompletionistsCompass
                 case 84: return PlayerDataUtil.Int("fireballLevel") >= 2;
                 case 86: return PlayerDataUtil.Bool("defeatedDungDefender") || PlayerDataUtil.Bool("killedDungDefender");
                 case 88: return PlayerDataUtil.TotalMaskShards() >= 10;
-                case 90: return PlayerDataUtil.Int("ore") >= 1 || PlayerDataUtil.Int("nailSmithUpgrades") >= 4;
+                case 90: return PaleOrePickedUp("Abyss_17");
                 case 92: return SimpleKeyCollected("Abyss_20");
                 case 93: return PlayerDataUtil.Bool("killedInfectedKnight");
                 case 94: return PlayerDataUtil.Bool("hasDoubleJump");
@@ -117,14 +117,14 @@ namespace CompletionistsCompass
                 case 107: return PlayerDataUtil.TotalMaskShards() >= 11;
                 case 108: return PlayerDataUtil.Int("screamLevel") >= 1;
                 case 109: return PlayerDataUtil.Int("elderHuDefeated") > 0 || PlayerDataUtil.Bool("killedGhostHu");
-                case 110: return PlayerDataUtil.Bool("dreamReward5") || PlayerDataUtil.Int("ore") >= 2 || PlayerDataUtil.Int("dreamOrbs") >= 300 && PlayerDataUtil.Int("nailSmithUpgrades") >= 4;
+                case 110: return PlayerDataUtil.Bool("dreamReward5");
                 case 112: return PlayerDataUtil.Int("guardiansDefeated") >= 2 || PlayerDataUtil.TotalMaskShards() >= 12;
-                case 114: return PlayerDataUtil.Int("ore") >= 3 || PlayerDataUtil.Int("nailSmithUpgrades") >= 4;
+                case 114: return PaleOrePickedUp("Mines_34");
                 case 115: return PlayerDataUtil.Int("nailSmithUpgrades") >= 3;
                 case 116: return PlayerDataUtil.TotalMaskShards() >= 13;
                 case 118: return PlayerDataUtil.Bool("hasTramPass");
                 case 121: return NoskDefeated();
-                case 122: return PlayerDataUtil.Int("ore") >= 4 || PlayerDataUtil.Int("nailSmithUpgrades") >= 4;
+                case 122: return PaleOrePickedUp("Deepnest_32");
                 case 123: return PlayerDataUtil.Int("galienDefeated") > 0 || PlayerDataUtil.Bool("killedGhostGalien");
                 case 127: return PlayerDataUtil.Bool("hegemolDefeated");
                 case 128: return PlayerDataUtil.TotalVesselFragments() >= 6;
@@ -138,7 +138,7 @@ namespace CompletionistsCompass
                 case 145: return PlayerDataUtil.TotalMaskShards() >= 14;
                 case 147: return PlayerDataUtil.Int("markothDefeated") > 0 || PlayerDataUtil.Bool("killedGhostMarkoth");
                 case 148: return PlayerDataUtil.Int("mumCaterpillarDefeated") > 0 || PlayerDataUtil.Bool("killedGhostMarmu");
-                case 151: return PlayerDataUtil.Bool("hasLoveKey");
+                case 151: return PlayerDataUtil.Bool("hasLoveKey") || PlayerDataUtil.Bool("openedLoveDoor") || PaleOrePickedUp("Fungus3_39");
                 case 152: return PlayerDataUtil.Bool("killedTraitorLord");
                 case 154: return PlayerDataUtil.Bool("gotQueenFragment") || PlayerDataUtil.Int("royalCharmState") >= 1;
                 case 155: return PlayerDataUtil.TotalVesselFragments() >= 8;
@@ -147,7 +147,7 @@ namespace CompletionistsCompass
                 case 160: return PlayerDataUtil.Bool("killedBlackKnight");
                 case 161: return PlayerDataUtil.Bool("lurienDefeated");
                 case 162: return PlayerDataUtil.Bool("collectorDefeated") || PlayerDataUtil.Bool("killedJarCollector");
-                case 166: return PlayerDataUtil.Int("grubRewards") >= 4 || PlayerDataUtil.Int("ore") >= 5 || PlayerDataUtil.Int("nailSmithUpgrades") >= 4;
+                case 166: return PlayerDataUtil.ScenePersistentActivated("Crossroads_38", "Reward 31");
                 case 168: return PlayerDataUtil.Bool("colosseumBronzeCompleted");
                 case 169: return PlayerDataUtil.Bool("colosseumSilverCompleted");
                 case 170: return PlayerDataUtil.Int("nailSmithUpgrades") >= 4;
@@ -179,6 +179,14 @@ namespace CompletionistsCompass
         {
             // The key can be spent later, so the pickup itself is the completion flag.
             return PlayerDataUtil.ScenePersistentActivated(scene, "Shiny Item");
+        }
+
+        private static bool PaleOrePickedUp(string scene)
+        {
+            // Ore and keys can be spent. The world pickup stays activated.
+            return PlayerDataUtil.ScenePersistentActivated(scene, "Shiny Item")
+                || PlayerDataUtil.ScenePersistentActivated(scene, "Battle Scene Ore")
+                || PlayerDataUtil.ScenePersistentActivated(scene, "Ore");
         }
 
         private static bool GrubRescued(RouteStep step)

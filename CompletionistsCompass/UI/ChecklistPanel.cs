@@ -227,7 +227,9 @@ namespace CompletionistsCompass
 
             sb.Append(current.Step);
             sb.Append(". ");
-            sb.AppendLine(current.Item);
+            sb.Append(current.Item);
+            if (CompassState.SaveDisagrees(current.Step)) sb.Append("  ·  manual (save disagrees)");
+            sb.AppendLine();
             sb.Append(current.Area);
             sb.Append(" · ");
             sb.Append(current.Category);
@@ -282,12 +284,16 @@ namespace CompletionistsCompass
                 sb.Append(CompassState.IsDone(step.Step) ? "[x] " : "[ ] ");
                 sb.Append(step.Step);
                 sb.Append(". ");
-                sb.AppendLine(step.Item);
+                sb.Append(step.Item);
+                if (CompassState.SaveDisagrees(step.Step)) sb.Append("  ·  manual (save disagrees)");
+                sb.AppendLine();
                 listed++;
             }
 
             sb.AppendLine();
             sb.Append("F6 panel  F7 done  F8 undo  F9 next  PgDn prev  F12 sync");
+            sb.AppendLine();
+            sb.Append("If the save disagrees, press F7 twice to keep the check.");
             return sb.ToString();
         }
     }

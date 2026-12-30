@@ -63,6 +63,9 @@ def main():
                 n += 1
         return n
 
+    def pickup(scene):
+        return activated(scene, "Shiny Item") > 0 or activated(scene, "Battle Scene Ore") > 0 or activated(scene, "Ore") > 0
+
     def completed(field):
         value = pd.get(field)
         return isinstance(value, dict) and bool(value.get("completed"))
@@ -89,7 +92,7 @@ def main():
             14: flag("hornet1Defeated"),
             15: flag("hasDash"),
             20: flag("slyShellFrag1") or masks() >= 1,
-            21: number("grubRewards") >= 1 or masks() >= 2,
+            21: activated("Crossroads_38", "Reward 5") > 0 or masks() >= 2,
             28: flag("hasWalljump"),
             30: masks() >= 3,
             31: flag("brettaRescued"),
@@ -122,7 +125,7 @@ def main():
             84: number("fireballLevel") >= 2,
             86: flag("defeatedDungDefender") or flag("killedDungDefender"),
             88: masks() >= 10,
-            90: number("ore") >= 1 or number("nailSmithUpgrades") >= 4,
+            90: pickup("Abyss_17"),
             92: activated("Abyss_20", "Shiny Item") > 0,
             93: flag("killedInfectedKnight"),
             94: flag("hasDoubleJump"),
@@ -135,14 +138,14 @@ def main():
             107: masks() >= 11,
             108: number("screamLevel") >= 1,
             109: number("elderHuDefeated") > 0 or flag("killedGhostHu"),
-            110: flag("dreamReward5") or number("ore") >= 2 or (number("dreamOrbs") >= 300 and number("nailSmithUpgrades") >= 4),
+            110: flag("dreamReward5"),
             112: number("guardiansDefeated") >= 2 or masks() >= 12,
-            114: number("ore") >= 3 or number("nailSmithUpgrades") >= 4,
+            114: pickup("Mines_34"),
             115: number("nailSmithUpgrades") >= 3,
             116: masks() >= 13,
             118: flag("hasTramPass"),
             121: completed("statueStateNosk") or activated("Deepnest_32", "Battle") > 0 or activated("Deepnest_32", "Nosk") > 0,
-            122: number("ore") >= 4 or number("nailSmithUpgrades") >= 4,
+            122: pickup("Deepnest_32"),
             123: number("galienDefeated") > 0 or flag("killedGhostGalien"),
             127: flag("hegemolDefeated"),
             128: vessels() >= 6,
@@ -156,7 +159,7 @@ def main():
             145: masks() >= 14,
             147: number("markothDefeated") > 0 or flag("killedGhostMarkoth"),
             148: number("mumCaterpillarDefeated") > 0 or flag("killedGhostMarmu"),
-            151: flag("hasLoveKey"),
+            151: flag("hasLoveKey") or flag("openedLoveDoor") or pickup("Fungus3_39"),
             152: flag("killedTraitorLord"),
             154: flag("gotQueenFragment") or number("royalCharmState") >= 1,
             155: vessels() >= 8,
@@ -165,7 +168,7 @@ def main():
             160: flag("killedBlackKnight"),
             161: flag("lurienDefeated"),
             162: flag("collectorDefeated") or flag("killedJarCollector"),
-            166: number("grubRewards") >= 4 or number("ore") >= 5 or number("nailSmithUpgrades") >= 4,
+            166: activated("Crossroads_38", "Reward 31") > 0,
             168: flag("colosseumBronzeCompleted"),
             169: flag("colosseumSilverCompleted"),
             170: number("nailSmithUpgrades") >= 4,
@@ -223,6 +226,43 @@ def main():
         print(f"step {n} {step['item']}: {'done' if met(step) else 'not done'}")
 
     assert not undetectable, undetectable
+    if number("ore") == 0 and pickup("Abyss_17") and number("nailSmithUpgrades") == 2:
+        old = {
+            21: number("grubRewards") >= 1 or masks() >= 2,
+            90: number("ore") >= 1 or number("nailSmithUpgrades") >= 4,
+            110: flag("dreamReward5") or number("ore") >= 2 or (number("dreamOrbs") >= 300 and number("nailSmithUpgrades") >= 4),
+            114: number("ore") >= 3 or number("nailSmithUpgrades") >= 4,
+            122: number("ore") >= 4 or number("nailSmithUpgrades") >= 4,
+            151: flag("hasLoveKey"),
+            166: number("grubRewards") >= 4 or number("ore") >= 5 or number("nailSmithUpgrades") >= 4,
+        }
+        changed = []
+        for step in STEPS:
+            n = step["step"]
+            before = old[n] if n in old else met(step)
+            after = met(step)
+            if before != after:
+                changed.append((n, step["item"], before, after))
+        print("changed evaluations:")
+        if not changed:
+            print("  none")
+        for n, item, before, after in changed:
+            print(f"  {n} {item}: {'done' if before else 'not done'} -> {'done' if after else 'not done'}")
+        print("mask shards", masks(), "vessel fragments", vessels())
+        print("simple keys in inventory", number("simpleKeys"), "rancid eggs", number("rancidEggs"))
+        print("love key", flag("hasLoveKey"), "opened love door", flag("openedLoveDoor"))
+        print("elegant key", flag("hasWhiteKey"), "used", flag("usedWhiteKey"))
+        print("shopkeeper key held", flag("hasSlykey"), "given", flag("gaveSlykey"))
+        print("city crest", flag("hasCityKey"))
+        print("relics held", number("trinket1"), number("trinket2"), number("trinket3"), number("trinket4"))
+        assert met(next(s for s in STEPS if s["step"] == 90)) is True
+        assert met(next(s for s in STEPS if s["step"] == 41)) is True
+        assert met(next(s for s in STEPS if s["step"] == 92)) is True
+        assert met(next(s for s in STEPS if s["step"] == 166)) is False
+        assert [n for n, _, _, _ in changed] == [90, 166], changed
+        print("ok")
+        return 0
+
     assert all(met(next(s for s in STEPS if s["step"] == n)) is False for n in (78, 81, 82, 83, 84))
     assert all(met(next(s for s in STEPS if s["step"] == n)) is True for n in (41, 86, 87))
     assert should_uncheck == [78, 81, 82, 83, 84], should_uncheck
