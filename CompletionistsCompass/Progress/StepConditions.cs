@@ -111,7 +111,7 @@ namespace CompletionistsCompass
                 case 96: return PlayerDataUtil.Int("nailSmithUpgrades") >= 2;
                 case 99: return PlayerDataUtil.TotalVesselFragments() >= 4;
                 case 100: return PlayerDataUtil.Bool("hasAcidArmour");
-                case 103: return PlayerDataUtil.Bool("hasUpwardSlash");
+                case 103: return PlayerDataUtil.Bool("hasDashSlash");
                 case 104: return PlayerDataUtil.TotalVesselFragments() >= 5;
                 case 106: return PlayerDataUtil.Int("noEyesDefeated") > 0 || PlayerDataUtil.Bool("killedGhostNoEyes");
                 case 107: return PlayerDataUtil.TotalMaskShards() >= 11;
@@ -128,7 +128,7 @@ namespace CompletionistsCompass
                 case 123: return PlayerDataUtil.Int("galienDefeated") > 0 || PlayerDataUtil.Bool("killedGhostGalien");
                 case 127: return PlayerDataUtil.Bool("hegemolDefeated");
                 case 128: return PlayerDataUtil.TotalVesselFragments() >= 6;
-                case 129: return PlayerDataUtil.Bool("hasDashSlash");
+                case 129: return PlayerDataUtil.Bool("hasUpwardSlash");
                 case 135: return PlayerDataUtil.Bool("hornetOutskirtsDefeated");
                 case 136: return PlayerDataUtil.Bool("hasKingsBrand");
                 case 137: return PlayerDataUtil.TotalVesselFragments() >= 7;

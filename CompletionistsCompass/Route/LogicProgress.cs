@@ -47,15 +47,16 @@ namespace CompletionistsCompass
 
             if (PlayerDataUtil.Bool("hasDreamNail")) prog["DREAMNAIL"] = PlayerDataUtil.Bool("dreamNailUpgraded") ? 2 : 1;
             if (PlayerDataUtil.Bool("hasCyclone")) prog["Cyclone_Slash"] = 1;
-            if (PlayerDataUtil.Bool("hasDashSlash")) prog["Dash_Slash"] = 1;
-            if (PlayerDataUtil.Bool("hasUpwardSlash")) prog["Great_Slash"] = 1;
+            // Hollow Knight stores these names swapped: hasDashSlash is Great Slash, hasUpwardSlash is Dash Slash.
+            if (PlayerDataUtil.Bool("hasUpwardSlash")) prog["Dash_Slash"] = 1;
+            if (PlayerDataUtil.Bool("hasDashSlash")) prog["Great_Slash"] = 1;
             prog["LEFTSLASH"] = 1; prog["RIGHTSLASH"] = 1; prog["UPSLASH"] = 1; prog["DOWNSLASH"] = 1;
             if (PlayerDataUtil.Bool("hasLantern")) prog["LANTERN"] = 1;
             if (PlayerDataUtil.Bool("hasTramPass")) prog["TRAM"] = 1;
-            if (PlayerDataUtil.Bool("hasCityKey")) prog["CREST"] = 1;
-            if (PlayerDataUtil.Bool("hasSlykey")) prog["SHOPKEY"] = 1;
+            if (PlayerDataUtil.Bool("hasCityKey") || PlayerDataUtil.Bool("visitedRuins") || PlayerDataUtil.Bool("openedCityGate")) prog["CREST"] = 1;
+            if (PlayerDataUtil.Bool("hasSlykey") || PlayerDataUtil.Bool("gaveSlykey")) prog["SHOPKEY"] = 1;
             prog["SIMPLE"] = PlayerDataUtil.Int("simpleKeys");
-            if (PlayerDataUtil.Bool("hasLoveKey")) prog["Love_Key"] = 1;
+            if (PlayerDataUtil.Bool("hasLoveKey") || PlayerDataUtil.Bool("openedLoveDoor")) prog["Love_Key"] = 1;
             if (PlayerDataUtil.Bool("hasKingsBrand")) prog["King's_Brand"] = 1;
             if (PlayerDataUtil.Bool("hasWhiteKey")) prog["ELEGANT"] = 1;
             prog["DREAMER"] = (PlayerDataUtil.Bool("lurienDefeated") ? 1 : 0)

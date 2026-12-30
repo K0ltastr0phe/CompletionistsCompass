@@ -42,7 +42,7 @@ namespace CompletionistsCompass
         {
             if (!_loadSyncPending) return;
             if (!PlayerDataUtil.Ready || RouteCatalog.Steps == null || RouteCatalog.Steps.Count == 0) return;
-            if (CompassMod.LS != null && CompassMod.LS.SaveSyncVersion >= 3)
+            if (CompassMod.LS != null && CompassMod.LS.SaveSyncVersion >= 4)
             {
                 _loadSyncPending = false;
                 return;
@@ -50,7 +50,7 @@ namespace CompletionistsCompass
             int checkedCount;
             int uncheckedCount;
             ApplySaveSync(out checkedCount, out uncheckedCount);
-            if (CompassMod.LS != null) CompassMod.LS.SaveSyncVersion = 3;
+            if (CompassMod.LS != null) CompassMod.LS.SaveSyncVersion = 4;
             _loadSyncPending = false;
             LogSync("load", checkedCount, uncheckedCount);
             ShowNotice("Synced: " + checkedCount + " checked, " + uncheckedCount + " unchecked");
@@ -121,7 +121,7 @@ namespace CompletionistsCompass
             int checkedCount;
             int uncheckedCount;
             ApplySaveSync(out checkedCount, out uncheckedCount);
-            if (CompassMod.LS != null) CompassMod.LS.SaveSyncVersion = 3;
+            if (CompassMod.LS != null) CompassMod.LS.SaveSyncVersion = 4;
             _loadSyncPending = false;
             LogSync("manual", checkedCount, uncheckedCount);
             ShowNotice("Synced: " + checkedCount + " checked, " + uncheckedCount + " unchecked");

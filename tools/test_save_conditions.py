@@ -132,7 +132,7 @@ def main():
             96: number("nailSmithUpgrades") >= 2,
             99: vessels() >= 4,
             100: flag("hasAcidArmour"),
-            103: flag("hasUpwardSlash"),
+            103: flag("hasDashSlash"),
             104: vessels() >= 5,
             106: number("noEyesDefeated") > 0 or flag("killedGhostNoEyes"),
             107: masks() >= 11,
@@ -149,7 +149,7 @@ def main():
             123: number("galienDefeated") > 0 or flag("killedGhostGalien"),
             127: flag("hegemolDefeated"),
             128: vessels() >= 6,
-            129: flag("hasDashSlash"),
+            129: flag("hasUpwardSlash"),
             135: flag("hornetOutskirtsDefeated"),
             136: flag("hasKingsBrand"),
             137: vessels() >= 7,
@@ -259,7 +259,15 @@ def main():
         assert met(next(s for s in STEPS if s["step"] == 41)) is True
         assert met(next(s for s in STEPS if s["step"] == 92)) is True
         assert met(next(s for s in STEPS if s["step"] == 166)) is False
-        assert [n for n, _, _, _ in changed] == [90, 166], changed
+        if flag("hasDashSlash") and not flag("hasUpwardSlash"):
+            assert met(next(s for s in STEPS if s["step"] == 103)) is True
+            assert met(next(s for s in STEPS if s["step"] == 129)) is False
+            assert met(next(s for s in STEPS if s["step"] == 79)) is True
+            print("great slash", flag("hasDashSlash"), "dash slash", flag("hasUpwardSlash"), "cyclone", flag("hasCyclone"))
+            print("nailmaster glory", flag("gotCharm_26"))
+            print("hornet sentinel", flag("hornetOutskirtsDefeated"), "first hornet", flag("hornet1Defeated"), "killedHornet", flag("killedHornet"))
+        else:
+            assert [n for n, _, _, _ in changed] == [90, 166], changed
         print("ok")
         return 0
 
