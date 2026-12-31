@@ -28,7 +28,7 @@ namespace CompletionistsCompass
             TogglePanel.AddDefaultBinding(Key.F6);
             MarkDone.AddDefaultBinding(Key.F7);
             UndoDone.AddDefaultBinding(Key.F8);
-            NextStep.AddDefaultBinding(Key.F9);
+            NextStep.AddDefaultBinding(Key.PageUp);
             PrevStep.AddDefaultBinding(Key.PageDown);
             ToggleHideDone.AddDefaultBinding(Key.F11);
             SyncSave.AddDefaultBinding(Key.F12);
@@ -49,12 +49,24 @@ namespace CompletionistsCompass
         public void MigrateLegacyBinds()
         {
             // v0.1.0 defaulted Previous step to F10, which toggles the Modding API console.
-            if (PrevStep == null) return;
-            var binding = PrevStep.GetKeyOrMouseBinding();
-            if (binding.Key == Key.F10 && PrevStep.Bindings.Count <= 1)
+            if (PrevStep != null)
             {
-                PrevStep.ClearBindings();
-                PrevStep.AddDefaultBinding(Key.PageDown);
+                var binding = PrevStep.GetKeyOrMouseBinding();
+                if (binding.Key == Key.F10 && PrevStep.Bindings.Count <= 1)
+                {
+                    PrevStep.ClearBindings();
+                    PrevStep.AddDefaultBinding(Key.PageDown);
+                }
+            }
+            // F9 is DebugMod's enemy panel. Existing installs that still use the old default move to Page Up.
+            if (NextStep != null)
+            {
+                var next = NextStep.GetKeyOrMouseBinding();
+                if (next.Key == Key.F9 && NextStep.Bindings.Count <= 1)
+                {
+                    NextStep.ClearBindings();
+                    NextStep.AddDefaultBinding(Key.PageUp);
+                }
             }
         }
     }

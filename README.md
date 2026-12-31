@@ -56,12 +56,12 @@ Defaults, remappable in **Options → Mods → Completionist's Compass**:
 | Toggle checklist | F6 |
 | Mark current step done | F7 |
 | Undo current step | F8 |
-| Next not-done step | F9 |
+| Next not-done step | Page Up |
 | Previous not-done step | Page Down |
 | Hide / show done steps | F11 |
 | Sync checklist with save | F12 |
 
-The same menu has toggles for the checklist panel, checklist side, checklist height, checklist opacity, background opacity, the map route, showing the checklist on the map, keeping the checklist matched to the save, auto check-off, and hiding done steps. **Resync checklist from save** rechecks every step that the save can confirm and unchecks ones the save does not support. Pickup steps use the world pickup flag, so a spent Pale Ore or Simple Key still counts as collected. If **Keep checklist matched to save** is on and the save disagrees, press the done key twice to keep that step as a manual check. While the map is open, the full checklist stays hidden unless **Show checklist on map** is on, and a one-line current-step banner is shown instead. The route pin and line appear only while the map is open. The line starts at the Knight's live map position and, inside each room, follows the room's drawn shape from the entry to the exit that leads to the next route room. The last room ends at the pin.
+Page Up replaces the old F9 default, because DebugMod uses F9 for the enemy panel. Existing saves that still have next step on F9 are moved to Page Up. The same menu has toggles for the checklist panel, checklist side, checklist height, checklist opacity, background opacity, the map route, showing the checklist on the map, keeping the checklist matched to the save, auto check-off, and hiding done steps. **Resync checklist from save** rechecks every step that the save can confirm and unchecks ones the save does not support. Pickup steps use the world pickup flag, so a spent Pale Ore or Simple Key still counts as collected. If **Keep checklist matched to save** is on and the save disagrees, press the done key twice to keep that step as a manual check. While the map is open, the full checklist stays hidden unless **Show checklist on map** is on, and a one-line current-step banner is shown instead. The route pin and line appear only while the map is open. The line starts at the Knight's live map position and, inside each room, follows the room's drawn shape from the entry to the exit that leads to the next route room. The last room ends at the pin.
 
 MapChanger must be enabled for the pin and route highlight. If Vanilla Map Mod is also installed, switch MapChanger's mode to **Compass** (or disable Vanilla Map Mod) so this mod's room highlight is active.
 

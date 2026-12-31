@@ -103,13 +103,7 @@ namespace CompletionistsCompass
             if ((_routePoints[0] - live).sqrMagnitude < 0.0004f) return;
             var plan = CompassState.CurrentPlan;
             if (plan == null) return;
-            var points = BuildRoutePoints(plan);
-            RoomPath.RemoveSpurs(points);
-            if (points.Count < 2) return;
-            _routePoints.Clear();
-            _routePoints.AddRange(points);
-            _routeLine.positionCount = points.Count;
-            _routeLine.SetPositions(points.ToArray());
+            DrawRoute(plan);
         }
 
         public static Vector4? ColorForScene(string scene)
@@ -166,6 +160,7 @@ namespace CompletionistsCompass
 
             var points = BuildRoutePoints(plan);
             RoomPath.RemoveSpurs(points);
+            ForceOrthogonal(points);
             if (points.Count < 2) return;
             _routePoints.Clear();
             _routePoints.AddRange(points);
@@ -190,6 +185,52 @@ namespace CompletionistsCompass
             lr.endColor = color;
             _lines.Add(lr);
             _routeLine = lr;
+            DrawMissingRoomDashes(plan, points);
+        }
+
+        private static void DrawMissingRoomDashes(RoutePlan plan, List<Vector3> points)
+        {
+            if (plan == null || points.Count < 2) return;
+            // Rooms with no map sprite are drawn again as a dashed orthogonal line.
+            foreach (var scene in plan.Scenes)
+            {
+                var renderer = FindSprite(FindRoomTransform(scene));
+                if (renderer != null && renderer.sprite != null) continue;
+                Vector3 center;
+                if (!TryRoomLocalPosition(scene, out center)) continue;
+                for (int i = 1; i < points.Count; i++)
+                {
+                    if ((points[i] - center).sqrMagnitude > 4f && (points[i - 1] - center).sqrMagnitude > 4f) continue;
+                    DrawDashedSegment(points[i - 1], points[i], planColor(plan));
+                }
+            }
+        }
+
+        private static void DrawDashedSegment(Vector3 a, Vector3 b, Color color)
+        {
+            float length = Vector3.Distance(a, b);
+            if (length < 0.01f || _root == null) return;
+            int dashes = Mathf.Max(1, Mathf.RoundToInt(length / 0.18f));
+            for (int d = 0; d < dashes; d += 2)
+            {
+                float t0 = d / (float)dashes;
+                float t1 = Mathf.Min(1f, (d + 1) / (float)dashes);
+                var go = new GameObject("Compass Route Dash");
+                go.transform.SetParent(_root.transform, false);
+                go.layer = 5;
+                var lr = go.AddComponent<LineRenderer>();
+                lr.useWorldSpace = false;
+                lr.positionCount = 2;
+                lr.SetPosition(0, Vector3.Lerp(a, b, t0));
+                lr.SetPosition(1, Vector3.Lerp(a, b, t1));
+                lr.startWidth = 0.08f;
+                lr.endWidth = 0.08f;
+                lr.sortingLayerName = "HUD";
+                lr.material = new Material(Shader.Find("Sprites/Default"));
+                lr.startColor = color;
+                lr.endColor = color;
+                _lines.Add(lr);
+            }
         }
 
         private static List<Vector3> BuildRoutePoints(RoutePlan plan)
@@ -200,7 +241,13 @@ namespace CompletionistsCompass
             Vector3 cursor = haveLive ? live : Vector3.zero;
             bool haveCursor = haveLive;
 
-            var scenes = plan.Scenes;
+            var scenes = new List<string>(plan.Scenes);
+            string liveScene = CurrentRouteScene();
+            if (!string.IsNullOrEmpty(liveScene) && (scenes.Count == 0 || RouteCatalog.CanonicalScene(scenes[0]) != liveScene))
+            {
+                scenes.Insert(0, liveScene);
+            }
+
             for (int i = 0; i < scenes.Count; i++)
             {
                 string scene = scenes[i];
@@ -240,6 +287,37 @@ namespace CompletionistsCompass
                 haveCursor = true;
             }
             return points;
+        }
+
+        private static Color planColor(RoutePlan plan)
+        {
+            return plan != null && plan.Partial ? new Color(1f, 0.55f, 0.2f, 0.9f) : new Color(1f, 0.84f, 0.3f, 0.95f);
+        }
+
+        private static string CurrentRouteScene()
+        {
+            try
+            {
+                if (GameManager.instance == null) return "";
+                string scene = RouteCatalog.CanonicalScene(GameManager.instance.sceneName);
+                return RouteEngineHost.KnowsScene(scene) ? scene : "";
+            }
+            catch
+            {
+                return "";
+            }
+        }
+
+        private static void ForceOrthogonal(List<Vector3> points)
+        {
+            for (int i = 1; i < points.Count; i++)
+            {
+                Vector3 a = points[i - 1];
+                Vector3 b = points[i];
+                if (Mathf.Abs(a.x - b.x) < 0.001f || Mathf.Abs(a.y - b.y) < 0.001f) continue;
+                points.Insert(i, new Vector3(b.x, a.y, -1.5f));
+                i++;
+            }
         }
 
         private static bool TryBestDoor(RoutePlan plan, string scene, string otherScene, Vector3 near, out Vector3 local)

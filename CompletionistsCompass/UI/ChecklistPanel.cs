@@ -291,7 +291,7 @@ namespace CompletionistsCompass
             }
 
             sb.AppendLine();
-            sb.Append("F6 panel  F7 done  F8 undo  F9 next  PgDn prev  F12 sync");
+            sb.Append("F6 panel  F7 done  F8 undo  PgUp next  PgDn prev  F12 sync");
             sb.AppendLine();
             sb.Append("If the save disagrees, press F7 twice to keep the check.");
             return sb.ToString();

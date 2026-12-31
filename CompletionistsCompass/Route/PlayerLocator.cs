@@ -68,6 +68,12 @@ namespace CompletionistsCompass
                 return new StartScene { Scene = canonical, Source = "last entrance" };
             }
 
+            canonical = CanonicalKnown(_lastKnownScene);
+            if (!string.IsNullOrEmpty(canonical))
+            {
+                return new StartScene { Scene = canonical, Source = "last room" };
+            }
+
             NoteBench();
             canonical = CanonicalKnown(CompassMod.LS.LastBenchScene);
             if (!string.IsNullOrEmpty(canonical))
