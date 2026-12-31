@@ -98,6 +98,11 @@ namespace CompletionistsCompass
                 MapIntegration.Initialize();
                 On.PlayerData.SetBool += OnPlayerBool;
                 On.PlayerData.SetInt += OnPlayerInt;
+                On.PlayerData.IntAdd += OnPlayerIntAdd;
+                On.PlayerData.IncrementInt += OnPlayerIncrementInt;
+                On.PlayerData.DecrementInt += OnPlayerDecrementInt;
+                On.PersistentBoolItem.SaveState += OnPersistentBoolSaved;
+                On.SceneData.SaveMyState_PersistentBoolData += OnSceneBoolSaved;
                 On.GameManager.FinishedEnteringScene += OnFinishedEnteringScene;
 
                 _holder = new GameObject("CompletionistsCompass");
@@ -127,6 +132,36 @@ namespace CompletionistsCompass
         private static void OnPlayerInt(On.PlayerData.orig_SetInt orig, PlayerData self, string intName, int value)
         {
             orig(self, intName, value);
+            CompassState.MarkProgressDirty();
+        }
+
+        private static void OnPlayerIntAdd(On.PlayerData.orig_IntAdd orig, PlayerData self, string intName, int amount)
+        {
+            orig(self, intName, amount);
+            CompassState.MarkProgressDirty();
+        }
+
+        private static void OnPlayerIncrementInt(On.PlayerData.orig_IncrementInt orig, PlayerData self, string intName)
+        {
+            orig(self, intName);
+            CompassState.MarkProgressDirty();
+        }
+
+        private static void OnPlayerDecrementInt(On.PlayerData.orig_DecrementInt orig, PlayerData self, string intName)
+        {
+            orig(self, intName);
+            CompassState.MarkProgressDirty();
+        }
+
+        private static void OnPersistentBoolSaved(On.PersistentBoolItem.orig_SaveState orig, PersistentBoolItem self)
+        {
+            orig(self);
+            CompassState.MarkProgressDirty();
+        }
+
+        private static void OnSceneBoolSaved(On.SceneData.orig_SaveMyState_PersistentBoolData orig, SceneData self, PersistentBoolData data)
+        {
+            orig(self, data);
             CompassState.MarkProgressDirty();
         }
     }

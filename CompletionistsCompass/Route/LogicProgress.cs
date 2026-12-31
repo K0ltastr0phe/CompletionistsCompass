@@ -73,16 +73,10 @@ namespace CompletionistsCompass
                 if (PlayerDataUtil.Bool("equippedCharm_" + i)) prog["charm:" + CharmNames[i]] = 1;
             }
 
-            if (PlayerDataUtil.Bool("crossroadsMawlekWall")) forced.Add("Opened_Mawlek_Wall");
             if (PlayerDataUtil.Bool("slyRescued")) forced.Add("Rescued_Sly");
             if (PlayerDataUtil.Bool("brettaRescued")) forced.Add("Rescued_Bretta");
-            if (PlayerDataUtil.Bool("gladeDoorOpened")) forced.Add("Opened_Glade_Door");
-            if (PlayerDataUtil.Bool("defeatedMantisLords")) forced.Add("Defeated_Mantis_Lords");
-            if (PlayerDataUtil.Bool("falseKnightDefeated")) forced.Add("Defeated_False_Knight");
-            if (PlayerDataUtil.Bool("hornet1Defeated")) forced.Add("Defeated_Hornet_1");
-            if (PlayerDataUtil.Bool("mawlekDefeated")) forced.Add("Defeated_Brooding_Mawlek");
-            if (PlayerDataUtil.Bool("openedWaterwaysManhole")) forced.Add("Opened_Waterways_Manhole");
             if (PlayerDataUtil.Bool("nightmareLanternLit")) forced.Add("Nightmare_Lantern_Lit");
+            WorldState.AddLogicFlags(prog, forced);
         }
     }
 }

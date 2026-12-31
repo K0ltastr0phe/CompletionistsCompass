@@ -36,6 +36,7 @@ namespace CompletionistsCompass
             }
             forced.Sort();
             foreach (var f in forced) sb.Append(f).Append(';');
+            sb.Append(WorldState.Signature());
             return sb.ToString();
         }
 

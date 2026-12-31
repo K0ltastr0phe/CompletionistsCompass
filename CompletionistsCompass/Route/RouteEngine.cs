@@ -88,6 +88,11 @@ namespace CompletionistsCompass
         {
             string scene;
             if (trScene.TryGetValue(term, out scene)) return scene;
+            if (term != null && term.StartsWith("shortcut:"))
+            {
+                int split = term.IndexOf('>');
+                return split > 9 ? term.Substring(9, split - 9) : term;
+            }
             int i = term.IndexOf('[');
             return i > 0 ? term.Substring(0, i) : term;
         }
@@ -169,7 +174,8 @@ namespace CompletionistsCompass
             if (t.StartsWith("$"))
             {
                 string b = t.Split('[')[0];
-                if (b == "$STAGSTATEMODIFIER" || b == "$BENCHRESET" || b == "$HOTSPRINGRESET" || b == "$DEFAULTSTATE" || b == "$ANY") return true;
+                if (b == "$STAGSTATEMODIFIER") return Get(prog, "STAG") > 0;
+                if (b == "$BENCHRESET" || b == "$HOTSPRINGRESET" || b == "$DEFAULTSTATE" || b == "$ANY") return true;
                 if (b == "$EQUIPPEDCHARM")
                 {
                     int a = t.IndexOf('['), z = t.LastIndexOf(']');
@@ -277,7 +283,54 @@ namespace CompletionistsCompass
                         changed = true;
                     }
                 }
+                if (ApplyShortcuts(reach, trav)) changed = true;
             }
+        }
+
+        private bool ApplyShortcuts(HashSet<string> reach, Dictionary<string, string> trav)
+        {
+            bool changed = false;
+            var scenes = new HashSet<string>();
+            foreach (var term in reach) scenes.Add(SceneOf(term));
+            foreach (var scene in scenes)
+            {
+                string anchor = null;
+                foreach (var term in reach)
+                {
+                    if (SceneOf(term) == scene) { anchor = term; break; }
+                }
+                if (anchor == null) continue;
+                foreach (var edge in WorldState.UsableShortcuts(scene))
+                {
+                    string term = ShortcutTerm(edge.FromScene, edge.ToScene);
+                    string target = ShortcutTerm(edge.ToScene, edge.FromScene);
+                    if (!reach.Contains(term))
+                    {
+                        reach.Add(term);
+                        trav[term] = anchor;
+                        changed = true;
+                    }
+                    if (!reach.Contains(target))
+                    {
+                        reach.Add(target);
+                        trav[target] = term;
+                        changed = true;
+                    }
+                    foreach (var dest in StartTerms(edge.ToScene))
+                    {
+                        if (reach.Contains(dest)) continue;
+                        reach.Add(dest);
+                        trav[dest] = target;
+                        changed = true;
+                    }
+                }
+            }
+            return changed;
+        }
+
+        private static string ShortcutTerm(string fromScene, string toScene)
+        {
+            return "shortcut:" + fromScene + ">" + toScene;
         }
 
         public HashSet<string> ReachableScenes(string startScene, Dictionary<string, double> prog, IEnumerable<string> forcedList)

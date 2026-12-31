@@ -290,6 +290,24 @@ def main():
     assert climb <= 1, filled_path
     assert filled_path == [(1, 9), (6, 9)], filled_path
 
+    # Queen's Station bench. The Mantis Lever in Fungus2_18 opens the gate
+    # back to the stag bench. Closed, the gate is only usable from Fungus2_18.
+    # Open, the bench route to the lower right goes straight through it
+    # instead of climbing out through Fungus2_01 and Fungus2_03.
+    closed = shortest(adj, "Fungus2_02", "Fungus2_18")
+    assert closed == ["Fungus2_02", "Fungus2_01", "Fungus2_03", "Fungus2_18"], closed
+    lever_side = defaultdict(set)
+    for scene, targets in adj.items():
+        lever_side[scene].update(targets)
+    lever_side["Fungus2_18"].add("Fungus2_02")
+    from_lever = shortest(lever_side, "Fungus2_18", "Fungus2_02")
+    assert from_lever == ["Fungus2_18", "Fungus2_02"], from_lever
+    still_closed = shortest(lever_side, "Fungus2_02", "Fungus2_18")
+    assert still_closed == ["Fungus2_02", "Fungus2_01", "Fungus2_03", "Fungus2_18"], still_closed
+    lever_side["Fungus2_02"].add("Fungus2_18")
+    shortcut = shortest(lever_side, "Fungus2_02", "Fungus2_18")
+    assert shortcut == ["Fungus2_02", "Fungus2_18"], shortcut
+
     # Bottom of the Abyss, heading east to Shade Cloak. The lighthouse is a
     # side room off the void sea, not the way through.
     cloak = shortest(adj, "Abyss_12", "Abyss_10")
