@@ -93,6 +93,11 @@ namespace CompletionistsCompass
         public System.Collections.Generic.List<int> DoneSteps = new System.Collections.Generic.List<int>();
         public System.Collections.Generic.List<int> ManualDone = new System.Collections.Generic.List<int>();
         public System.Collections.Generic.List<int> SuppressedAuto = new System.Collections.Generic.List<int>();
+        public System.Collections.Generic.List<string> DoneIds = new System.Collections.Generic.List<string>();
+        public System.Collections.Generic.List<string> ManualDoneIds = new System.Collections.Generic.List<string>();
+        public System.Collections.Generic.List<string> SuppressedAutoIds = new System.Collections.Generic.List<string>();
+        public string SelectedStepId = "";
+        public int ProgressSchema;
         public int SelectedStep = 1;
         public bool HideDone;
         public string LastEntranceScene = "";
@@ -104,8 +109,10 @@ namespace CompletionistsCompass
             if (DoneSteps == null) DoneSteps = new System.Collections.Generic.List<int>();
             if (ManualDone == null) ManualDone = new System.Collections.Generic.List<int>();
             if (SuppressedAuto == null) SuppressedAuto = new System.Collections.Generic.List<int>();
+            if (DoneIds == null) DoneIds = new System.Collections.Generic.List<string>();
+            if (ManualDoneIds == null) ManualDoneIds = new System.Collections.Generic.List<string>();
+            if (SuppressedAutoIds == null) SuppressedAutoIds = new System.Collections.Generic.List<string>();
             if (SelectedStep < 1) SelectedStep = 1;
-            if (SelectedStep > 190) SelectedStep = 190;
         }
     }
 }

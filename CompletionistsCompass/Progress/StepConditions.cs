@@ -19,9 +19,11 @@ namespace CompletionistsCompass
         public static bool HasSaveCondition(RouteStep step)
         {
             if (step == null) return false;
-            if (CharmByStep.ContainsKey(step.Step)) return true;
+            if (step.Category == "Stag") return true;
+            int legacy = LegacyStep(step);
+            if (CharmByStep.ContainsKey(legacy)) return true;
             if (step.Category == "Grub") return true;
-            switch (step.Step)
+            switch (legacy)
             {
                 case 4: case 8: case 9: case 14: case 15: case 20: case 21: case 28:
                 case 30: case 31: case 34: case 36: case 37: case 38: case 39: case 41:
@@ -48,13 +50,25 @@ namespace CompletionistsCompass
             if (step == null || !PlayerDataUtil.Ready) return false;
             EnsureGrubIndex();
 
+            if (step.Id == "stag-dirtmouth") return PlayerDataUtil.Bool("openedTown");
+            if (step.Id == "stag-crossroads") return PlayerDataUtil.Bool("openedCrossroads");
+            if (step.Id == "stag-greenpath") return PlayerDataUtil.Bool("openedGreenpath");
+            if (step.Id == "stag-queens-station") return PlayerDataUtil.Bool("openedFungalWastes");
+            if (step.Id == "stag-city-storerooms") return PlayerDataUtil.Bool("openedRuins1");
+            if (step.Id == "stag-kings-station") return PlayerDataUtil.Bool("openedRuins2");
+            if (step.Id == "stag-resting-grounds") return PlayerDataUtil.Bool("openedRestingGrounds");
+            if (step.Id == "stag-distant-village") return PlayerDataUtil.Bool("openedDeepnest");
+            if (step.Id == "stag-queens-gardens") return PlayerDataUtil.Bool("openedRoyalGardens") || PlayerDataUtil.Bool("openedGardensStagStation");
+            if (step.Id == "stag-hidden-station") return PlayerDataUtil.Bool("openedHiddenStation");
+
+            int legacy = LegacyStep(step);
             int charm;
-            if (CharmByStep.TryGetValue(step.Step, out charm))
+            if (CharmByStep.TryGetValue(legacy, out charm))
             {
                 return PlayerDataUtil.Bool("gotCharm_" + charm);
             }
 
-            switch (step.Step)
+            switch (legacy)
             {
                 case 2: case 3: case 7: case 11: case 12: case 13: case 18: case 19:
                 case 27: case 33: case 40: case 45: case 53: case 54: case 56: case 58:
@@ -141,7 +155,7 @@ namespace CompletionistsCompass
                 case 151: return PlayerDataUtil.Bool("hasLoveKey") || PlayerDataUtil.Bool("openedLoveDoor") || PaleOrePickedUp("Fungus3_39");
                 case 152: return PlayerDataUtil.Bool("killedTraitorLord");
                 case 154: return PlayerDataUtil.Bool("gotQueenFragment") || PlayerDataUtil.Int("royalCharmState") >= 1;
-                case 155: return PlayerDataUtil.TotalVesselFragments() >= 8;
+                case 155: return AllStationsOpen() && (PlayerDataUtil.Bool("vesselFragStagNest") || PlayerDataUtil.Bool("openedStagNest") || PlayerDataUtil.TotalVesselFragments() >= 8);
                 case 157: return PlayerDataUtil.Bool("defeatedMegaJelly") || PlayerDataUtil.Bool("killedMegaJellyfish");
                 case 158: return PlayerDataUtil.Bool("monomonDefeated");
                 case 160: return PlayerDataUtil.Bool("killedBlackKnight");
@@ -173,6 +187,31 @@ namespace CompletionistsCompass
                 case 190: return PlayerDataUtil.Bool("killedHollowKnight") || PlayerDataUtil.Bool("killedFinalBoss");
                 default: return false;
             }
+        }
+
+        internal static int LegacyStep(RouteStep step)
+        {
+            if (step == null) return 0;
+            if (!string.IsNullOrEmpty(step.Id) && step.Id.Length > 1 && step.Id[0] == 'r')
+            {
+                int n;
+                if (int.TryParse(step.Id.Substring(1), out n)) return n;
+            }
+            return step.Step;
+        }
+
+        private static bool AllStationsOpen()
+        {
+            return PlayerDataUtil.Bool("openedTown")
+                && PlayerDataUtil.Bool("openedCrossroads")
+                && PlayerDataUtil.Bool("openedGreenpath")
+                && PlayerDataUtil.Bool("openedFungalWastes")
+                && PlayerDataUtil.Bool("openedRuins1")
+                && PlayerDataUtil.Bool("openedRuins2")
+                && PlayerDataUtil.Bool("openedRestingGrounds")
+                && PlayerDataUtil.Bool("openedDeepnest")
+                && (PlayerDataUtil.Bool("openedRoyalGardens") || PlayerDataUtil.Bool("openedGardensStagStation"))
+                && PlayerDataUtil.Bool("openedHiddenStation");
         }
 
         private static bool SimpleKeyCollected(string scene)

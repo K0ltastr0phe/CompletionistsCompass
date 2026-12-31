@@ -18,6 +18,7 @@ namespace CompletionistsCompass
     internal sealed class RouteStep
     {
         public int Step;
+        public string Id;
         public string Phase;
         public string Area;
         public string Category;
@@ -50,6 +51,7 @@ namespace CompletionistsCompass
                 var step = new RouteStep
                 {
                     Step = token.Value<int>("step"),
+                    Id = token.Value<string>("id") ?? "",
                     Phase = token.Value<string>("phase") ?? "",
                     Area = token.Value<string>("area") ?? "",
                     Category = token.Value<string>("category") ?? "",

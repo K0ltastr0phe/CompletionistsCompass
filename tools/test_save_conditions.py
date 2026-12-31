@@ -78,12 +78,44 @@ def main():
         seen[step["scene"]] = seen.get(step["scene"], 0) + 1
         grub_index[step["step"]] = seen[step["scene"]]
 
+    def legacy(step):
+        sid = step.get("id") or ""
+        if sid.startswith("r"):
+            return int(sid[1:])
+        return None
+
+    def stations_open():
+        return (
+            flag("openedTown") and flag("openedCrossroads") and flag("openedGreenpath")
+            and flag("openedFungalWastes") and flag("openedRuins1") and flag("openedRuins2")
+            and flag("openedRestingGrounds") and flag("openedDeepnest")
+            and (flag("openedRoyalGardens") or flag("openedGardensStagStation"))
+            and flag("openedHiddenStation")
+        )
+
     def met(step):
-        n = step["step"]
+        sid = step.get("id") or ""
+        stag = {
+            "stag-dirtmouth": flag("openedTown"),
+            "stag-crossroads": flag("openedCrossroads"),
+            "stag-greenpath": flag("openedGreenpath"),
+            "stag-queens-station": flag("openedFungalWastes"),
+            "stag-city-storerooms": flag("openedRuins1"),
+            "stag-kings-station": flag("openedRuins2"),
+            "stag-resting-grounds": flag("openedRestingGrounds"),
+            "stag-distant-village": flag("openedDeepnest"),
+            "stag-queens-gardens": flag("openedRoyalGardens") or flag("openedGardensStagStation"),
+            "stag-hidden-station": flag("openedHiddenStation"),
+        }
+        if sid in stag:
+            return stag[sid]
+        n = legacy(step)
+        if n is None:
+            return None
         if n in CHARMS:
             return flag("gotCharm_" + str(CHARMS[n]))
         if step["category"] == "Grub":
-            need = grub_index[n]
+            need = grub_index[step["step"]]
             return rescued(step["scene"]) >= need or activated(step["scene"], "Grub Bottle") >= need
         checks = {
             4: flag("killedBigFly"),
@@ -162,7 +194,7 @@ def main():
             151: flag("hasLoveKey") or flag("openedLoveDoor") or pickup("Fungus3_39"),
             152: flag("killedTraitorLord"),
             154: flag("gotQueenFragment") or number("royalCharmState") >= 1,
-            155: vessels() >= 8,
+            155: stations_open() and (flag("vesselFragStagNest") or flag("openedStagNest") or vessels() >= 8),
             157: flag("defeatedMegaJelly") or flag("killedMegaJellyfish"),
             158: flag("monomonDefeated"),
             160: flag("killedBlackKnight"),
@@ -197,6 +229,9 @@ def main():
             return None
         return checks[n]
 
+    def by_legacy(n):
+        return next(s for s in STEPS if legacy(s) == n)
+
     undetectable = []
     done = []
     not_done = []
@@ -222,8 +257,8 @@ def main():
     print("checked but not done", should_uncheck)
     print("done but not checked", should_check)
     for n in (41, 78, 81, 82, 83, 84, 86, 87):
-        step = next(s for s in STEPS if s["step"] == n)
-        print(f"step {n} {step['item']}: {'done' if met(step) else 'not done'}")
+        step = by_legacy(n)
+        print(f"step {step['step']} {step['item']}: {'done' if met(step) else 'not done'}")
 
     assert not undetectable, undetectable
     if number("dreamOrbs") == 599 and flag("dreamReward1"):
@@ -234,11 +269,11 @@ def main():
         }
         changed = []
         for step in STEPS:
-            n = step["step"]
+            n = legacy(step)
             before = old[n] if n in old else met(step)
             after = met(step)
             if before != after:
-                changed.append((n, step["item"], before, after))
+                changed.append((step["step"], step["item"], before, after))
         print("changed evaluations:")
         if not changed:
             print("  none")
@@ -250,13 +285,13 @@ def main():
         print("dreamReward5", flag("dreamReward5"), "vessel fragments", vessels())
         print("dreamReward5b", flag("dreamReward5b"), "dream gate", flag("hasDreamGate"))
         if flag("dreamReward3"):
-            assert met(next(s for s in STEPS if s["step"] == 110)) is True
-            assert met(next(s for s in STEPS if s["step"] == 111)) is True
-            assert [n for n, _, _, _ in changed] == [110], changed
+            assert met(by_legacy(110)) is True
+            assert met(by_legacy(111)) is True
+            assert [n for n, _, _, _ in changed] == [by_legacy(110)["step"]], changed
         else:
-            assert met(next(s for s in STEPS if s["step"] == 110)) is False
+            assert met(by_legacy(110)) is False
             assert changed == [], changed
-        assert met(next(s for s in STEPS if s["step"] == 174)) is False
+        assert met(by_legacy(174)) is False
         print("ok")
         return 0
 
@@ -272,11 +307,11 @@ def main():
         }
         changed = []
         for step in STEPS:
-            n = step["step"]
+            n = legacy(step)
             before = old[n] if n in old else met(step)
             after = met(step)
             if before != after:
-                changed.append((n, step["item"], before, after))
+                changed.append((step["step"], step["item"], before, after))
         print("changed evaluations:")
         if not changed:
             print("  none")
@@ -289,25 +324,48 @@ def main():
         print("shopkeeper key held", flag("hasSlykey"), "given", flag("gaveSlykey"))
         print("city crest", flag("hasCityKey"))
         print("relics held", number("trinket1"), number("trinket2"), number("trinket3"), number("trinket4"))
-        assert met(next(s for s in STEPS if s["step"] == 90)) is True
-        assert met(next(s for s in STEPS if s["step"] == 41)) is True
-        assert met(next(s for s in STEPS if s["step"] == 92)) is True
-        assert met(next(s for s in STEPS if s["step"] == 166)) is False
+        assert met(by_legacy(90)) is True
+        assert met(by_legacy(41)) is True
+        assert met(by_legacy(92)) is True
+        assert met(by_legacy(166)) is False
         if flag("hasDashSlash") and not flag("hasUpwardSlash"):
-            assert met(next(s for s in STEPS if s["step"] == 103)) is True
-            assert met(next(s for s in STEPS if s["step"] == 129)) is False
-            assert met(next(s for s in STEPS if s["step"] == 79)) is True
+            assert met(by_legacy(103)) is True
+            assert met(by_legacy(129)) is False
+            assert met(by_legacy(79)) is True
             print("great slash", flag("hasDashSlash"), "dash slash", flag("hasUpwardSlash"), "cyclone", flag("hasCyclone"))
             print("nailmaster glory", flag("gotCharm_26"))
             print("hornet sentinel", flag("hornetOutskirtsDefeated"), "first hornet", flag("hornet1Defeated"), "killedHornet", flag("killedHornet"))
         else:
-            assert [n for n, _, _, _ in changed] == [90, 166], changed
+            assert [n for n, _, _, _ in changed] == [by_legacy(90)["step"], by_legacy(166)["step"]], changed
         print("ok")
         return 0
 
-    assert all(met(next(s for s in STEPS if s["step"] == n)) is False for n in (78, 81, 82, 83, 84))
-    assert all(met(next(s for s in STEPS if s["step"] == n)) is True for n in (41, 86, 87))
-    assert should_uncheck == [78, 81, 82, 83, 84], should_uncheck
+    if number("dreamOrbs") == 1319 and flag("dreamReward4") and not flag("dreamReward5"):
+        missing = []
+        for sid, label in (
+            ("r048", "Crossroads_37"),
+            ("r051", "Sly vessel 1"),
+            ("r077", "Sly vessel 2"),
+            ("r099", "Ruins2_09"),
+            ("r104", "Fungus1_13"),
+            ("r128", "Deepnest_38"),
+            ("r137", "Abyss_04"),
+            ("r155", "Stag Nest"),
+            ("r174", "Seer 700"),
+        ):
+            step = next(s for s in STEPS if s.get("id") == sid)
+            print(f"vessel {label}: {'done' if met(step) else 'missing'}")
+            if not met(step):
+                missing.append(label)
+        print("slyVesselFrag1", flag("slyVesselFrag1"), "slyVesselFrag2", flag("slyVesselFrag2"))
+        print("hidden station", flag("openedHiddenStation"), "stag nest", flag("openedStagNest"), flag("vesselFragStagNest"))
+        assert missing == ["Stag Nest", "Seer 700"], missing
+        print("ok")
+        return 0
+
+    assert all(met(by_legacy(n)) is False for n in (78, 81, 82, 83, 84))
+    assert all(met(by_legacy(n)) is True for n in (41, 86, 87))
+    assert should_uncheck == [by_legacy(n)["step"] for n in (78, 81, 82, 83, 84)], should_uncheck
     assert should_check == [], should_check
     print("ok")
     return 0

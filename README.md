@@ -6,7 +6,7 @@ The checklist, auto check-off, and map route all run inside the game. There is n
 
 ## Features (v0.1)
 
-- In-game checklist of the 190-step optimized 112% route, with phase, area, category, percent value, location, and notes.
+- In-game checklist of the 200-step optimized 112% route, with phase, area, category, percent value, location, and notes.
 - Current step plus the next few steps. Completion percent out of 112 and steps done.
 - Keybinds to toggle the panel, mark Done, Undo, jump to the next or previous not-done step, and hide completed steps.
 - Next/Prev only land on not-done steps and will not skip ahead of the earliest unfinished step.

@@ -22,7 +22,7 @@ namespace CompletionistsCompass
 
         public override string GetVersion()
         {
-            return "0.1.14";
+            return "0.1.15";
         }
 
         public bool ToggleButtonInsideMenu => false;
@@ -76,6 +76,7 @@ namespace CompletionistsCompass
         public LocalSettings OnSaveLocal()
         {
             LS.Normalize();
+            CompassState.RememberProgressIds();
             return LS;
         }
 

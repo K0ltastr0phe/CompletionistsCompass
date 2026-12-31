@@ -23,6 +23,7 @@ namespace CompletionistsCompass
             CurrentPlan = null;
             StatusLine = "";
             Done.Clear();
+            MigrateProgress();
             if (CompassMod.LS != null && CompassMod.LS.DoneSteps != null)
             {
                 foreach (var step in CompassMod.LS.DoneSteps) Done.Add(step);
@@ -54,6 +55,94 @@ namespace CompletionistsCompass
             _loadSyncPending = false;
             LogSync("load", checkedCount, uncheckedCount);
             ShowNotice("Synced: " + checkedCount + " checked, " + uncheckedCount + " unchecked");
+        }
+
+        private static void MigrateProgress()
+        {
+            var ls = CompassMod.LS;
+            if (ls == null || RouteCatalog.Steps == null || RouteCatalog.Steps.Count == 0) return;
+            if (ls.ProgressSchema >= 2 && ls.DoneIds != null && ls.DoneIds.Count > 0)
+            {
+                ApplyIds(ls.DoneIds, ls.DoneSteps);
+                ApplyIds(ls.ManualDoneIds, ls.ManualDone);
+                ApplyIds(ls.SuppressedAutoIds, ls.SuppressedAuto);
+                ls.SelectedStep = StepForId(ls.SelectedStepId, ls.SelectedStep);
+                return;
+            }
+
+            // 0.1.14 stored progress by step number. Those numbers are the rNNN ids.
+            ls.DoneIds = IdsFromLegacy(ls.DoneSteps);
+            ls.ManualDoneIds = IdsFromLegacy(ls.ManualDone);
+            ls.SuppressedAutoIds = IdsFromLegacy(ls.SuppressedAuto);
+            ls.SelectedStepId = LegacyId(ls.SelectedStep);
+            ApplyIds(ls.DoneIds, ls.DoneSteps);
+            ApplyIds(ls.ManualDoneIds, ls.ManualDone);
+            ApplyIds(ls.SuppressedAutoIds, ls.SuppressedAuto);
+            ls.SelectedStep = StepForId(ls.SelectedStepId, ls.SelectedStep);
+            ls.ProgressSchema = 2;
+        }
+
+        private static List<string> IdsFromLegacy(List<int> numbers)
+        {
+            var ids = new List<string>();
+            if (numbers == null) return ids;
+            foreach (var n in numbers)
+            {
+                string id = LegacyId(n);
+                if (!string.IsNullOrEmpty(id) && !ids.Contains(id)) ids.Add(id);
+            }
+            return ids;
+        }
+
+        private static string LegacyId(int oldStep)
+        {
+            if (oldStep < 1 || oldStep > 190) return "";
+            return "r" + oldStep.ToString("000");
+        }
+
+        private static void ApplyIds(List<string> ids, List<int> numbers)
+        {
+            if (ids == null || numbers == null) return;
+            numbers.Clear();
+            foreach (var id in ids)
+            {
+                int step = StepForId(id, 0);
+                if (step > 0 && !numbers.Contains(step)) numbers.Add(step);
+            }
+        }
+
+        private static int StepForId(string id, int fallback)
+        {
+            if (string.IsNullOrEmpty(id) || RouteCatalog.Steps == null) return fallback;
+            foreach (var step in RouteCatalog.Steps)
+            {
+                if (step.Id == id) return step.Step;
+            }
+            return fallback;
+        }
+
+        public static void RememberProgressIds()
+        {
+            var ls = CompassMod.LS;
+            if (ls == null || RouteCatalog.Steps == null) return;
+            ls.DoneIds = IdsFromCurrent(ls.DoneSteps);
+            ls.ManualDoneIds = IdsFromCurrent(ls.ManualDone);
+            ls.SuppressedAutoIds = IdsFromCurrent(ls.SuppressedAuto);
+            var selected = RouteCatalog.Get(ls.SelectedStep);
+            ls.SelectedStepId = selected != null ? selected.Id : "";
+            ls.ProgressSchema = 2;
+        }
+
+        private static List<string> IdsFromCurrent(List<int> numbers)
+        {
+            var ids = new List<string>();
+            if (numbers == null) return ids;
+            foreach (var n in numbers)
+            {
+                var step = RouteCatalog.Get(n);
+                if (step != null && !string.IsNullOrEmpty(step.Id) && !ids.Contains(step.Id)) ids.Add(step.Id);
+            }
+            return ids;
         }
 
         public static void MarkProgressDirty()

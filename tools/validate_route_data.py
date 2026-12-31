@@ -8,8 +8,10 @@ steps = json.loads((root / "steps.json").read_text())["steps"]
 logic = json.loads((root / "route-logic.json").read_text())
 aliases = json.loads((root / "scene-aliases.json").read_text())
 
-assert len(steps) == 190, len(steps)
-assert [s["step"] for s in steps] == list(range(1, 191))
+assert len(steps) == 200, len(steps)
+assert [s["step"] for s in steps] == list(range(1, 201))
+assert len({s["id"] for s in steps}) == 200
+assert sum(1 for s in steps if s.get("category") == "Stag") == 10
 total = sum(s["value"] for s in steps)
 assert abs(total - 112.0) < 1e-6, total
 assert all(s["item"] and s["scene"] for s in steps)
