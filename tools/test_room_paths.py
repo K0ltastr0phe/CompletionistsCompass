@@ -164,6 +164,46 @@ def room(rows):
     return [[cell == "#" for cell in row] for row in rows]
 
 
+def fill_silhouette(walk):
+    """Match RoomPath.FillSilhouette: close outline gaps, then fill the interior."""
+    height = len(walk)
+    width = len(walk[0])
+    closed = [[False] * width for _ in range(height)]
+    for y in range(height):
+        for x in range(width):
+            if not walk[y][x]:
+                continue
+            for oy in (-1, 0, 1):
+                for ox in (-1, 0, 1):
+                    nx, ny = x + ox, y + oy
+                    if 0 <= nx < width and 0 <= ny < height:
+                        closed[ny][nx] = True
+
+    exterior = [[False] * width for _ in range(height)]
+    queue = deque()
+
+    def seed(x, y):
+        if 0 <= x < width and 0 <= y < height and not closed[y][x] and not exterior[y][x]:
+            exterior[y][x] = True
+            queue.append((x, y))
+
+    for x in range(width):
+        seed(x, 0)
+        seed(x, height - 1)
+    for y in range(height):
+        seed(0, y)
+        seed(width - 1, y)
+    while queue:
+        x, y = queue.popleft()
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            seed(nx, ny)
+
+    filled = [[not exterior[y][x] for x in range(width)] for y in range(height)]
+    if all(all(row) for row in filled):
+        return closed
+    return filled
+
+
 def main():
     adj = load_graph()
     upper = ["Ruins1_02", "Ruins1_01", "Ruins1_17", "Ruins1_06", "Ruins1_31", "Ruins1_31b"]
@@ -222,7 +262,42 @@ def main():
     spur = remove_spurs([(0, 2), (4, 2), (4, 0), (4, 2), (6, 2)])
     assert spur == [(0, 2), (6, 2)], spur
 
-    render([(bend, bend_path), (shaft, shaft_path), (pin_room, pin_path)])
+    # Tall shaft drawn as an outline. Left and right doors sit on the bottom.
+    # An outline-only mask walks up one side and down the other. The filled
+    # silhouette must cross near the bottom instead.
+    outline = room([
+        "........",
+        ".######.",
+        ".#....#.",
+        ".#....#.",
+        ".#....#.",
+        ".#....#.",
+        ".#....#.",
+        ".#....#.",
+        ".#....#.",
+        ".##..##.",
+        "........",
+    ])
+    outline_path = collapse(search(outline, (1, 9), (6, 9)))
+    outline_climb = max(y for _, y in outline_path) - min(y for _, y in outline_path)
+    assert outline_climb >= 6, outline_path
+
+    filled = fill_silhouette(outline)
+    filled_path = collapse(search(filled, (1, 9), (6, 9)))
+    assert filled_path[0] == (1, 9) and filled_path[-1] == (6, 9), filled_path
+    assert orthogonal(filled_path) and stays_open(filled, filled_path)
+    climb = max(y for _, y in filled_path) - min(y for _, y in filled_path)
+    assert climb <= 1, filled_path
+    assert filled_path == [(1, 9), (6, 9)], filled_path
+
+    # Bottom of the Abyss, heading east to Shade Cloak. The lighthouse is a
+    # side room off the void sea, not the way through.
+    cloak = shortest(adj, "Abyss_12", "Abyss_10")
+    assert cloak == ["Abyss_12", "Abyss_06_Core", "Abyss_16", "Abyss_09", "Abyss_10"], cloak
+    assert "Abyss_Lighthouse_room" not in cloak
+    assert "Abyss_04" not in cloak
+
+    render([(bend, bend_path), (shaft, shaft_path), (pin_room, pin_path), (filled, filled_path)])
     print("route", " -> ".join(found))
     print("rendered", OUT)
     print("ok")

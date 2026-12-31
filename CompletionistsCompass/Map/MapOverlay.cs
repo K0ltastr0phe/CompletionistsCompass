@@ -331,7 +331,7 @@ namespace CompletionistsCompass
             {
                 string doorScene, dir, gate, target;
                 if (engine.TryGetTransition(planned, out doorScene, out dir, out gate, out target)
-                    && TryDoorLocal(scene, dir, gate, out local))
+                    && TryDoorLocal(scene, dir, gate, otherScene, out local))
                 {
                     return true;
                 }
@@ -349,7 +349,7 @@ namespace CompletionistsCompass
                 string doorScene, dir, gate, target;
                 if (!engine.TryGetTransition(term, out doorScene, out dir, out gate, out target)) continue;
                 Vector3 candidate;
-                if (!TryDoorLocal(scene, dir, gate, out candidate)) continue;
+                if (!TryDoorLocal(scene, dir, gate, otherScene, out candidate)) continue;
                 float d = (candidate - near).sqrMagnitude;
                 if (!found || d < best)
                 {
@@ -379,7 +379,7 @@ namespace CompletionistsCompass
             return null;
         }
 
-        private static bool TryDoorLocal(string scene, string dir, string gate, out Vector3 local)
+        private static bool TryDoorLocal(string scene, string dir, string gate, string otherScene, out Vector3 local)
         {
             local = Vector3.zero;
             if (TryLoadedTransitionLocal(scene, gate, out local)) return true;
@@ -396,18 +396,35 @@ namespace CompletionistsCompass
             else if (d == "Top") y = center.y + size.y * 0.5f;
             else if (d == "Bot") y = center.y - size.y * 0.5f;
 
-            int index = GateIndex(gate);
-            if (index > 1)
+            Vector3 neighbor;
+            if (!string.IsNullOrEmpty(otherScene) && TryRoomLocalPosition(otherScene, out neighbor))
             {
+                // The connecting room is the best stand-in for the real transition
+                // when that room is not loaded. Snap later uses this point.
                 if (d == "Left" || d == "Right")
                 {
-                    y += size.y * 0.18f * (index - 1);
-                    y = Mathf.Clamp(y, center.y - size.y * 0.45f, center.y + size.y * 0.45f);
+                    y = Mathf.Clamp(neighbor.y, center.y - size.y * 0.45f, center.y + size.y * 0.45f);
                 }
                 else if (d == "Top" || d == "Bot")
                 {
-                    x += size.x * 0.18f * (index - 1);
-                    x = Mathf.Clamp(x, center.x - size.x * 0.45f, center.x + size.x * 0.45f);
+                    x = Mathf.Clamp(neighbor.x, center.x - size.x * 0.45f, center.x + size.x * 0.45f);
+                }
+            }
+            else
+            {
+                int index = GateIndex(gate);
+                if (index > 1)
+                {
+                    if (d == "Left" || d == "Right")
+                    {
+                        y += size.y * 0.18f * (index - 1);
+                        y = Mathf.Clamp(y, center.y - size.y * 0.45f, center.y + size.y * 0.45f);
+                    }
+                    else if (d == "Top" || d == "Bot")
+                    {
+                        x += size.x * 0.18f * (index - 1);
+                        x = Mathf.Clamp(x, center.x - size.x * 0.45f, center.x + size.x * 0.45f);
+                    }
                 }
             }
 

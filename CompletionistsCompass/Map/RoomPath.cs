@@ -35,11 +35,14 @@ namespace CompletionistsCompass
             int x, y;
             if (!ToCell(mask, renderer, root, point, out x, out y)) return point;
             int bx, by;
-            if (!NearestEdge(mask, x, y, dir, out bx, out by) && !NearestWalkable(mask, ref x, ref y)) return point;
-            if (bx >= 0)
+            if (NearestEdge(mask, x, y, dir, out bx, out by))
             {
                 x = bx;
                 y = by;
+            }
+            else if (!NearestWalkable(mask, ref x, ref y))
+            {
+                return point;
             }
             return CellToOverlay(mask, renderer, root, x, y);
         }
@@ -185,6 +188,15 @@ namespace CompletionistsCompass
                         walk[y * width + x] = inside;
                         if (inside) open++;
                     }
+                }
+                // Map sprites are often an outline plus interior art. Alpha alone
+                // leaves only the stroke walkable, so a path around a tall room
+                // climbs the border. Fill the closed silhouette instead.
+                FillSilhouette(walk, width, height);
+                open = 0;
+                for (int i = 0; i < walk.Length; i++)
+                {
+                    if (walk[i]) open++;
                 }
                 if (open < 4)
                 {
@@ -443,13 +455,88 @@ namespace CompletionistsCompass
             return bx >= 0;
         }
 
+        private static void FillSilhouette(bool[] walk, int width, int height)
+        {
+            var closed = new bool[walk.Length];
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    if (!walk[y * width + x]) continue;
+                    for (int oy = -1; oy <= 1; oy++)
+                    {
+                        for (int ox = -1; ox <= 1; ox++)
+                        {
+                            int nx = x + ox;
+                            int ny = y + oy;
+                            if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+                            closed[ny * width + nx] = true;
+                        }
+                    }
+                }
+            }
+
+            var exterior = new bool[walk.Length];
+            var queue = new Queue<int>();
+            for (int x = 0; x < width; x++)
+            {
+                SeedExterior(closed, exterior, queue, width, height, x, 0);
+                SeedExterior(closed, exterior, queue, width, height, x, height - 1);
+            }
+            for (int y = 0; y < height; y++)
+            {
+                SeedExterior(closed, exterior, queue, width, height, 0, y);
+                SeedExterior(closed, exterior, queue, width, height, width - 1, y);
+            }
+
+            int[] dx = { 1, -1, 0, 0 };
+            int[] dy = { 0, 0, 1, -1 };
+            while (queue.Count > 0)
+            {
+                int current = queue.Dequeue();
+                int x = current % width;
+                int y = current / width;
+                for (int i = 0; i < 4; i++)
+                {
+                    int nx = x + dx[i];
+                    int ny = y + dy[i];
+                    if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+                    int next = ny * width + nx;
+                    if (closed[next] || exterior[next]) continue;
+                    exterior[next] = true;
+                    queue.Enqueue(next);
+                }
+            }
+
+            int filled = 0;
+            for (int i = 0; i < walk.Length; i++)
+            {
+                walk[i] = !exterior[i];
+                if (walk[i]) filled++;
+            }
+            // A fully open sprite has no exterior. Keep the original alpha mask.
+            if (filled == walk.Length)
+            {
+                for (int i = 0; i < walk.Length; i++) walk[i] = closed[i];
+            }
+        }
+
+        private static void SeedExterior(bool[] closed, bool[] exterior, Queue<int> queue, int width, int height, int x, int y)
+        {
+            if (x < 0 || y < 0 || x >= width || y >= height) return;
+            int index = y * width + x;
+            if (closed[index] || exterior[index]) return;
+            exterior[index] = true;
+            queue.Enqueue(index);
+        }
+
         private static bool IsEdge(Mask mask, int x, int y, string dir)
         {
             if (dir == "Left") return !Walk(mask, x - 1, y);
             if (dir == "Right") return !Walk(mask, x + 1, y);
             if (dir == "Top") return !Walk(mask, x, y + 1);
             if (dir == "Bot") return !Walk(mask, x, y - 1);
-            return true;
+            return !Walk(mask, x - 1, y) || !Walk(mask, x + 1, y) || !Walk(mask, x, y + 1) || !Walk(mask, x, y - 1);
         }
 
         private static bool Walk(Mask mask, int x, int y)
