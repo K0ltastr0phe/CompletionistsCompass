@@ -224,6 +224,7 @@ namespace CompletionistsCompass
         {
             // Ore and keys can be spent. The world pickup stays activated.
             return PlayerDataUtil.ScenePersistentActivated(scene, "Shiny Item")
+                || PlayerDataUtil.ScenePersistentActivated(scene, "Shiny Item Stand")
                 || PlayerDataUtil.ScenePersistentActivated(scene, "Battle Scene Ore")
                 || PlayerDataUtil.ScenePersistentActivated(scene, "Ore");
         }
@@ -271,8 +272,10 @@ namespace CompletionistsCompass
 
         private static bool NoskDefeated()
         {
+            if (PlayerDataUtil.Bool("killedMimicSpider")) return true;
             if (PlayerDataUtil.CompletionCompleted("statueStateNosk")) return true;
             if (PlayerDataUtil.ScenePersistentActivated("Deepnest_32", "Battle")) return true;
+            if (PlayerDataUtil.ScenePersistentActivated("Deepnest_32", "Battle Scene")) return true;
             if (PlayerDataUtil.ScenePersistentActivated("Deepnest_32", "Nosk")) return true;
             return false;
         }

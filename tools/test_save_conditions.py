@@ -189,7 +189,7 @@ def main():
             115: number("nailSmithUpgrades") >= 3,
             116: masks() >= 13,
             118: flag("hasTramPass"),
-            121: completed("statueStateNosk") or activated("Deepnest_32", "Battle") > 0 or activated("Deepnest_32", "Nosk") > 0,
+            121: flag("killedMimicSpider") or completed("statueStateNosk") or activated("Deepnest_32", "Battle") > 0 or activated("Deepnest_32", "Battle Scene") > 0 or activated("Deepnest_32", "Nosk") > 0,
             122: pickup("Deepnest_32"),
             123: number("galienDefeated") > 0 or flag("killedGhostGalien"),
             127: flag("hegemolDefeated"),
@@ -360,6 +360,25 @@ def main():
         print("Ruins2_11 rescued", rescued("Ruins2_11"), "bottles", activated("Ruins2_11", "Grub Bottle"))
         assert len(grub_steps) == 46, len(grub_steps)
         assert missing == [], missing
+        for sid in ("r110", "r121", "r122", "r164", "r165"):
+            step = next(s for s in STEPS if s.get("id") == sid)
+            print(sid, step["item"], "done" if met(step) else "not done")
+            assert met(step), sid
+        modded_path = ROOT / "tools" / "fixtures" / "user2.modded.json"
+        if modded_path.exists():
+            modded = json.loads(modded_path.read_text())
+            compass = modded["modData"]["CompletionistsCompass"]
+            if isinstance(compass, str):
+                compass = json.loads(compass)
+            manual = list(compass.get("ManualDoneIds") or [])
+            disagreements = []
+            for sid in manual:
+                step = next(s for s in STEPS if s.get("id") == sid)
+                if not met(step):
+                    disagreements.append(sid)
+            print("manual ids", manual)
+            print("disagreements", disagreements)
+            assert disagreements == [], disagreements
         print("ok")
         return 0
 

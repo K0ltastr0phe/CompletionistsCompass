@@ -43,6 +43,7 @@ namespace CompletionistsCompass
         {
             if (!_loadSyncPending) return;
             if (!PlayerDataUtil.Ready || RouteCatalog.Steps == null || RouteCatalog.Steps.Count == 0) return;
+            ClearAgreedManualDone();
             if (CompassMod.LS != null && CompassMod.LS.SaveSyncVersion >= 5)
             {
                 _loadSyncPending = false;
@@ -432,6 +433,28 @@ namespace CompletionistsCompass
                     CompassMod.LS.SelectedStep = first;
                     changed = true;
                 }
+            }
+            if (changed) MarkViewDirty();
+        }
+
+        public static void ClearAgreedManualDone()
+        {
+            var ls = CompassMod.LS;
+            if (ls == null || !PlayerDataUtil.Ready || RouteCatalog.Steps == null) return;
+            if (ls.ManualDoneIds == null) ls.ManualDoneIds = new List<string>();
+            bool changed = false;
+            for (int i = ls.ManualDoneIds.Count - 1; i >= 0; i--)
+            {
+                string id = ls.ManualDoneIds[i];
+                RouteStep step = null;
+                foreach (var candidate in RouteCatalog.Steps)
+                {
+                    if (candidate.Id == id) { step = candidate; break; }
+                }
+                if (step == null || !StepConditions.HasSaveCondition(step) || !StepConditions.IsMet(step)) continue;
+                ls.ManualDoneIds.RemoveAt(i);
+                ls.ManualDone.Remove(step.Step);
+                changed = true;
             }
             if (changed) MarkViewDirty();
         }
