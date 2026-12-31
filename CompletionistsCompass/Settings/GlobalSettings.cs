@@ -97,6 +97,7 @@ namespace CompletionistsCompass
         public System.Collections.Generic.List<string> ManualDoneIds = new System.Collections.Generic.List<string>();
         public System.Collections.Generic.List<string> SuppressedAutoIds = new System.Collections.Generic.List<string>();
         public string SelectedStepId = "";
+        public int TowerGrubsFreed;
         public int ProgressSchema;
         public int SelectedStep = 1;
         public bool HideDone;

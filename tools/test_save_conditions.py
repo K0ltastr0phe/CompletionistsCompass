@@ -115,6 +115,19 @@ def main():
         if n in CHARMS:
             return flag("gotCharm_" + str(CHARMS[n]))
         if step["category"] == "Grub":
+            if number("grubsCollected") >= 46:
+                return True
+            if step["scene"] == "Ruins2_11":
+                collector = flag("killedJarCollector") or flag("collectorDefeated")
+                if collector and rescued("Ruins2_11") >= 1:
+                    return True
+                others = 0
+                for other in STEPS:
+                    if other["category"] != "Grub" or other["scene"] == "Ruins2_11":
+                        continue
+                    if rescued(other["scene"]) >= 1 or activated(other["scene"], "Grub Bottle") >= 1:
+                        others += 1
+                return number("grubsCollected") - others >= grub_index[step["step"]]
             need = grub_index[step["step"]]
             return rescued(step["scene"]) >= need or activated(step["scene"], "Grub Bottle") >= need
         checks = {
@@ -337,6 +350,16 @@ def main():
             print("hornet sentinel", flag("hornetOutskirtsDefeated"), "first hornet", flag("hornet1Defeated"), "killedHornet", flag("killedHornet"))
         else:
             assert [n for n, _, _, _ in changed] == [by_legacy(90)["step"], by_legacy(166)["step"]], changed
+        print("ok")
+        return 0
+
+    if number("grubsCollected") == 46 and flag("killedJarCollector"):
+        grub_steps = [s for s in STEPS if s["category"] == "Grub"]
+        missing = [s["step"] for s in grub_steps if not met(s)]
+        print("grub steps", len(grub_steps), "missing", missing)
+        print("Ruins2_11 rescued", rescued("Ruins2_11"), "bottles", activated("Ruins2_11", "Grub Bottle"))
+        assert len(grub_steps) == 46, len(grub_steps)
+        assert missing == [], missing
         print("ok")
         return 0
 

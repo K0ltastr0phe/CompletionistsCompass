@@ -22,7 +22,7 @@ namespace CompletionistsCompass
 
         public override string GetVersion()
         {
-            return "0.1.16";
+            return "0.1.17";
         }
 
         public bool ToggleButtonInsideMenu => false;
@@ -132,19 +132,25 @@ namespace CompletionistsCompass
 
         private static void OnPlayerInt(On.PlayerData.orig_SetInt orig, PlayerData self, string intName, int value)
         {
+            int before = intName == "grubsCollected" ? self.GetInt(intName) : 0;
             orig(self, intName, value);
+            if (intName == "grubsCollected") CompassState.NoteGrubCollected(before, value);
             CompassState.MarkProgressDirty();
         }
 
         private static void OnPlayerIntAdd(On.PlayerData.orig_IntAdd orig, PlayerData self, string intName, int amount)
         {
+            int before = intName == "grubsCollected" ? self.GetInt(intName) : 0;
             orig(self, intName, amount);
+            if (intName == "grubsCollected") CompassState.NoteGrubCollected(before, self.GetInt(intName));
             CompassState.MarkProgressDirty();
         }
 
         private static void OnPlayerIncrementInt(On.PlayerData.orig_IncrementInt orig, PlayerData self, string intName)
         {
+            int before = intName == "grubsCollected" ? self.GetInt(intName) : 0;
             orig(self, intName);
+            if (intName == "grubsCollected") CompassState.NoteGrubCollected(before, self.GetInt(intName));
             CompassState.MarkProgressDirty();
         }
 

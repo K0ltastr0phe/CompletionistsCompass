@@ -26,6 +26,7 @@ jobs:
           python3 tools/test_save_conditions.py tools/fixtures/user2-1020.json
           python3 tools/test_save_conditions.py tools/fixtures/user2-2348.json
           python3 tools/test_save_conditions.py tools/fixtures/user2-2351.json
+          python3 tools/test_save_conditions.py tools/fixtures/user2-0620.json
 
       - name: Cache Hollow Knight reference zips
         uses: actions/cache@v4

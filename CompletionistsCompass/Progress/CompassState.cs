@@ -145,6 +145,23 @@ namespace CompletionistsCompass
             return ids;
         }
 
+        public static void NoteGrubCollected(int before, int after)
+        {
+            if (after <= before || CompassMod.LS == null) return;
+            string scene = "";
+            try
+            {
+                if (GameManager.instance != null) scene = GameManager.instance.sceneName ?? "";
+            }
+            catch
+            {
+            }
+            if (RouteCatalog.CanonicalScene(scene) != "Ruins2_11" && scene != "Ruins2_11") return;
+            int freed = CompassMod.LS.TowerGrubsFreed + (after - before);
+            if (freed > 3) freed = 3;
+            CompassMod.LS.TowerGrubsFreed = freed;
+        }
+
         public static void MarkProgressDirty()
         {
             _progressDirty = true;

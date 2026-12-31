@@ -235,8 +235,38 @@ namespace CompletionistsCompass
             {
                 needed = 1;
             }
+            // The Tower of Love stores one scene entry and one Grub Bottle for all three jars.
+            if (step.Scene == "Ruins2_11")
+            {
+                return TowerGrubRescued(needed);
+            }
+            if (PlayerDataUtil.Int("grubsCollected") >= 46) return true;
             if (PlayerDataUtil.CountInList("scenesGrubRescued", step.Scene) >= needed) return true;
             return PlayerDataUtil.CountActivated(step.Scene, "Grub Bottle") >= needed;
+        }
+
+        private static bool TowerGrubRescued(int needed)
+        {
+            if (PlayerDataUtil.Int("grubsCollected") >= 46) return true;
+            bool collector = PlayerDataUtil.Bool("killedJarCollector") || PlayerDataUtil.Bool("collectorDefeated");
+            if (collector && PlayerDataUtil.CountInList("scenesGrubRescued", "Ruins2_11") >= 1) return true;
+
+            int others = 0;
+            foreach (var step in RouteCatalog.Steps)
+            {
+                if (step.Category != "Grub" || step.Scene == "Ruins2_11") continue;
+                if (PlayerDataUtil.CountInList("scenesGrubRescued", step.Scene) >= 1
+                    || PlayerDataUtil.CountActivated(step.Scene, "Grub Bottle") >= 1)
+                {
+                    others++;
+                }
+            }
+            int freed = PlayerDataUtil.Int("grubsCollected") - others;
+            if (CompassMod.LS != null && CompassMod.LS.TowerGrubsFreed > freed)
+            {
+                freed = CompassMod.LS.TowerGrubsFreed;
+            }
+            return freed >= needed;
         }
 
         private static bool NoskDefeated()
