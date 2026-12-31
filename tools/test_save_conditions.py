@@ -138,7 +138,7 @@ def main():
             107: masks() >= 11,
             108: number("screamLevel") >= 1,
             109: number("elderHuDefeated") > 0 or flag("killedGhostHu"),
-            110: flag("dreamReward5"),
+            110: flag("dreamReward3"),
             112: number("guardiansDefeated") >= 2 or masks() >= 12,
             114: pickup("Mines_34"),
             115: number("nailSmithUpgrades") >= 3,
@@ -175,7 +175,7 @@ def main():
             171: flag("colosseumGoldCompleted"),
             172: flag("infectedKnightDreamDefeated"),
             173: flag("mageLordDreamDefeated"),
-            174: flag("dreamReward6") or vessels() >= 9,
+            174: flag("dreamReward5") or vessels() >= 9,
             175: flag("dreamReward7") or masks() >= 15,
             176: flag("dreamNailUpgraded"),
             177: flag("falseKnightDreamDefeated"),
@@ -226,6 +226,40 @@ def main():
         print(f"step {n} {step['item']}: {'done' if met(step) else 'not done'}")
 
     assert not undetectable, undetectable
+    if number("dreamOrbs") == 599 and flag("dreamReward1"):
+        old = {
+            110: flag("dreamReward5"),
+            174: flag("dreamReward6") or vessels() >= 9,
+            175: flag("dreamReward7") or masks() >= 15,
+        }
+        changed = []
+        for step in STEPS:
+            n = step["step"]
+            before = old[n] if n in old else met(step)
+            after = met(step)
+            if before != after:
+                changed.append((n, step["item"], before, after))
+        print("changed evaluations:")
+        if not changed:
+            print("  none")
+        for n, item, before, after in changed:
+            print(f"  {n} {item}: {'done' if before else 'not done'} -> {'done' if after else 'not done'}")
+        print("dreamReward2", flag("dreamReward2"), "glade", flag("gladeDoorOpened"))
+        print("dreamReward3", flag("dreamReward3"), "ore", number("ore"))
+        print("dreamReward4", flag("dreamReward4"), "dream wielder", flag("gotCharm_30"))
+        print("dreamReward5", flag("dreamReward5"), "vessel fragments", vessels())
+        print("dreamReward5b", flag("dreamReward5b"), "dream gate", flag("hasDreamGate"))
+        if flag("dreamReward3"):
+            assert met(next(s for s in STEPS if s["step"] == 110)) is True
+            assert met(next(s for s in STEPS if s["step"] == 111)) is True
+            assert [n for n, _, _, _ in changed] == [110], changed
+        else:
+            assert met(next(s for s in STEPS if s["step"] == 110)) is False
+            assert changed == [], changed
+        assert met(next(s for s in STEPS if s["step"] == 174)) is False
+        print("ok")
+        return 0
+
     if number("ore") == 0 and pickup("Abyss_17") and number("nailSmithUpgrades") == 2:
         old = {
             21: number("grubRewards") >= 1 or masks() >= 2,

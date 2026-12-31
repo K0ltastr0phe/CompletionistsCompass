@@ -117,7 +117,7 @@ namespace CompletionistsCompass
                 case 107: return PlayerDataUtil.TotalMaskShards() >= 11;
                 case 108: return PlayerDataUtil.Int("screamLevel") >= 1;
                 case 109: return PlayerDataUtil.Int("elderHuDefeated") > 0 || PlayerDataUtil.Bool("killedGhostHu");
-                case 110: return PlayerDataUtil.Bool("dreamReward5");
+                case 110: return PlayerDataUtil.Bool("dreamReward3");
                 case 112: return PlayerDataUtil.Int("guardiansDefeated") >= 2 || PlayerDataUtil.TotalMaskShards() >= 12;
                 case 114: return PaleOrePickedUp("Mines_34");
                 case 115: return PlayerDataUtil.Int("nailSmithUpgrades") >= 3;
@@ -154,7 +154,7 @@ namespace CompletionistsCompass
                 case 171: return PlayerDataUtil.Bool("colosseumGoldCompleted");
                 case 172: return PlayerDataUtil.Bool("infectedKnightDreamDefeated");
                 case 173: return PlayerDataUtil.Bool("mageLordDreamDefeated");
-                case 174: return PlayerDataUtil.Bool("dreamReward6") || PlayerDataUtil.TotalVesselFragments() >= 9;
+                case 174: return PlayerDataUtil.Bool("dreamReward5") || PlayerDataUtil.TotalVesselFragments() >= 9;
                 case 175: return PlayerDataUtil.Bool("dreamReward7") || PlayerDataUtil.TotalMaskShards() >= 15;
                 case 176: return PlayerDataUtil.Bool("dreamNailUpgraded");
                 case 177: return PlayerDataUtil.Bool("falseKnightDreamDefeated");

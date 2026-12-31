@@ -46,6 +46,7 @@ namespace CompletionistsCompass
             prog["SPELLS"] = System.Math.Max(fireball, System.Math.Max(PlayerDataUtil.Int("quakeLevel"), PlayerDataUtil.Int("screamLevel")));
 
             if (PlayerDataUtil.Bool("hasDreamNail")) prog["DREAMNAIL"] = PlayerDataUtil.Bool("dreamNailUpgraded") ? 2 : 1;
+            if (PlayerDataUtil.Bool("hasDreamGate") || PlayerDataUtil.Bool("dreamReward5b")) prog["HASDREAMGATE"] = 1;
             if (PlayerDataUtil.Bool("hasCyclone")) prog["Cyclone_Slash"] = 1;
             // Hollow Knight stores these names swapped: hasDashSlash is Great Slash, hasUpwardSlash is Dash Slash.
             if (PlayerDataUtil.Bool("hasUpwardSlash")) prog["Dash_Slash"] = 1;
