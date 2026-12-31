@@ -80,6 +80,13 @@ namespace CompletionistsCompass
                         changed = true;
                         break;
                     }
+                    Vector3 inbound = points[i] - points[i - 1];
+                    if (inbound.sqrMagnitude < 0.0001f)
+                    {
+                        points.RemoveAt(i);
+                        changed = true;
+                        break;
+                    }
                 }
             }
             CollapseCollinear(points);
@@ -125,10 +132,22 @@ namespace CompletionistsCompass
             if (mask != null && root != null && renderer != null)
             {
                 path = Trace(mask, renderer, root, start, end);
+                // A room with a walkable mask must stay inside that mask.
+                // An L across the gap is what drew lines through empty map space.
+                if (path == null || path.Count < 2) path = new List<Vector3>();
             }
-            if (path == null || path.Count < 2)
+            else if ((start - end).sqrMagnitude <= 0.36f)
             {
                 path = OrthogonalFallback(start, end);
+            }
+            else
+            {
+                path = new List<Vector3>();
+            }
+            if (path.Count > 0)
+            {
+                path[0] = new Vector3(start.x, start.y, -1.5f);
+                path[path.Count - 1] = new Vector3(end.x, end.y, -1.5f);
             }
             Paths[key] = path;
             return path;
@@ -263,18 +282,23 @@ namespace CompletionistsCompass
             var cells = Search(mask, sx, sy, ex, ey);
             if (cells == null || cells.Count == 0) return null;
 
+            CenterPath(mask, cells);
+            if (!CellsConnected(mask, cells))
+            {
+                cells = Search(mask, sx, sy, ex, ey);
+                if (cells == null || cells.Count == 0) return null;
+            }
             var raw = new List<Vector3>();
-            Vector3 snappedStart = CellToOverlay(mask, renderer, root, sx, sy);
-            Vector3 snappedEnd = CellToOverlay(mask, renderer, root, ex, ey);
-            AddOrthogonal(raw, start, snappedStart);
+            AddPoint(raw, start);
             foreach (var cell in cells)
             {
-                AddPoint(raw, CellToOverlay(mask, renderer, root, cell.x, cell.y));
+                Vector3 point = CellToOverlay(mask, renderer, root, cell.x, cell.y);
+                AddOrthogonal(raw, raw[raw.Count - 1], point);
             }
-            AddOrthogonal(raw, raw[raw.Count - 1], snappedEnd);
-            // Finish on the pin or door with an orthogonal step, never a diagonal.
+            // End on the door or marker. Do not continue past it.
             AddOrthogonal(raw, raw[raw.Count - 1], end);
             CollapseCollinear(raw);
+            RemoveSpurs(raw);
             return raw;
         }
 
@@ -299,6 +323,80 @@ namespace CompletionistsCompass
                 path.Insert(path.Count - 1, new Vector3(path[path.Count - 1].x, prev.y, -1.5f));
             }
             CollapseCollinear(path);
+        }
+
+        private static void CenterPath(Mask mask, List<Vector2Int> cells)
+        {
+            if (cells == null || cells.Count < 3) return;
+            int i = 1;
+            while (i < cells.Count - 1)
+            {
+                bool horizontal = cells[i].y == cells[i - 1].y;
+                bool vertical = cells[i].x == cells[i - 1].x;
+                int j = i;
+                while (j + 1 < cells.Count - 1
+                    && ((horizontal && cells[j + 1].y == cells[i].y) || (vertical && cells[j + 1].x == cells[i].x)))
+                {
+                    j++;
+                }
+                if (horizontal || vertical) ShiftRun(mask, cells, i, j, horizontal);
+                i = j + 1;
+            }
+        }
+
+        private static void ShiftRun(Mask mask, List<Vector2Int> cells, int from, int to, bool horizontal)
+        {
+            int best = horizontal ? cells[from].y : cells[from].x;
+            var valid = new List<int>();
+            int spanEnd = horizontal ? mask.Height - 1 : mask.Width - 1;
+            for (int candidate = 0; candidate <= spanEnd; candidate++)
+            {
+                bool clear = true;
+                for (int i = from; i <= to && clear; i++)
+                {
+                    int x = horizontal ? cells[i].x : candidate;
+                    int y = horizontal ? candidate : cells[i].y;
+                    if (!Walk(mask, x, y) || !SpanClear(mask, cells[i].x, cells[i].y, x, y)) clear = false;
+                }
+                if (clear) valid.Add(candidate);
+            }
+            if (valid.Count == 0) return;
+            best = valid[valid.Count / 2];
+            Vector2Int before = cells[from - 1];
+            Vector2Int after = cells[to + 1];
+            Vector2Int first = horizontal ? new Vector2Int(cells[from].x, best) : new Vector2Int(best, cells[from].y);
+            Vector2Int last = horizontal ? new Vector2Int(cells[to].x, best) : new Vector2Int(best, cells[to].y);
+            if (Mathf.Abs(before.x - first.x) + Mathf.Abs(before.y - first.y) != 1) return;
+            if (Mathf.Abs(after.x - last.x) + Mathf.Abs(after.y - last.y) != 1) return;
+            for (int i = from; i <= to; i++)
+            {
+                cells[i] = horizontal ? new Vector2Int(cells[i].x, best) : new Vector2Int(best, cells[i].y);
+            }
+        }
+
+        private static bool SpanClear(Mask mask, int x0, int y0, int x1, int y1)
+        {
+            int x = x0;
+            int y = y0;
+            while (x != x1 || y != y1)
+            {
+                if (x != x1) x += x1 > x ? 1 : -1;
+                else y += y1 > y ? 1 : -1;
+                if (!Walk(mask, x, y)) return false;
+            }
+            return true;
+        }
+
+        private static bool CellsConnected(Mask mask, List<Vector2Int> cells)
+        {
+            for (int i = 1; i < cells.Count; i++)
+            {
+                int dx = Mathf.Abs(cells[i].x - cells[i - 1].x);
+                int dy = Mathf.Abs(cells[i].y - cells[i - 1].y);
+                if (dx + dy != 1) return false;
+                if (!Walk(mask, cells[i].x, cells[i].y)) return false;
+            }
+            return cells.Count > 0 && Walk(mask, cells[0].x, cells[0].y);
         }
 
         private static List<Vector2Int> Search(Mask mask, int sx, int sy, int ex, int ey)

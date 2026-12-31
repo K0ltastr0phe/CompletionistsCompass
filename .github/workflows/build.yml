@@ -20,6 +20,9 @@ jobs:
       - name: Check room paths
         run: python3 tools/test_room_paths.py
 
+      - name: Check route drawings
+        run: python3 tools/render_route_checks.py
+
       - name: Check save conditions
         run: |
           python3 tools/test_save_conditions.py tools/fixtures/user2-2240.json
@@ -43,6 +46,9 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
+
+      - name: Check every step is reachable
+        run: dotnet run --project tools/RouteReachability/RouteReachability.csproj -c Release
 
       - name: Restore
         run: dotnet restore CompletionistsCompass/CompletionistsCompass.csproj

@@ -308,6 +308,11 @@ def main():
     shortcut = shortest(lever_side, "Fungus2_02", "Fungus2_18")
     assert shortcut == ["Fungus2_02", "Fungus2_18"], shortcut
 
+    # Kingdom's Edge camp bench to the Colosseum. The real door is the top of
+    # the tall shaft, then left into the approach corridor.
+    colosseum = shortest(adj, "Deepnest_East_11", "Deepnest_East_09")
+    assert colosseum == ["Deepnest_East_11", "Deepnest_East_04", "Deepnest_East_07", "Deepnest_East_08", "Deepnest_East_09"], colosseum
+
     # Bottom of the Abyss, heading east to Shade Cloak. The lighthouse is a
     # side room off the void sea, not the way through.
     cloak = shortest(adj, "Abyss_12", "Abyss_10")

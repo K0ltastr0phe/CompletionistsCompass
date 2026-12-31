@@ -199,6 +199,11 @@ namespace CompletionistsCompass
             Flag(forced, "Broke_Dung_Defender_Quake_Floor", PlayerDataUtil.ScenePersistentActivated("Waterways_05", "Break Floor"));
             Flag(forced, "Broke_Flukemarm_Quake_Floor", PlayerDataUtil.ScenePersistentActivated("Waterways_12", "Break Floor") || PlayerDataUtil.ScenePersistentActivated("Waterways_04", "Break Floor"));
             Flag(forced, "Broke_Oro_Quake_Floor_1", PlayerDataUtil.ScenePersistentActivated("Deepnest_East_16", "Break Floor"));
+            Flag(forced, "Broke_Oro_Quake_Floor_2", PlayerDataUtil.ScenePersistentActivated("Deepnest_East_14", "Break Floor") || PlayerDataUtil.ScenePersistentActivated("Deepnest_East_14", "Quake Floor"));
+            Flag(forced, "Broke_Oro_Quake_Floor_3", PlayerDataUtil.ScenePersistentActivated("Deepnest_East_14", "Break Floor (1)") || PlayerDataUtil.ScenePersistentActivated("Deepnest_East_14", "Quake Floor (1)"));
+            Flag(forced, "Broke_Waterways_Bench_Quake_Floor_1", PlayerDataUtil.ScenePersistentActivated("Waterways_04", "Break Floor"));
+            Flag(forced, "Broke_Waterways_Bench_Quake_Floor_2", PlayerDataUtil.ScenePersistentActivated("Waterways_04", "Break Floor (1)"));
+            Flag(forced, "Broke_Waterways_Bench_Quake_Floor_3", PlayerDataUtil.ScenePersistentActivated("Waterways_02", "Break Floor"));
             Flag(forced, "Broke_Lower_Edge_Quake_Floor", PlayerDataUtil.ScenePersistentActivated("Deepnest_East_02", "Break Floor"));
             Flag(forced, "Broke_Crypts_One_Way_Floor", PlayerDataUtil.ScenePersistentActivated("RestingGrounds_10", "Break Floor") || PlayerDataUtil.ScenePersistentActivated("RestingGrounds_10", "Collapser"));
         }

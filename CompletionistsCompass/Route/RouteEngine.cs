@@ -101,7 +101,10 @@ namespace CompletionistsCompass
         {
             var st = new List<string>();
             if (scene == null) return st;
-            if (defs.ContainsKey(scene) && !trScene.ContainsKey(scene)) { st.Add(scene); return st; }
+            // A room can have both a logic def and doors. Starting only from the
+            // def strands rooms whose door logic never names the room itself,
+            // which is what dropped the Kingdom's Edge camp bench off the graph.
+            if (defs.ContainsKey(scene)) st.Add(scene);
             List<string> trans;
             if (sceneTrans.TryGetValue(scene, out trans)) st.AddRange(trans);
             return st;
@@ -176,6 +179,11 @@ namespace CompletionistsCompass
                 string b = t.Split('[')[0];
                 if (b == "$STAGSTATEMODIFIER") return Get(prog, "STAG") > 0;
                 if (b == "$BENCHRESET" || b == "$HOTSPRINGRESET" || b == "$DEFAULTSTATE" || b == "$ANY") return true;
+                // Quake floors, walls, and similar breaks are written as SPELL + $CASTSPELL.
+                // Without this, a save that can cast never opens those rooms.
+                if (b == "$CASTSPELL") return Get(prog, "FIREBALL") > 0 || Get(prog, "QUAKE") > 0 || Get(prog, "SCREAM") > 0 || Get(prog, "SPELLS") > 0;
+                if (b == "$LIFEBLOOD") return Get(prog, "LIFEBLOOD") > 0;
+                if (b == "$FLOWERGET") return Get(prog, "FLOWER") > 0;
                 if (b == "$EQUIPPEDCHARM")
                 {
                     int a = t.IndexOf('['), z = t.LastIndexOf(']');
@@ -457,6 +465,8 @@ namespace CompletionistsCompass
             p["LANTERN"] = 1; p["TRAM"] = 1; p["CREST"] = 1; p["SHOPKEY"] = 1;
             p["SIMPLE"] = 4; p["Love_Key"] = 1; p["King's_Brand"] = 1; p["ELEGANT"] = 1;
             p["DREAMER"] = 3; p["ESSENCE"] = 2400; p["FOCUS"] = 1; p["NONRANDOMELEVATORS"] = 1;
+            p["LIFEBLOOD"] = 1; p["FLOWER"] = 1; p["STAG"] = 1;
+            p["charm:Kingsoul"] = 1;
             return p;
         }
     }

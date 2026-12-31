@@ -66,6 +66,16 @@ namespace CompletionistsCompass
             prog["ESSENCE"] = PlayerDataUtil.Int("dreamOrbs");
             prog["FOCUS"] = 1;
             prog["NONRANDOMELEVATORS"] = 1;
+            if (PlayerDataUtil.Int("healthBlue") > 0
+                || PlayerDataUtil.Bool("equippedCharm_8")
+                || PlayerDataUtil.Bool("equippedCharm_9"))
+            {
+                prog["LIFEBLOOD"] = 1;
+            }
+            if (PlayerDataUtil.Bool("hasXunFlower") || PlayerDataUtil.Bool("xunFlowerBroken"))
+            {
+                prog["FLOWER"] = 1;
+            }
 
             for (int i = 1; i <= 40; i++)
             {

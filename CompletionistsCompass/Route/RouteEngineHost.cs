@@ -123,9 +123,14 @@ namespace CompletionistsCompass
                 return plan;
             }
 
-            plan.Status = result.Status;
-            plan.Message = result.Message;
-            plan.Scenes.Add(startScene);
+            plan.Found = false;
+            plan.Status = "nopath";
+            plan.Message = "no known path";
+            plan.Scenes.Clear();
+            if (CompassMod.Instance != null)
+            {
+                CompassMod.Instance.Log("No known path from " + startScene + " to " + targetScene + " (" + result.Status + ").");
+            }
             return plan;
         }
 

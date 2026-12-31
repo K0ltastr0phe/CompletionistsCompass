@@ -162,7 +162,7 @@ namespace CompletionistsCompass
                 if (line != null) Object.Destroy(line.gameObject);
             }
             _lines.Clear();
-            if (plan == null || plan.Scenes == null || plan.Scenes.Count < 1) return;
+            if (plan == null || !plan.Found || plan.Scenes == null || plan.Scenes.Count < 1) return;
 
             var points = BuildRoutePoints(plan);
             RoomPath.RemoveSpurs(points);
@@ -286,14 +286,37 @@ namespace CompletionistsCompass
                         var target = RouteCatalog.Get(CompassState.SelectedStep);
                         pinScene = target != null ? target.Scene : "";
                     }
-                    if (string.IsNullOrEmpty(pinScene) || !TryRoomLocalPosition(pinScene, out exit))
+                    bool reachedPin = !string.IsNullOrEmpty(pinScene)
+                        && (scene == pinScene || RouteCatalog.CanonicalScene(scene) == RouteCatalog.CanonicalScene(pinScene));
+                    // A partial route stops in the last reachable room. Do not
+                    // stretch that room's line across the map to the pin.
+                    if (!reachedPin || !TryRoomLocalPosition(pinScene, out exit))
                     {
                         if (!TryRoomLocalPosition(scene, out exit)) exit = entry;
                     }
                 }
 
                 SpriteRenderer renderer = FindSprite(FindRoomTransform(scene));
+                if (points.Count > 0 && (points[points.Count - 1] - entry).sqrMagnitude > 4f)
+                {
+                    if (CompassMod.Instance != null)
+                    {
+                        CompassMod.Instance.Log("No known path: " + scenes[i - 1] + " does not meet " + scene + ".");
+                    }
+                    points.Clear();
+                    return points;
+                }
+                int before = points.Count;
                 RoomPath.Append(points, scene, entry, exit, renderer, _root != null ? _root.transform : null);
+                if (points.Count == before)
+                {
+                    if (CompassMod.Instance != null)
+                    {
+                        CompassMod.Instance.Log("No known path inside " + scene + ".");
+                    }
+                    points.Clear();
+                    return points;
+                }
                 cursor = exit;
                 haveCursor = true;
             }
