@@ -92,6 +92,28 @@ namespace CompletionistsCompass
             return open;
         }
 
+        public static List<string> OpenedStations()
+        {
+            var stations = new List<string>();
+            if (!PlayerDataUtil.Ready) return stations;
+            AddStation(stations, "Room_Town_Stag_Station", PlayerDataUtil.Bool("openedTown"));
+            AddStation(stations, "Crossroads_47", PlayerDataUtil.Bool("openedCrossroads"));
+            AddStation(stations, "Fungus1_16_alt", PlayerDataUtil.Bool("openedGreenpath"));
+            AddStation(stations, "Fungus2_02", PlayerDataUtil.Bool("openedFungalWastes"));
+            AddStation(stations, "Ruins1_29", PlayerDataUtil.Bool("openedRuins1"));
+            AddStation(stations, "Ruins2_08", PlayerDataUtil.Bool("openedRuins2"));
+            AddStation(stations, "RestingGrounds_09", PlayerDataUtil.Bool("openedRestingGrounds"));
+            AddStation(stations, "Deepnest_09", PlayerDataUtil.Bool("openedDeepnest"));
+            AddStation(stations, "Fungus3_40", PlayerDataUtil.Bool("openedRoyalGardens") || PlayerDataUtil.Bool("openedGardensStagStation"));
+            AddStation(stations, "Abyss_22", PlayerDataUtil.Bool("openedHiddenStation"));
+            return stations;
+        }
+
+        private static void AddStation(List<string> stations, string scene, bool opened)
+        {
+            if (opened) stations.Add(scene);
+        }
+
         public static string Signature()
         {
             if (!PlayerDataUtil.Ready) return "";

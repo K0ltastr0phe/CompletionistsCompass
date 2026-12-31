@@ -91,7 +91,7 @@ namespace CompletionistsCompass
                 foreach (var scene in plan.Scenes) RouteScenes.Add(scene);
             }
 
-            PlacePin(target);
+            PlacePin(target, CompassState.CurrentPlan);
             DrawRoute(plan);
         }
 
@@ -113,8 +113,13 @@ namespace CompletionistsCompass
             if (plan == null || plan.Scenes == null || plan.Scenes.Count == 0) return null;
 
             string canonical = RouteCatalog.CanonicalScene(scene);
-            var target = RouteCatalog.Get(CompassState.SelectedStep);
-            if (target != null && (scene == target.Scene || canonical == RouteCatalog.CanonicalScene(target.Scene)))
+            string pinScene = plan.TargetScene;
+            if (string.IsNullOrEmpty(pinScene))
+            {
+                var target = RouteCatalog.Get(CompassState.SelectedStep);
+                pinScene = target != null ? target.Scene : "";
+            }
+            if (!string.IsNullOrEmpty(pinScene) && (scene == pinScene || canonical == RouteCatalog.CanonicalScene(pinScene)))
             {
                 return new Vector4(1f, 0.72f, 0.2f, 1f);
             }
@@ -129,17 +134,18 @@ namespace CompletionistsCompass
             return null;
         }
 
-        private static void PlacePin(RouteStep target)
+        private static void PlacePin(RouteStep target, RoutePlan plan)
         {
             if (_pin == null) return;
-            if (target == null)
+            string scene = plan != null && !string.IsNullOrEmpty(plan.TargetScene) ? plan.TargetScene : (target != null ? target.Scene : "");
+            if (string.IsNullOrEmpty(scene))
             {
                 _pin.SetActive(false);
                 return;
             }
 
             Vector3 local;
-            if (!TryRoomLocalPosition(target.Scene, out local))
+            if (!TryRoomLocalPosition(scene, out local))
             {
                 _pin.SetActive(false);
                 return;
@@ -274,8 +280,13 @@ namespace CompletionistsCompass
                 }
                 else
                 {
-                    var target = RouteCatalog.Get(CompassState.SelectedStep);
-                    if (target == null || !TryRoomLocalPosition(target.Scene, out exit))
+                    string pinScene = plan != null && !string.IsNullOrEmpty(plan.TargetScene) ? plan.TargetScene : "";
+                    if (string.IsNullOrEmpty(pinScene))
+                    {
+                        var target = RouteCatalog.Get(CompassState.SelectedStep);
+                        pinScene = target != null ? target.Scene : "";
+                    }
+                    if (string.IsNullOrEmpty(pinScene) || !TryRoomLocalPosition(pinScene, out exit))
                     {
                         if (!TryRoomLocalPosition(scene, out exit)) exit = entry;
                     }

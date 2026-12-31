@@ -78,6 +78,17 @@ namespace CompletionistsCompass
             List<string> forced;
             LogicProgress.FromPlayerData(out prog, out forced);
 
+            string rideTarget = StagRideTarget(targetScene);
+            if (rideTarget != null)
+            {
+                string station = NearestOpenedStation(startScene, prog, forced);
+                if (!string.IsNullOrEmpty(station))
+                {
+                    targetScene = station;
+                    plan.TargetScene = station;
+                }
+            }
+
             var result = _engine.Find(startScene, targetScene, prog, forced);
             if (result.Found)
             {
@@ -116,6 +127,37 @@ namespace CompletionistsCompass
             plan.Message = result.Message;
             plan.Scenes.Add(startScene);
             return plan;
+        }
+
+        private static string StagRideTarget(string targetScene)
+        {
+            if (targetScene == "Cliffs_03") return targetScene;
+            var step = RouteCatalog.Get(CompassState.SelectedStep);
+            if (step == null) return null;
+            string location = step.Location ?? "";
+            if (location.IndexOf("any stag station", System.StringComparison.OrdinalIgnoreCase) >= 0) return targetScene;
+            if (location.IndexOf("riding the Last Stag", System.StringComparison.OrdinalIgnoreCase) >= 0) return targetScene;
+            return null;
+        }
+
+        private static string NearestOpenedStation(string startScene, Dictionary<string, double> prog, List<string> forced)
+        {
+            var walk = new Dictionary<string, double>(prog);
+            walk["STAG"] = 0;
+            string best = null;
+            int bestLen = int.MaxValue;
+            foreach (var station in WorldState.OpenedStations())
+            {
+                var path = _engine.Find(startScene, station, walk, forced);
+                if (!path.Found || path.Scenes == null || path.Scenes.Count == 0) continue;
+                int len = path.Scenes.Count;
+                if (len < bestLen)
+                {
+                    bestLen = len;
+                    best = station;
+                }
+            }
+            return best;
         }
     }
 }
