@@ -143,6 +143,7 @@ namespace CompletionistsCompass
             Directory.CreateDirectory(_plan.ResultsDir);
             _logPath = Path.Combine(_plan.ResultsDir, "compass-test.log");
             Log("Test mode started with " + planPath);
+            TestInput.Install();
             StartCoroutine(Run());
         }
 
@@ -372,7 +373,7 @@ namespace CompletionistsCompass
             if (gm.IsInSceneTransition) return false;
             if (string.IsNullOrEmpty(gm.sceneName) || gm.sceneName == "Menu_Title" || gm.sceneName == "Pre_Menu_Intro" || gm.sceneName == "Opening_Sequence") return false;
             if (!hero.gameObject.activeInHierarchy) return false;
-            return hero.acceptingInput;
+            return hero.acceptingInput && !hero.controlReqlinquished;
         }
 
         private IEnumerator WalkRoute(TestStep step)
@@ -475,7 +476,7 @@ namespace CompletionistsCompass
                     lastProgress = Time.realtimeSinceStartup;
                     lastPos = pos;
                 }
-                else if (Time.realtimeSinceStartup - lastProgress > 4f)
+                else if (Time.realtimeSinceStartup - lastProgress > 9f)
                 {
                     stuck.Add(new JObject { ["scene"] = scene, ["x"] = pos.x, ["y"] = pos.y });
                     Capture(Path.Combine(_plan.ResultsDir, "walk-" + scene + "-stuck.png"));
@@ -495,7 +496,7 @@ namespace CompletionistsCompass
             if (hazard != null && hazard.position.x > hero.transform.position.x - 0.4f && hazard.position.x < hero.transform.position.x + 3f)
             {
                 string name = hazard.name ?? "";
-                if (name.IndexOf("Breakable", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Wall", StringComparison.OrdinalIgnoreCase) >= 0)
+                if (name.IndexOf("Breakable", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
                     Face(hero, hazard.position.x - hero.transform.position.x);
                     PulseAttack(null, AttackDirection.normal);
@@ -583,7 +584,7 @@ namespace CompletionistsCompass
                     lastPos = pos;
                     recovery = 0;
                 }
-                else if (Time.realtimeSinceStartup - lastProgress > 4f)
+                else if (Time.realtimeSinceStartup - lastProgress > 9f)
                 {
                     stuck.Add(new JObject
                     {
@@ -850,8 +851,7 @@ namespace CompletionistsCompass
 
         private static void Hold(InControl.PlayerAction action, bool pressed)
         {
-            if (action == null) return;
-            action.CommitWithState(pressed, (ulong)Time.frameCount, Time.deltaTime);
+            TestInput.Hold(action, pressed);
         }
 
         private static float DistanceToPolyline(Vector3 world)

@@ -140,7 +140,7 @@ Crossroads well to Resting Grounds, step 71:
 
 ### playRoute
 
-A same-scene target, such as Fury of the Fallen in `Tutorial_01`, uses an in-room path: walk right, jump, break the wall, pogo the spike pit, and interact with the shiny. A walk fails if that path is empty or the Knight does not move. Test mode does not call `SaveGame` away from a bench.
+A same-scene target, such as Fury of the Fallen in `Tutorial_01`, uses an in-room path: walk right, jump, break the wall, pogo the spike pit, and interact with the shiny. A walk fails if that path is empty or the Knight does not move. Test mode reapplies held InControl actions after the game updates them, waits until the Knight accepts input and is not control-relinquished, and starts `playRoute` by holding right for 1 second. If x does not increase by more than 1, the run fails with `movement input not applied`. Stuck detection waits 9 seconds. Test mode does not call `SaveGame` away from a bench.
 
 `newGame` starts a Normal save in slot 4, lets the opening play, and skips it with the game's skip input. It waits until `Tutorial_01` is loaded, the scene transition is finished, and the Knight is spawned and accepting input. It does not teleport out of `Opening_Sequence`, and it does not save slot 4 before the Knight exists. `playRoute` then plays route steps in order. Each step walks with the abilities the save has, then uses real input: nail attacks for fights, interact or attack for pickups, and the shop menu for purchases. The run stops at the first hard failure, writes the step, the reason, and a screenshot, and saves slot 4.
 
