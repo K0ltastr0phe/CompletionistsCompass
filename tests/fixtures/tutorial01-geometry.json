@@ -1,18 +1,20 @@
 {
   "scene": "Tutorial_01",
-  "note": "Collider layout reconstructed from the 0.1.32 live dump: TileMap Chunk 0 5, Roof Collider (11) over the low pocket at x=166.73, and Roof Collider (12) on the upper route. The shiny sits past x=170 on the far side of that pocket.",
+  "note": "Pocket geometry from the 0.1.35 probe: Chunk 0 5 wall at x=167 from y=5.0 to 6.4, Roof Collider (11) overhead, and the Fury shiny at 179.44, 16.97. The route leaves the pocket by the upper path.",
   "spawn": { "x": 42.65, "y": 11.41 },
-  "shiny": { "x": 178.2, "y": 8.4 },
+  "shiny": { "x": 179.44, "y": 16.97 },
   "platforms": [
     { "x0": 42.0, "x1": 150.0, "y": 11.41 },
-    { "x0": 150.0, "x1": 158.5, "y": 12.39 },
-    { "x0": 158.5, "x1": 165.4, "y": 6.41 },
-    { "x0": 165.4, "x1": 168.8, "y": 6.41, "lowCeiling": true },
-    { "x0": 150.0, "x1": 182.0, "y": 12.39 },
-    { "x0": 174.0, "x1": 182.0, "y": 8.4 }
+    { "x0": 150.0, "x1": 162.9, "y": 11.0 },
+    { "x0": 158.5, "x1": 166.9, "y": 5.0 },
+    { "x0": 162.9, "x1": 171.4, "y": 14.0 },
+    { "x0": 171.4, "x1": 182.0, "y": 16.97 }
+  ],
+  "walls": [
+    { "name": "Chunk 0 5", "x": 167.0, "y0": 5.0, "y1": 6.4 }
   ],
   "ceilings": [
-    { "name": "Roof Collider (11)", "x0": 165.6, "x1": 168.8, "bottom": 7.29 },
-    { "name": "Roof Collider (12)", "x0": 150.0, "x1": 162.0, "bottom": 14.2 }
+    { "name": "Roof Collider (11)", "x0": 165.6, "x1": 168.8, "bottom": 6.4, "top": 7.29 },
+    { "name": "Roof Collider (12)", "x0": 150.0, "x1": 162.0, "bottom": 15.6, "top": 16.2 }
   ]
 }

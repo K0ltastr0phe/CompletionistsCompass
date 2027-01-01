@@ -158,6 +158,30 @@ static class Program
         }
         var merged = NavGraph.Merge(samples);
         var world = NavGraph.Build(merged, NavPhysics.Default(), samples);
+        var solids = new List<NavSolid>();
+        foreach (var wall in root.GetProperty("walls").EnumerateArray())
+        {
+            solids.Add(new NavSolid
+            {
+                X0 = wall.GetProperty("x").GetSingle(),
+                Y0 = wall.GetProperty("y0").GetSingle(),
+                X1 = wall.GetProperty("x").GetSingle(),
+                Y1 = wall.GetProperty("y1").GetSingle(),
+                Box = false
+            });
+        }
+        foreach (var ceiling in root.GetProperty("ceilings").EnumerateArray())
+        {
+            solids.Add(new NavSolid
+            {
+                X0 = ceiling.GetProperty("x0").GetSingle(),
+                Y0 = ceiling.GetProperty("bottom").GetSingle(),
+                X1 = ceiling.GetProperty("x1").GetSingle(),
+                Y1 = ceiling.TryGetProperty("top", out var top) ? top.GetSingle() : ceiling.GetProperty("bottom").GetSingle() + 0.4f,
+                Box = true
+            });
+        }
+        NavGraph.PruneBlockedArcs(world, solids, NavPhysics.Default());
         var route = NavGraph.FindPath(world, spawnX, spawnY, shinyX, shinyY);
         Assert(route.Count > 1, "A* from the Tutorial_01 spawn reaches the Fury shiny");
         bool past = false;
@@ -167,6 +191,12 @@ static class Program
             if (i == 0) continue;
             string action = NavGraph.ActionBetween(world, route[i - 1], route[i]);
             Assert(!(action == "jump" && world.Nodes[route[i - 1]].LowCeiling), "the path never plans a jump under a ceiling");
+            if (action == "jump" || action == "drop")
+            {
+                var a = world.Nodes[route[i - 1]];
+                var b = world.Nodes[route[i]];
+                Assert(NavGraph.ArcClear(a.X, a.Y, b.X, b.Y, action, solids, NavPhysics.Default()), "no planned edge intersects terrain");
+            }
         }
         Assert(past, "the Fury path passes a point with x>170");
         var end = world.Nodes[route[route.Count - 1]];

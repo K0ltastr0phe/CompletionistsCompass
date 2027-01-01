@@ -204,6 +204,7 @@ namespace CompletionistsCompass
             SampleColliderSurfaces(samples);
             var platforms = NavGraph.Merge(samples);
             _world = NavGraph.Build(platforms, ReadPhysics(), samples);
+            NavGraph.PruneBlockedArcs(_world, CollectSolids(), ReadPhysics());
             _path.Clear();
             _pathIndex = 0;
         }
@@ -317,6 +318,44 @@ namespace CompletionistsCompass
             return samples;
         }
 
+        private static List<NavSolid> CollectSolids()
+        {
+            var solids = new List<NavSolid>();
+            var all = UnityEngine.Object.FindObjectsOfType<Transform>();
+            if (all == null) return solids;
+            foreach (var item in all)
+            {
+                if (item == null || !item.gameObject.activeInHierarchy || !IsTerrainObject(item.gameObject)) continue;
+                foreach (var component in item.GetComponents<Component>())
+                {
+                    if (component == null) continue;
+                    string type = component.GetType().Name;
+                    if (type.IndexOf("EdgeCollider2D", StringComparison.Ordinal) >= 0 || type.IndexOf("PolygonCollider2D", StringComparison.Ordinal) >= 0)
+                    {
+                        var points = component.GetType().GetProperty("points").GetValue(component, null) as Vector2[];
+                        if (points == null) continue;
+                        for (int i = 1; i < points.Length; i++)
+                        {
+                            Vector3 a = item.TransformPoint(points[i - 1]);
+                            Vector3 b = item.TransformPoint(points[i]);
+                            solids.Add(new NavSolid { X0 = a.x, Y0 = a.y, X1 = b.x, Y1 = b.y, Box = false });
+                        }
+                    }
+                    else if (type.IndexOf("BoxCollider2D", StringComparison.Ordinal) >= 0 || type.IndexOf("Collider2D", StringComparison.Ordinal) >= 0)
+                    {
+                        var trigger = component.GetType().GetProperty("isTrigger");
+                        if (trigger != null && (bool)trigger.GetValue(component, null)) continue;
+                        var boundsProp = component.GetType().GetProperty("bounds");
+                        if (boundsProp == null) continue;
+                        var bounds = (Bounds)boundsProp.GetValue(component, null);
+                        if (bounds.size.x > 40f || bounds.size.y > 40f) continue;
+                        solids.Add(new NavSolid { X0 = bounds.min.x, Y0 = bounds.min.y, X1 = bounds.max.x, Y1 = bounds.max.y, Box = true });
+                    }
+                }
+            }
+            return solids;
+        }
+
         private static void SampleColliderSurfaces(List<NavSample> samples)
         {
             var all = UnityEngine.Object.FindObjectsOfType<Transform>();
@@ -421,10 +460,16 @@ namespace CompletionistsCompass
             Hold(actions.left, left);
             Hold(actions.attack, false);
             Hold(actions.down, false);
-            if (action == "jump" && !ceiling)
+            if (action == "jump")
             {
                 if (hero.cState.onGround) BeginHoldJump();
-                Hold(actions.jump, Time.realtimeSinceStartup < _jumpHoldUntil || !hero.cState.onGround);
+                bool jumpHeld = Time.realtimeSinceStartup < _jumpHoldUntil || !hero.cState.onGround;
+                Hold(actions.jump, jumpHeld);
+                if (EdgeLog != null && jumpHeld != _jumpWasHeld)
+                {
+                    EdgeLog((jumpHeld ? "jump press " : "jump release ") + Time.realtimeSinceStartup.ToString("0.00"));
+                    _jumpWasHeld = jumpHeld;
+                }
             }
             else if (action == "drop")
             {
@@ -440,6 +485,7 @@ namespace CompletionistsCompass
         }
 
         private static float _jumpHoldUntil;
+        private static bool _jumpWasHeld;
         private static bool _heldRight;
         private static bool _heldLeft;
 
