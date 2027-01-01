@@ -17,6 +17,11 @@ namespace CompletionistsCompass
         private static List<int> _path = new List<int>();
         private static int _pathIndex;
         private static string _followAction = "walk";
+        private static string _edgeKeyNow = "";
+        private static float _edgeStarted;
+        private static Vector3 _edgePos;
+        public static System.Action<string> FailedEdgeLog;
+        public static System.Action<string> EdgeLog;
         private static readonly HashSet<string> FailedEdges = new HashSet<string>();
         private static int _edgeFails;
         private static string _edgeKey = "";
@@ -148,22 +153,34 @@ namespace CompletionistsCompass
                 SteerFallback(hero, goal);
                 return;
             }
-            while (_pathIndex < _path.Count - 1)
+            if (_pathIndex < _path.Count - 1)
             {
-                var node = _world.Nodes[_path[_pathIndex]];
-                if (Math.Abs(pos.x - node.X) < 0.45f && Math.Abs(pos.y - node.Y) < 0.9f) _pathIndex++;
-                else break;
+                var here = _world.Nodes[_path[_pathIndex]];
+                if (Math.Abs(pos.x - here.X) <= 0.3f && Math.Abs(pos.y - here.Y) < 0.7f) _pathIndex++;
             }
             int nextId = _path[Math.Min(_pathIndex, _path.Count - 1)];
             var next = _world.Nodes[nextId];
             int prevId = _pathIndex > 0 ? _path[_pathIndex - 1] : nextId;
-            _followAction = NavGraph.ActionBetween(_world, prevId, nextId);
+            _followAction = _pathIndex > 0 ? NavGraph.ActionBetween(_world, prevId, nextId) : "walk";
             var waypoint = new Vector3(next.X, next.Y, 0f);
-            if (_pathIndex >= _path.Count - 1) waypoint = goal;
-            bool goalRight = goal.x >= pos.x;
-            bool waypointAhead = goalRight ? waypoint.x > pos.x + 0.2f : waypoint.x < pos.x - 0.2f;
-            if (!waypointAhead && Math.Abs(goal.x - pos.x) > 0.35f) waypoint = new Vector3(goal.x, waypoint.y, 0f);
-            SteerAlong(hero, waypoint, _followAction);
+            if (_edgeKeyNow != NavGraph.EdgeKey(prevId, nextId))
+            {
+                _edgeKeyNow = NavGraph.EdgeKey(prevId, nextId);
+                _edgeStarted = Time.realtimeSinceStartup;
+                _edgePos = pos;
+                LogEdge("start", hero, waypoint, _followAction);
+            }
+            else if (Time.realtimeSinceStartup - _edgeStarted > 2f && (pos - _edgePos).sqrMagnitude < 0.04f)
+            {
+                FailedEdges.Add(_edgeKeyNow);
+                if (FailedEdgeLog != null) FailedEdgeLog(_edgeKeyNow + " at " + pos.x.ToString("0.00") + "," + pos.y.ToString("0.00"));
+                LogEdge("fail", hero, waypoint, _followAction);
+                _path.Clear();
+                _pathIndex = 0;
+                _edgeKeyNow = "";
+                return;
+            }
+            DriveEdge(hero, waypoint, _followAction);
         }
 
         public static void EnsureGraph()
@@ -218,20 +235,32 @@ namespace CompletionistsCompass
 
         public static void WriteGraph(Newtonsoft.Json.Linq.JObject room)
         {
+            WriteGraph(room, Vector3.zero);
+        }
+
+        public static void WriteGraph(Newtonsoft.Json.Linq.JObject room, Vector3 near)
+        {
             if (room == null || _world == null) return;
             var nodes = new Newtonsoft.Json.Linq.JArray();
-            var edges = new Newtonsoft.Json.Linq.JArray();
+            var path = new Newtonsoft.Json.Linq.JArray();
+            for (int i = 0; i < _path.Count; i++)
+            {
+                var node = _world.Nodes[_path[i]];
+                path.Add(new Newtonsoft.Json.Linq.JObject { ["x"] = node.X, ["y"] = node.Y });
+            }
             for (int i = 0; i < _world.Nodes.Count; i++)
             {
                 var node = _world.Nodes[i];
+                float dx = node.X - near.x;
+                float dy = node.Y - near.y;
+                if (dx * dx + dy * dy > 100f) continue;
                 nodes.Add(new Newtonsoft.Json.Linq.JObject { ["x"] = node.X, ["y"] = node.Y, ["lowCeiling"] = node.LowCeiling });
-                foreach (var edge in _world.Edges[i])
-                {
-                    edges.Add(new Newtonsoft.Json.Linq.JObject { ["from"] = i, ["to"] = edge.To, ["action"] = edge.Action });
-                }
             }
+            var failed = new Newtonsoft.Json.Linq.JArray();
+            foreach (var edge in FailedEdges) failed.Add(edge);
+            room["navPath"] = path;
             room["navNodes"] = nodes;
-            room["navEdges"] = edges;
+            room["failedEdges"] = failed;
         }
 
         public static int NodeCount
@@ -337,9 +366,17 @@ namespace CompletionistsCompass
                 if (bounds.max.y > maxY) maxY = bounds.max.y;
             }
             if (!any) return false;
+            var gm = GameManager.instance;
+            if (gm != null && gm.sceneWidth > 1f && gm.sceneHeight > 1f)
+            {
+                if (minX < 0f) minX = 0f;
+                if (minY < 0f) minY = 0f;
+                if (maxX > gm.sceneWidth) maxX = gm.sceneWidth;
+                if (maxY > gm.sceneHeight) maxY = gm.sceneHeight;
+            }
             minX -= 0.5f;
             maxX += 0.5f;
-            return true;
+            return maxX > minX && maxY > minY;
         }
 
         private static float MeasureWallHeight(Vector3 pos, bool towardRight)
@@ -357,6 +394,71 @@ namespace CompletionistsCompass
                 else if (height > 0f) break;
             }
             return height;
+        }
+
+        private static void DriveEdge(HeroController hero, Vector3 waypoint, string action)
+        {
+            var handler = InputHandler.Instance;
+            if (handler == null || handler.inputActions == null || hero == null) return;
+            var actions = handler.inputActions;
+            Vector3 pos = hero.transform.position;
+            bool right = waypoint.x > pos.x + 0.3f;
+            bool left = waypoint.x < pos.x - 0.3f;
+            bool ceiling = CeilingAbove(pos);
+            Hold(actions.right, right);
+            Hold(actions.left, left);
+            Hold(actions.attack, false);
+            Hold(actions.down, false);
+            if (action == "jump" && !ceiling)
+            {
+                if (hero.cState.onGround) BeginHoldJump();
+                Hold(actions.jump, Time.realtimeSinceStartup < _jumpHoldUntil || !hero.cState.onGround);
+            }
+            else if (action == "drop")
+            {
+                Hold(actions.jump, false);
+                if (!hero.cState.onGround) Hold(actions.down, waypoint.y < pos.y - 0.4f);
+            }
+            else
+            {
+                Hold(actions.jump, false);
+            }
+            if (right && !hero.cState.facingRight) hero.FaceRight();
+            if (left && hero.cState.facingRight) hero.FaceLeft();
+        }
+
+        private static float _jumpHoldUntil;
+
+        private static void BeginHoldJump()
+        {
+            _jumpHoldUntil = Time.realtimeSinceStartup + ReadPhysics().FullJumpHold();
+        }
+
+        private static void LogEdge(string phase, HeroController hero, Vector3 waypoint, string action)
+        {
+            if (EdgeLog == null || hero == null) return;
+            float vx = 0f;
+            float vy = 0f;
+            try
+            {
+                var body = hero.gameObject.GetComponent("Rigidbody2D");
+                if (body != null)
+                {
+                    var vel = (Vector2)body.GetType().GetProperty("velocity").GetValue(body, null);
+                    vx = vel.x;
+                    vy = vel.y;
+                }
+            }
+            catch
+            {
+            }
+            EdgeLog("edge " + phase + " " + action
+                + " at " + hero.transform.position.x.ToString("0.00") + "," + hero.transform.position.y.ToString("0.00")
+                + " -> " + waypoint.x.ToString("0.00") + "," + waypoint.y.ToString("0.00")
+                + " move_input=" + hero.move_input.ToString("0.00")
+                + " vel=" + vx.ToString("0.00") + "," + vy.ToString("0.00")
+                + " right=" + (waypoint.x > hero.transform.position.x + 0.3f)
+                + " left=" + (waypoint.x < hero.transform.position.x - 0.3f));
         }
 
         private static void SteerAlong(HeroController hero, Vector3 waypoint, string action)
