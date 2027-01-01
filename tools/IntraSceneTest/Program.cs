@@ -185,6 +185,16 @@ static class Program
         var doors = new List<float>();
         foreach (var door in root.GetProperty("doors").EnumerateArray()) doors.Add(door.GetProperty("x").GetSingle());
         NavGraph.AddBreaks(world, doors);
+        NavGraph.KeepReachable(world, spawnX, spawnY);
+        for (int i = 0; i < world.Nodes.Count; i++)
+        {
+            Assert(NavGraph.StandingClear(world.Nodes[i].X, world.Nodes[i].Y, solids), "no node is inside terrain");
+            foreach (var edge in world.Edges[i])
+            {
+                float rise = world.Nodes[edge.To].Y - world.Nodes[i].Y;
+                Assert(rise <= 5.5f, "no edge rises more than the max jump height");
+            }
+        }
         var route = NavGraph.FindPath(world, spawnX, spawnY, shinyX, shinyY);
         Assert(route.Count > 1, "A* from spawn is non-empty with every Tute Door intact");
         Assert(route.Count > 1, "A* from the Tutorial_01 spawn reaches the Fury shiny");
@@ -192,6 +202,7 @@ static class Program
         for (int i = 0; i < route.Count; i++)
         {
             if (world.Nodes[route[i]].X > 170f) past = true;
+            Assert(world.Nodes[route[i]].Y < 20f, "the Tutorial_01 path stays below the roof colliders");
             if (i == 0) continue;
             string action = NavGraph.ActionBetween(world, route[i - 1], route[i]);
             Assert(!(action == "jump" && world.Nodes[route[i - 1]].LowCeiling), "the path never plans a jump under a ceiling");

@@ -161,7 +161,11 @@ namespace CompletionistsCompass
             if (_pathIndex < _path.Count - 1)
             {
                 var here = _world.Nodes[_path[_pathIndex]];
-                if (Math.Abs(pos.x - here.X) <= 0.3f && Math.Abs(feet - here.Y) < 0.45f) _pathIndex++;
+                if (hero.cState.onGround && Math.Abs(pos.x - here.X) < 0.35f && Math.Abs(feet - here.Y) <= 0.25f)
+                {
+                    LogEdge("success", hero, new Vector3(here.X, here.Y, 0f), _followAction);
+                    _pathIndex++;
+                }
             }
             int nextId = _path[Math.Min(_pathIndex, _path.Count - 1)];
             var next = _world.Nodes[nextId];
@@ -203,10 +207,17 @@ namespace CompletionistsCompass
             _builtAt = Time.realtimeSinceStartup;
             var samples = SampleFloors();
             SampleColliderSurfaces(samples);
+            var solids = CollectSolids();
+            for (int i = samples.Count - 1; i >= 0; i--)
+            {
+                if (!NavGraph.StandingClear(samples[i].X, samples[i].Y, solids)) samples.RemoveAt(i);
+            }
             var platforms = NavGraph.Merge(samples);
             _world = NavGraph.Build(platforms, ReadPhysics(), samples);
-            NavGraph.PruneBlockedArcs(_world, CollectSolids(), ReadPhysics());
+            NavGraph.PruneBlockedArcs(_world, solids, ReadPhysics());
             NavGraph.AddBreaks(_world, CollectDoorXs());
+            var hero = HeroController.instance;
+            if (hero != null) NavGraph.KeepReachable(_world, hero.transform.position.x, FeetY(hero));
             _path.Clear();
             _pathIndex = 0;
         }
@@ -530,8 +541,9 @@ namespace CompletionistsCompass
             if (handler == null || handler.inputActions == null || hero == null) return;
             var actions = handler.inputActions;
             Vector3 pos = hero.transform.position;
-            bool right = waypoint.x > pos.x + 0.3f;
-            bool left = waypoint.x < pos.x - 0.3f;
+            bool inBand = Math.Abs(waypoint.x - pos.x) < 0.35f;
+            bool right = !inBand && waypoint.x > pos.x;
+            bool left = !inBand && waypoint.x < pos.x;
             bool ceiling = CeilingAbove(pos);
             _heldRight = right;
             _heldLeft = left;

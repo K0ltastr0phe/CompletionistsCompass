@@ -52,7 +52,7 @@ namespace CompletionistsCompass
             rise += (JumpSpeed * JumpSpeed) / (2f * g);
             // A single Hollow Knight jump is a little over three units. Keep a bad
             // constant from connecting platforms the Knight cannot actually reach.
-            if (rise > 4.1f) rise = 4.1f;
+            if (rise > 5.5f) rise = 5.5f;
             if (rise < 2.2f) rise = 2.2f;
             return rise;
         }
@@ -251,7 +251,7 @@ namespace CompletionistsCompass
                         AddEdge(world, i, j, "walk", adx + Math.Abs(dy));
                         continue;
                     }
-                    if (dy > 0.35f && dy <= jumpHeight + 0.2f)
+                    if (dy > 0.35f && dy <= Math.Min(jumpHeight, 5.5f))
                     {
                         float reach = physics.RunSpeed * physics.AirTime(dy) + 0.4f;
                         if (reach > 8f) reach = 8f;
@@ -275,6 +275,37 @@ namespace CompletionistsCompass
             return FindPath(world, startX, startY, goalX, goalY, null);
         }
 
+        public static void KeepReachable(NavWorld world, float startX, float startY)
+        {
+            if (world == null || world.Nodes.Count == 0) return;
+            int start = Nearest(world, startX, startY);
+            var seen = new bool[world.Nodes.Count];
+            var q = new Queue<int>();
+            q.Enqueue(start);
+            seen[start] = true;
+            while (q.Count > 0)
+            {
+                int cur = q.Dequeue();
+                foreach (var edge in world.Edges[cur])
+                {
+                    if (seen[edge.To]) continue;
+                    seen[edge.To] = true;
+                    q.Enqueue(edge.To);
+                }
+            }
+            for (int i = 0; i < world.Edges.Count; i++)
+            {
+                if (!seen[i]) world.Edges[i].Clear();
+                else world.Edges[i].RemoveAll(edge => !seen[edge.To]);
+            }
+        }
+
+        public static bool StandingClear(float x, float surfaceY, IList<NavSolid> solids)
+        {
+            var buckets = HashSolids(solids);
+            return !BoxHits(x, surfaceY, 0.28f, 1.35f, solids, buckets);
+        }
+
         public static void AddBreaks(NavWorld world, IList<float> doorXs)
         {
             if (world == null || doorXs == null) return;
@@ -288,6 +319,7 @@ namespace CompletionistsCompass
                 for (int i = 0; i < world.Nodes.Count; i++)
                 {
                     var node = world.Nodes[i];
+                    if (node.Y > 20f) continue;
                     if (node.X < doorX && doorX - node.X < leftDx)
                     {
                         leftDx = doorX - node.X;
@@ -299,7 +331,7 @@ namespace CompletionistsCompass
                         right = i;
                     }
                 }
-                if (left >= 0 && right >= 0)
+                if (left >= 0 && right >= 0 && Math.Abs(world.Nodes[left].Y - world.Nodes[right].Y) <= 1.5f)
                 {
                     AddEdge(world, left, right, "break", 4f);
                     AddEdge(world, right, left, "break", 4f);

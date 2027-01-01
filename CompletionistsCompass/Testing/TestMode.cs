@@ -479,6 +479,9 @@ namespace CompletionistsCompass
             int lastHealth = PlayerData.instance != null ? PlayerData.instance.health : 5;
             var fightMoves = new HashSet<string>();
             int failedJumps = 0;
+            float paceStarted = Time.realtimeSinceStartup;
+            float paceMin = float.MaxValue;
+            float paceMax = float.MinValue;
             while (Time.realtimeSinceStartup < deadline)
             {
                 var hero = HeroController.instance;
@@ -590,20 +593,27 @@ namespace CompletionistsCompass
                     yield return null;
                     continue;
                 }
-                bool xProgress = Mathf.Abs(pos.x - lastPos.x) > 0.25f;
+                if (paceMin == float.MaxValue || pos.x < paceMin) paceMin = pos.x;
+                if (pos.x > paceMax) paceMax = pos.x;
+                bool pacing = Time.realtimeSinceStartup - paceStarted > 4f && paceMax - paceMin < 2f && paceMax > paceMin;
+                if (pacing) Log("Pacing between " + paceMin.ToString("0.00") + " and " + paceMax.ToString("0.00"));
+                bool xProgress = Mathf.Abs(pos.x - lastPos.x) > 0.25f && !pacing;
                 bool landedHigher = hero.cState.onGround && pos.y > lastPos.y + 1.2f;
                 if (xProgress || landedHigher)
                 {
                     lastProgress = Time.realtimeSinceStartup;
                     lastPos = pos;
                     failedJumps = 0;
+                    paceStarted = Time.realtimeSinceStartup;
+                    paceMin = pos.x;
+                    paceMax = pos.x;
                 }
                 else if (Time.realtimeSinceStartup - lastProgress > 4f)
                 {
                     bool towardRight = goal.x >= pos.x;
                     bool introPause = Time.realtimeSinceStartup - walkStarted < 10f || !hero.acceptingInput || hero.controlReqlinquished;
                     bool terrain = RoomNav.HasTerrainEvidence(pos, towardRight);
-                    bool bouncing = Mathf.Abs(pos.x - lastPos.x) < 0.35f;
+                    bool bouncing = Mathf.Abs(pos.x - lastPos.x) < 0.35f || pacing;
                     if ((introPause || !terrain) && !bouncing)
                     {
                         Log("Stopped without terrain evidence at " + pos.x.ToString("0.00") + "," + pos.y.ToString("0.00") + ". Walking on.");
