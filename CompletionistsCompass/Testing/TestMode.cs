@@ -460,7 +460,8 @@ namespace CompletionistsCompass
             Vector3 lastPos = start;
             float nextShot = Time.realtimeSinceStartup + 10f;
             string action = "";
-            int breakSwings = 0;
+            float breakStarted = 0f;
+            int replans = 0;
             while (Time.realtimeSinceStartup < deadline)
             {
                 var hero = HeroController.instance;
@@ -474,7 +475,7 @@ namespace CompletionistsCompass
                 if (Time.realtimeSinceStartup >= nextShot)
                 {
                     Capture(Path.Combine(_plan.ResultsDir, "walk-" + scene + "-" + ((int)Time.realtimeSinceStartup) + ".png"));
-                    nextShot = Time.realtimeSinceStartup + 10f;
+                    nextShot = Time.realtimeSinceStartup + 5f;
                 }
                 Transform shiny = FindNamed(new[] { "Shiny Item" });
                 if (shiny != null && Vector3.Distance(pos, shiny.position) <= 1.2f)
@@ -483,23 +484,32 @@ namespace CompletionistsCompass
                     yield break;
                 }
                 Breakable wall = NextBreakable(pos, shiny != null ? shiny.position : pos + Vector3.right * 8f);
-                bool breaking = wall != null && StillBlocking(wall);
+                bool breaking = wall != null && StillBlocking(wall) && pos.x < wall.transform.position.x + 0.4f;
                 string nextAction = breaking ? "break-wall" : "walk";
                 if (nextAction != action)
                 {
                     action = nextAction;
                     Log("Action " + action + (wall != null ? " " + wall.name : ""));
                     Capture(Path.Combine(_plan.ResultsDir, "walk-" + scene + "-" + action + ".png"));
-                    breakSwings = 0;
+                    breakStarted = Time.realtimeSinceStartup;
                     lastProgress = Time.realtimeSinceStartup;
                 }
                 if (breaking)
                 {
                     lastProgress = Time.realtimeSinceStartup;
-                    if (breakSwings > 40)
+                    if (Time.realtimeSinceStartup - breakStarted > 8f)
                     {
-                        rooms.Add(RoomResult(scene, false, true, path, stuck, diverged, "breakable did not break"));
-                        yield break;
+                        replans++;
+                        Log("Replan " + replans + " after break attempt on " + wall.name);
+                        breakStarted = Time.realtimeSinceStartup;
+                        action = "";
+                        if (replans > 4)
+                        {
+                            rooms.Add(RoomResult(scene, false, true, path, stuck, diverged, "breakable did not break"));
+                            yield break;
+                        }
+                        yield return null;
+                        continue;
                     }
                     float dx = wall.transform.position.x - pos.x;
                     if (Mathf.Abs(dx) > 1.4f) Steer(hero, wall.transform.position);
@@ -507,7 +517,6 @@ namespace CompletionistsCompass
                     {
                         Face(hero, dx);
                         PulseAttack(null, AttackDirection.normal);
-                        breakSwings++;
                     }
                     yield return null;
                     continue;
@@ -519,10 +528,17 @@ namespace CompletionistsCompass
                 }
                 else if (Time.realtimeSinceStartup - lastProgress > 9f)
                 {
-                    stuck.Add(new JObject { ["scene"] = scene, ["x"] = pos.x, ["y"] = pos.y });
-                    Capture(Path.Combine(_plan.ResultsDir, "walk-" + scene + "-stuck.png"));
-                    rooms.Add(RoomResult(scene, false, true, path, stuck, diverged, "stuck in room"));
-                    yield break;
+                    replans++;
+                    Log("Replan " + replans + " from x=" + pos.x.ToString("0.00"));
+                    lastProgress = Time.realtimeSinceStartup;
+                    action = "";
+                    if (replans > 4)
+                    {
+                        stuck.Add(new JObject { ["scene"] = scene, ["x"] = pos.x, ["y"] = pos.y });
+                        Capture(Path.Combine(_plan.ResultsDir, "walk-" + scene + "-stuck.png"));
+                        rooms.Add(RoomResult(scene, false, true, path, stuck, diverged, "stuck in room"));
+                        yield break;
+                    }
                 }
                 SteerKingsPass(hero, shiny);
                 yield return null;
@@ -538,7 +554,7 @@ namespace CompletionistsCompass
             {
                 foreach (var item in all)
                 {
-                    if (item != null && StillBlocking(item)) found.Add(item);
+                    if (item != null && IsPathBlocker(item.gameObject) && StillBlocking(item)) found.Add(item);
                 }
             }
             var fsms = UnityEngine.Object.FindObjectsOfType<PlayMakerFSM>();
@@ -548,8 +564,7 @@ namespace CompletionistsCompass
                 {
                     if (fsm == null || !fsm.gameObject.activeInHierarchy) continue;
                     string name = fsm.gameObject.name ?? "";
-                    if (name.IndexOf("Breakable", System.StringComparison.OrdinalIgnoreCase) < 0
-                        && name.IndexOf("Tute", System.StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    if (!IntraScenePath.IsPathBlockerName(name) || !IsPathBlocker(fsm.gameObject)) continue;
                     var breakable = fsm.GetComponent<Breakable>();
                     if (breakable != null && StillBlocking(breakable) && !found.Contains(breakable)) found.Add(breakable);
                 }
@@ -578,10 +593,35 @@ namespace CompletionistsCompass
 
         private static bool StillBlocking(Breakable wall)
         {
-            if (wall == null || !wall.isActiveAndEnabled || !wall.gameObject.activeInHierarchy) return false;
+            if (wall == null || !wall.gameObject.activeInHierarchy) return false;
             var field = typeof(Breakable).GetField("isBroken", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             if (field != null && (bool)field.GetValue(wall)) return false;
-            return true;
+            return HasSolidCollider(wall.gameObject);
+        }
+
+        private static bool IsPathBlocker(GameObject go)
+        {
+            if (go == null || !IntraScenePath.IsPathBlockerName(go.name)) return false;
+            int terrain = LayerMask.NameToLayer("Terrain");
+            if (terrain >= 0 && go.layer != terrain) return false;
+            return HasSolidCollider(go);
+        }
+
+        private static bool HasSolidCollider(GameObject go)
+        {
+            if (go == null) return false;
+            foreach (var component in go.GetComponents<Component>())
+            {
+                if (component == null) continue;
+                var type = component.GetType();
+                if (type.Name.IndexOf("Collider2D", System.StringComparison.Ordinal) < 0) continue;
+                var trigger = type.GetProperty("isTrigger");
+                var enabled = type.GetProperty("enabled");
+                bool isTrigger = trigger != null && (bool)trigger.GetValue(component, null);
+                bool on = enabled == null || (bool)enabled.GetValue(component, null);
+                if (on && !isTrigger) return true;
+            }
+            return false;
         }
 
         private static void SteerKingsPass(HeroController hero, Transform shiny)
