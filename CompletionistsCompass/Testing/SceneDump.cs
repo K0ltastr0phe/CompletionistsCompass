@@ -96,6 +96,8 @@ namespace CompletionistsCompass
                 ["jumpSpeed"] = physics.JumpSpeed,
                 ["jumpSteps"] = physics.JumpSteps,
                 ["gravity"] = physics.Gravity,
+                ["physics2dGravityY"] = -RoomNav.Physics2DGravity(),
+                ["gravityScale"] = hero != null ? hero.DEFAULT_GRAVITY : 0.79f,
                 ["defaultGravity"] = hero != null ? hero.DEFAULT_GRAVITY : 0.79f,
                 ["maxFallVelocity"] = hero != null ? hero.MAX_FALL_VELOCITY : 0f,
                 ["bounceVelocity"] = physics.BounceVelocity,

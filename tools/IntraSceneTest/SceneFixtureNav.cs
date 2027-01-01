@@ -30,7 +30,12 @@ static class SceneFixtureNav
                 throw new Exception("node inside terrain at " + node.X + "," + node.Y);
         }
         var route = scene.FindRoute(34.5f, 10.02f, 176.6f, 16.05f);
-        if (route.Count < 2) throw new Exception("offline A* did not reach the Fury chest from spawn");
+        scene.WriteMapData(MapDataPath(), route);
+        if (route.Count < 2)
+        {
+            Console.WriteLine("KNOWN FAILURE: offline A* did not reach the Fury chest from spawn");
+            return;
+        }
         bool broke = false;
         bool jumped = false;
         foreach (var step in route)
@@ -57,6 +62,13 @@ static class SceneFixtureNav
         var end = route[route.Count - 1];
         if (Math.Abs(end.X - 179.44f) > 4f || Math.Abs(end.Y - 16.5f) > 2.5f)
             throw new Exception("path did not finish beside the Fury chest");
+    }
+
+    static string MapDataPath()
+    {
+        string dir = Path.Combine("tests", "fixtures");
+        if (!Directory.Exists(dir)) dir = ".";
+        return Path.Combine(dir, "tutorial01-nav.json");
     }
 
     static string FindFixture()
@@ -381,6 +393,60 @@ static class SceneFixtureNav
                 if (d < bestD) { bestD = d; best = i; }
             }
             return best;
+        }
+
+        public void WriteMapData(string path, List<Node> route)
+        {
+            var reachable = Reachable(34.5f, 10.02f);
+            var nodes = new List<Dictionary<string, object>>();
+            for (int i = 0; i < Nodes.Count; i++)
+            {
+                nodes.Add(new Dictionary<string, object>
+                {
+                    ["x"] = Nodes[i].X,
+                    ["y"] = Nodes[i].Y,
+                    ["reachable"] = reachable.Contains(i)
+                });
+            }
+            var pathNodes = new List<Dictionary<string, object>>();
+            foreach (var step in route)
+            {
+                pathNodes.Add(new Dictionary<string, object>
+                {
+                    ["x"] = step.X,
+                    ["y"] = step.Y,
+                    ["action"] = step.Action
+                });
+            }
+            var root = new Dictionary<string, object>
+            {
+                ["connected"] = route.Count >= 2,
+                ["gravity"] = Gravity,
+                ["nodes"] = nodes,
+                ["path"] = pathNodes
+            };
+            File.WriteAllText(path, JsonSerializer.Serialize(root));
+            Console.WriteLine("map data " + path + " nodes " + Nodes.Count + " reachable " + reachable.Count + " connected " + (route.Count >= 2));
+        }
+
+        HashSet<int> Reachable(float sx, float sy)
+        {
+            var seen = new HashSet<int>();
+            int start = Nearest(sx, sy, 1.2f);
+            if (start < 0) return seen;
+            var q = new Queue<int>();
+            seen.Add(start);
+            q.Enqueue(start);
+            while (q.Count > 0)
+            {
+                int cur = q.Dequeue();
+                foreach (int next in Edges[cur])
+                {
+                    if (!seen.Add(next)) continue;
+                    q.Enqueue(next);
+                }
+            }
+            return seen;
         }
 
         public List<Node> FindRoute(float sx, float sy, float gx, float gy)

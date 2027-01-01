@@ -58,6 +58,7 @@ jobs:
           python3 tools/test_fresh_save.py
           dotnet run --project tools/WalkMachineTest/WalkMachineTest.csproj -c Release
           dotnet run --project tools/IntraSceneTest/IntraSceneTest.csproj -c Release
+          python3 tools/render_tutorial01_map.py tests/fixtures/scene-Tutorial_01.json tests/fixtures/tutorial01-nav.json tutorial01-map.png
 
       - name: Restore
         run: dotnet restore CompletionistsCompass/CompletionistsCompass.csproj
