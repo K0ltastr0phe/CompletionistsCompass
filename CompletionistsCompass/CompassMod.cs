@@ -22,7 +22,7 @@ namespace CompletionistsCompass
 
         public override string GetVersion()
         {
-            return "0.1.18";
+            return "0.1.19";
         }
 
         public bool ToggleButtonInsideMenu => false;
@@ -105,6 +105,11 @@ namespace CompletionistsCompass
                 On.PersistentBoolItem.SaveState += OnPersistentBoolSaved;
                 On.SceneData.SaveMyState_PersistentBoolData += OnSceneBoolSaved;
                 On.GameManager.FinishedEnteringScene += OnFinishedEnteringScene;
+                On.GameManager.SaveGame += OnSaveGame;
+                On.GameManager.SaveGame_Action1 += OnSaveGameAction;
+                On.GameManager.SaveGame_int_Action1 += OnSaveGameSlot;
+                On.AchievementHandler.AwardAchievementToPlayer += OnAwardAchievement;
+                TestMode.Boot();
 
                 _holder = new GameObject("CompletionistsCompass");
                 UnityEngine.Object.DontDestroyOnLoad(_holder);
@@ -116,6 +121,48 @@ namespace CompletionistsCompass
             {
                 LogError("Failed to initialize Completionist's Compass: " + e);
             }
+        }
+
+        private static void OnSaveGame(On.GameManager.orig_SaveGame orig, GameManager self)
+        {
+            if (TestMode.Active && !TestMode.AllowSave)
+            {
+                Instance.Log("[test] Save blocked.");
+                return;
+            }
+            orig(self);
+        }
+
+        private static void OnSaveGameAction(On.GameManager.orig_SaveGame_Action1 orig, GameManager self, System.Action<bool> callback)
+        {
+            if (TestMode.Active && !TestMode.AllowSave)
+            {
+                Instance.Log("[test] Save blocked.");
+                if (callback != null) callback(false);
+                return;
+            }
+            orig(self, callback);
+        }
+
+        private static void OnSaveGameSlot(On.GameManager.orig_SaveGame_int_Action1 orig, GameManager self, int saveSlot, System.Action<bool> callback)
+        {
+            if (TestMode.Active && !TestMode.AllowSave)
+            {
+                Instance.Log("[test] Save blocked for slot " + saveSlot + ".");
+                if (callback != null) callback(false);
+                return;
+            }
+            orig(self, saveSlot, callback);
+        }
+
+        private static void OnAwardAchievement(On.AchievementHandler.orig_AwardAchievementToPlayer orig, AchievementHandler self, string key)
+        {
+            if (TestMode.Active)
+            {
+                Instance.Log("[test] Achievement blocked: " + key);
+                return;
+            }
+            orig(self, key);
         }
 
         private static void OnFinishedEnteringScene(On.GameManager.orig_FinishedEnteringScene orig, GameManager self)

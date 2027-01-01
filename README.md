@@ -38,6 +38,8 @@ Once the mod is listed on ModLinks:
 
 This repository does not tag a release yet. Until then, use the manual install below with a CI or local build.
 
+Offline save replay and the windowed game test are described in [TESTING.md](TESTING.md).
+
 ## Manual install
 
 1. Install the Modding API and the dependencies above.

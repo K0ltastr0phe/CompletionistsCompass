@@ -50,6 +50,11 @@ jobs:
       - name: Check every step is reachable
         run: dotnet run --project tools/RouteReachability/RouteReachability.csproj -c Release
 
+      - name: Replay save fixtures
+        run: |
+          python3 -m pip install cryptography
+          python3 tools/run_layer1.py
+
       - name: Restore
         run: dotnet restore CompletionistsCompass/CompletionistsCompass.csproj
 

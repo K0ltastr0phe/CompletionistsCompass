@@ -6,8 +6,10 @@ using Newtonsoft.Json.Linq;
 
 static class Program
 {
-    static int Main()
+    static int Main(string[] args)
     {
+        if (args.Length >= 1 && args[0] == "route") return Route(args);
+
         string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "CompletionistsCompass", "Resources"));
         if (!File.Exists(Path.Combine(root, "route-logic.json")))
         {
@@ -51,5 +53,41 @@ static class Program
 
         Console.WriteLine(bad == 0 ? "reachability ok" : "reachability failed " + bad);
         return bad == 0 ? 0 : 1;
+    }
+
+    static int Route(string[] args)
+    {
+        if (args.Length < 4)
+        {
+            Console.Error.WriteLine("usage: route SAVE.json START TARGET");
+            return 2;
+        }
+        string root = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "CompletionistsCompass", "Resources"));
+        var engine = new CompletionistsCompass.RouteEngine();
+        engine.Load(File.ReadAllText(Path.Combine(root, "route-logic.json")));
+        var aliases = JObject.Parse(File.ReadAllText(Path.Combine(root, "scene-aliases.json")));
+        var save = JObject.Parse(File.ReadAllText(args[1]));
+        Dictionary<string, double> prog;
+        List<string> forced;
+        SaveProgress.FromSave(save, out prog, out forced);
+        string start = Canon(aliases, args[2]);
+        string target = Canon(aliases, args[3]);
+        var result = engine.Find(start, target, prog, forced);
+        var payload = new JObject
+        {
+            ["found"] = result.Found,
+            ["status"] = result.Status,
+            ["start"] = start,
+            ["target"] = target,
+            ["scenes"] = new JArray(result.Scenes.ToArray())
+        };
+        Console.WriteLine(payload.ToString(Newtonsoft.Json.Formatting.None));
+        return result.Found ? 0 : 1;
+    }
+
+    static string Canon(JObject aliases, string scene)
+    {
+        var mapped = aliases[scene];
+        return mapped == null ? scene : mapped.ToString();
     }
 }

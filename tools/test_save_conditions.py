@@ -26,11 +26,8 @@ CHECKED = {
 }
 
 
-def main():
-    if len(sys.argv) != 2:
-        print("usage: test_save_conditions.py SAVE.json", file=sys.stderr)
-        return 2
-    save = json.loads(Path(sys.argv[1]).read_text())
+def classify(save):
+    """Return done steps, not-done steps, and undetectable steps for one decrypted save."""
     pd = save["playerData"]
     sd = save["sceneData"]
 
@@ -261,6 +258,43 @@ def main():
             should_uncheck.append(step["step"])
         if (not checked) and result:
             should_check.append(step["step"])
+
+    return {
+        "done": done,
+        "notDone": not_done,
+        "undetectable": undetectable,
+        "shouldUncheck": should_uncheck,
+        "shouldCheck": should_check,
+        "met": met,
+        "byLegacy": by_legacy,
+        "pd": pd,
+        "flag": flag,
+        "number": number,
+        "pickup": pickup,
+        "rescued": rescued,
+        "activated": activated,
+    }
+
+
+def main():
+    if len(sys.argv) != 2:
+        print("usage: test_save_conditions.py SAVE.json", file=sys.stderr)
+        return 2
+    save = json.loads(Path(sys.argv[1]).read_text())
+    classified = classify(save)
+    pd = classified["pd"]
+    done = classified["done"]
+    not_done = classified["notDone"]
+    undetectable = classified["undetectable"]
+    should_uncheck = classified["shouldUncheck"]
+    should_check = classified["shouldCheck"]
+    met = classified["met"]
+    by_legacy = classified["byLegacy"]
+    flag = classified["flag"]
+    number = classified["number"]
+    pickup = classified["pickup"]
+    rescued = classified["rescued"]
+    activated = classified["activated"]
 
     print("steps", len(STEPS))
     print("detectable", len(STEPS) - len(undetectable))

@@ -25,6 +25,43 @@ namespace CompletionistsCompass
             get { return _mapOpen; }
         }
 
+        public static List<Vector3> RoutePoints()
+        {
+            return new List<Vector3>(_routePoints);
+        }
+
+        public static bool RouteLeavesRooms(RoutePlan plan)
+        {
+            if (plan == null || plan.Scenes == null || _routePoints.Count < 2) return false;
+            for (int i = 1; i < _routePoints.Count; i++)
+            {
+                Vector3 a = _routePoints[i - 1];
+                Vector3 b = _routePoints[i];
+                int samples = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(a, b) / 0.15f));
+                for (int s = 0; s <= samples; s++)
+                {
+                    Vector3 point = Vector3.Lerp(a, b, s / (float)samples);
+                    if (!InsideAnyRoom(plan, point)) return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool InsideAnyRoom(RoutePlan plan, Vector3 point)
+        {
+            foreach (var scene in plan.Scenes)
+            {
+                Vector3 center;
+                Vector2 size;
+                if (!TryRoomRect(scene, out center, out size)) continue;
+                if (Mathf.Abs(point.x - center.x) <= size.x * 0.55f && Mathf.Abs(point.y - center.y) <= size.y * 0.55f)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         public static void SetMapOpen(bool open)
         {
             _mapOpen = open;
