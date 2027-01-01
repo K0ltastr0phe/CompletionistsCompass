@@ -42,8 +42,13 @@ namespace CompletionistsCompass
             float dt = Dt > 0.001f ? Dt : 0.02f;
             int steps = JumpSteps > 0 ? JumpSteps : 15;
             float hold = steps * dt;
-            if (hold < 0.35f) hold = 0.35f;
-            if (hold > 0.45f) hold = 0.45f;
+            float g = Gravity > 0.1f ? Gravity : 47.4f;
+            float speed = JumpSpeed > 0.1f ? JumpSpeed : 16.65f;
+            // jumpSteps only covers the held launch. The apex is later, when
+            // vertical velocity reaches zero, and releasing earlier cuts the jump.
+            hold += speed / g;
+            if (hold < 0.5f) hold = 0.5f;
+            if (hold > 0.7f) hold = 0.7f;
             return hold;
         }
 
@@ -56,7 +61,7 @@ namespace CompletionistsCompass
             rise += (JumpSpeed * JumpSpeed) / (2f * g);
             // A single Hollow Knight jump is a little over three units. Keep a bad
             // constant from connecting platforms the Knight cannot actually reach.
-            if (rise > 5.5f) rise = 5.5f;
+            if (rise > 6.2f) rise = 6.2f;
             if (rise < 2.2f) rise = 2.2f;
             return rise;
         }

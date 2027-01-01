@@ -155,6 +155,7 @@ namespace CompletionistsCompass
                 Log("Hard timeout.");
                 Finish(false);
             }
+            TestInput.MaintainFullJump();
         }
 
         private IEnumerator Run()
@@ -1642,6 +1643,9 @@ namespace CompletionistsCompass
             var physics = RoomNav.ReadPhysics();
             _jumpHoldUntil = Time.realtimeSinceStartup + physics.FullJumpHold();
             _jumpRight = right;
+            var handler = InputHandler.Instance;
+            if (handler != null && handler.inputActions != null)
+                TestInput.BeginFullJump(handler.inputActions.jump, physics.FullJumpHold());
         }
 
         private static bool FullJumpHeld()
