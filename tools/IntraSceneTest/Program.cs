@@ -182,7 +182,11 @@ static class Program
             });
         }
         NavGraph.PruneBlockedArcs(world, solids, NavPhysics.Default());
+        var doors = new List<float>();
+        foreach (var door in root.GetProperty("doors").EnumerateArray()) doors.Add(door.GetProperty("x").GetSingle());
+        NavGraph.AddBreaks(world, doors);
         var route = NavGraph.FindPath(world, spawnX, spawnY, shinyX, shinyY);
+        Assert(route.Count > 1, "A* from spawn is non-empty with every Tute Door intact");
         Assert(route.Count > 1, "A* from the Tutorial_01 spawn reaches the Fury shiny");
         bool past = false;
         for (int i = 0; i < route.Count; i++)
