@@ -121,6 +121,17 @@ namespace CompletionistsCompass
             return Classify(ceilingHit, wallHit, ledge, wallHeight, jumpHeight);
         }
 
+        public static bool BlocksPath(float heroX, float heroY, float waypointX, float minX, float maxX, float minY, float maxY)
+        {
+            if (maxY < heroY - 0.2f || minY > heroY + 1.7f) return false;
+            float left = heroX < waypointX ? heroX : waypointX;
+            float right = heroX < waypointX ? waypointX : heroX;
+            if (maxX < left - 0.15f || minX > right + 0.15f) return false;
+            if (waypointX >= heroX && heroX > maxX + 0.15f) return false;
+            if (waypointX < heroX && heroX < minX - 0.15f) return false;
+            return true;
+        }
+
         public static bool InNailReach(float heroX, float colliderMinX, float colliderMaxX, bool facingRight, float reach)
         {
             float edge = facingRight ? colliderMinX : colliderMaxX;
