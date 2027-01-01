@@ -236,6 +236,7 @@ namespace CompletionistsCompass
                 {
                     if (i == j) continue;
                     var b = world.Nodes[j];
+                    if (Math.Abs(b.X - a.X) > 8.5f || Math.Abs(b.Y - a.Y) > 14f) continue;
                     float dx = b.X - a.X;
                     float dy = b.Y - a.Y;
                     float adx = Math.Abs(dx);
@@ -274,9 +275,42 @@ namespace CompletionistsCompass
             return FindPath(world, startX, startY, goalX, goalY, null);
         }
 
+        public static void AddBreaks(NavWorld world, IList<float> doorXs)
+        {
+            if (world == null || doorXs == null) return;
+            for (int d = 0; d < doorXs.Count; d++)
+            {
+                float doorX = doorXs[d];
+                int left = -1;
+                int right = -1;
+                float leftDx = 3f;
+                float rightDx = 3f;
+                for (int i = 0; i < world.Nodes.Count; i++)
+                {
+                    var node = world.Nodes[i];
+                    if (node.X < doorX && doorX - node.X < leftDx)
+                    {
+                        leftDx = doorX - node.X;
+                        left = i;
+                    }
+                    if (node.X > doorX && node.X - doorX < rightDx)
+                    {
+                        rightDx = node.X - doorX;
+                        right = i;
+                    }
+                }
+                if (left >= 0 && right >= 0)
+                {
+                    AddEdge(world, left, right, "break", 4f);
+                    AddEdge(world, right, left, "break", 4f);
+                }
+            }
+        }
+
         public static void PruneBlockedArcs(NavWorld world, IList<NavSolid> solids, NavPhysics physics)
         {
             if (world == null || solids == null) return;
+            var buckets = HashSolids(solids);
             for (int i = 0; i < world.Edges.Count; i++)
             {
                 var edges = world.Edges[i];
@@ -286,12 +320,17 @@ namespace CompletionistsCompass
                     if (action != "jump" && action != "drop") continue;
                     var a = world.Nodes[i];
                     var b = world.Nodes[edges[e].To];
-                    if (!ArcClear(a.X, a.Y, b.X, b.Y, action, solids, physics)) edges.RemoveAt(e);
+                    if (!ArcClear(a.X, a.Y, b.X, b.Y, action, solids, physics, buckets)) edges.RemoveAt(e);
                 }
             }
         }
 
         public static bool ArcClear(float x0, float y0, float x1, float y1, string action, IList<NavSolid> solids, NavPhysics physics)
+        {
+            return ArcClear(x0, y0, x1, y1, action, solids, physics, HashSolids(solids));
+        }
+
+        private static bool ArcClear(float x0, float y0, float x1, float y1, string action, IList<NavSolid> solids, NavPhysics physics, Dictionary<int, List<int>> buckets)
         {
             const float halfW = 0.28f;
             const float height = 1.35f;
@@ -301,14 +340,14 @@ namespace CompletionistsCompass
             float vx = dir * physics.RunSpeed;
             float vy = action == "jump" ? physics.JumpSpeed : 0f;
             int steps = 0;
-            int maxSteps = physics.JumpSteps + 50;
+            int maxSteps = 16;
             while (steps < maxSteps)
             {
                 if (action == "jump" && steps < physics.JumpSteps) vy = physics.JumpSpeed;
                 else vy -= physics.Gravity * physics.Dt;
                 float nx = x + vx * physics.Dt;
                 float ny = y + vy * physics.Dt;
-                if (BoxHits(nx, ny, halfW, height, solids)) return false;
+                if (BoxHits(nx, ny, halfW, height, solids, buckets)) return false;
                 x = nx;
                 y = ny;
                 steps++;
@@ -319,26 +358,60 @@ namespace CompletionistsCompass
             return true;
         }
 
-        private static bool BoxHits(float feetX, float feetY, float halfW, float height, IList<NavSolid> solids)
+        private static Dictionary<int, List<int>> HashSolids(IList<NavSolid> solids)
+        {
+            var buckets = new Dictionary<int, List<int>>();
+            if (solids == null) return buckets;
+            for (int i = 0; i < solids.Count; i++)
+            {
+                int key = (int)Math.Floor(Math.Min(solids[i].X0, solids[i].X1) / 4f);
+                List<int> list;
+                if (!buckets.TryGetValue(key, out list))
+                {
+                    list = new List<int>();
+                    buckets[key] = list;
+                }
+                list.Add(i);
+                int key2 = (int)Math.Floor(Math.Max(solids[i].X0, solids[i].X1) / 4f);
+                if (key2 != key)
+                {
+                    if (!buckets.TryGetValue(key2, out list))
+                    {
+                        list = new List<int>();
+                        buckets[key2] = list;
+                    }
+                    list.Add(i);
+                }
+            }
+            return buckets;
+        }
+
+        private static bool BoxHits(float feetX, float feetY, float halfW, float height, IList<NavSolid> solids, Dictionary<int, List<int>> buckets)
         {
             float left = feetX - halfW;
             float right = feetX + halfW;
             float bottom = feetY + 0.05f;
             float top = feetY + height;
-            for (int i = 0; i < solids.Count; i++)
+            int key = (int)Math.Floor(feetX / 4f);
+            for (int k = key - 1; k <= key + 1; k++)
             {
-                var solid = solids[i];
-                if (solid.Box)
+                List<int> list;
+                if (buckets == null || !buckets.TryGetValue(k, out list)) continue;
+                for (int n = 0; n < list.Count; n++)
                 {
-                    float sx0 = Math.Min(solid.X0, solid.X1);
-                    float sx1 = Math.Max(solid.X0, solid.X1);
-                    float sy0 = Math.Min(solid.Y0, solid.Y1);
-                    float sy1 = Math.Max(solid.Y0, solid.Y1);
-                    if (right > sx0 && left < sx1 && top > sy0 && bottom < sy1) return true;
-                }
-                else if (SegmentHitsBox(solid.X0, solid.Y0, solid.X1, solid.Y1, left, bottom, right, top))
-                {
-                    return true;
+                    var solid = solids[list[n]];
+                    if (solid.Box)
+                    {
+                        float sx0 = Math.Min(solid.X0, solid.X1);
+                        float sx1 = Math.Max(solid.X0, solid.X1);
+                        float sy0 = Math.Min(solid.Y0, solid.Y1);
+                        float sy1 = Math.Max(solid.Y0, solid.Y1);
+                        if (right > sx0 && left < sx1 && top > sy0 && bottom < sy1) return true;
+                    }
+                    else if (SegmentHitsBox(solid.X0, solid.Y0, solid.X1, solid.Y1, left, bottom, right, top))
+                    {
+                        return true;
+                    }
                 }
             }
             return false;

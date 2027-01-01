@@ -535,6 +535,7 @@ namespace CompletionistsCompass
                 if (Mathf.Abs(goal.x - pos.x) > 6f) waypointX = pos.x + (goal.x >= pos.x ? 6f : -6f);
                 Breakable wall = NextBreakable(pos, waypointX, passed);
                 bool breaking = wall != null && StillBlocking(wall) && BlocksWaypoint(pos, waypointX, wall);
+                if (wall != null && !StillBlocking(wall)) RoomNav.Invalidate();
                 if (wall != null && !breaking) passed.Add(wall.GetInstanceID());
                 bool inReach = breaking && InNailReach(pos, wall);
                 string nextAction = breaking ? (inReach ? "break-wall" : "walk") : "walk";
@@ -700,6 +701,11 @@ namespace CompletionistsCompass
             var timed = RoomResult(scene, false, true, path, stuck, diverged, "in-room walk timed out");
             timed["replans"] = replanLog;
             RoomNav.WriteGraph(timed, timeoutPos);
+            var endHero = HeroController.instance;
+            if (endHero != null)
+            {
+                path.Add(new JObject { ["x"] = endHero.transform.position.x, ["y"] = endHero.transform.position.y, ["scene"] = scene });
+            }
             rooms.Add(timed);
         }
 

@@ -153,6 +153,7 @@ namespace CompletionistsCompass
             }
             if (_path.Count == 0)
             {
+                if (EdgeLog != null) EdgeLog("empty path " + ExplainEmpty(new Vector3(pos.x, FeetY(hero), 0f), goal));
                 SteerFallback(hero, goal);
                 return;
             }
@@ -192,7 +193,7 @@ namespace CompletionistsCompass
         public static void EnsureGraph()
         {
             string scene = GameManager.instance != null ? GameManager.instance.sceneName : "";
-            if (_world != null && scene == _scene && Time.realtimeSinceStartup - _builtAt < 8f) return;
+            if (_world != null && scene == _scene) return;
             Rebuild();
         }
 
@@ -205,6 +206,7 @@ namespace CompletionistsCompass
             var platforms = NavGraph.Merge(samples);
             _world = NavGraph.Build(platforms, ReadPhysics(), samples);
             NavGraph.PruneBlockedArcs(_world, CollectSolids(), ReadPhysics());
+            NavGraph.AddBreaks(_world, CollectDoorXs());
             _path.Clear();
             _pathIndex = 0;
         }
@@ -325,7 +327,7 @@ namespace CompletionistsCompass
             if (all == null) return solids;
             foreach (var item in all)
             {
-                if (item == null || !item.gameObject.activeInHierarchy || !IsTerrainObject(item.gameObject)) continue;
+                if (item == null || !item.gameObject.activeInHierarchy || !IsTerrainObject(item.gameObject) || IsBreakableSolid(item)) continue;
                 foreach (var component in item.GetComponents<Component>())
                 {
                     if (component == null) continue;
@@ -354,6 +356,83 @@ namespace CompletionistsCompass
                 }
             }
             return solids;
+        }
+
+        private static List<float> CollectDoorXs()
+        {
+            var doors = new List<float>();
+            var all = UnityEngine.Object.FindObjectsOfType<Transform>();
+            if (all == null) return doors;
+            foreach (var item in all)
+            {
+                if (item == null || !item.gameObject.activeInHierarchy) continue;
+                if (!IsBreakableSolid(item)) continue;
+                if (item.name.IndexOf("Hero_Solid", StringComparison.OrdinalIgnoreCase) >= 0 || item.name.IndexOf("Tute Door", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    doors.Add(item.position.x);
+                }
+            }
+            return doors;
+        }
+
+        public static bool IsBreakableSolid(Transform item)
+        {
+            var walk = item;
+            while (walk != null)
+            {
+                string name = walk.name ?? "";
+                if (name.IndexOf("Tute Door", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+                if (name.IndexOf("Hero_Solid", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+                if (name.IndexOf("Breakable", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+                walk = walk.parent;
+            }
+            return false;
+        }
+
+        public static string ExplainEmpty(Vector3 from, Vector3 goal)
+        {
+            if (_world == null || _world.Nodes.Count == 0) return "no graph";
+            int start = 0;
+            int goalNode = 0;
+            float bestS = float.MaxValue;
+            float bestG = float.MaxValue;
+            for (int i = 0; i < _world.Nodes.Count; i++)
+            {
+                float ds = (_world.Nodes[i].X - from.x) * (_world.Nodes[i].X - from.x) + (_world.Nodes[i].Y - from.y) * (_world.Nodes[i].Y - from.y);
+                float dg = (_world.Nodes[i].X - goal.x) * (_world.Nodes[i].X - goal.x) + (_world.Nodes[i].Y - goal.y) * (_world.Nodes[i].Y - goal.y);
+                if (ds < bestS) { bestS = ds; start = i; }
+                if (dg < bestG) { bestG = dg; goalNode = i; }
+            }
+            var seen = new bool[_world.Nodes.Count];
+            var q = new Queue<int>();
+            q.Enqueue(start);
+            seen[start] = true;
+            int nearest = start;
+            float nearestD = float.MaxValue;
+            int reached = 0;
+            while (q.Count > 0)
+            {
+                int cur = q.Dequeue();
+                reached++;
+                float dx = _world.Nodes[cur].X - goal.x;
+                float dy = _world.Nodes[cur].Y - goal.y;
+                float d = dx * dx + dy * dy;
+                if (d < nearestD) { nearestD = d; nearest = cur; }
+                foreach (var edge in _world.Edges[cur])
+                {
+                    if (seen[edge.To]) continue;
+                    seen[edge.To] = true;
+                    q.Enqueue(edge.To);
+                }
+            }
+            var s = _world.Nodes[start];
+            var g = _world.Nodes[goalNode];
+            var n = _world.Nodes[nearest];
+            return "start " + s.X.ToString("0.00") + "," + s.Y.ToString("0.00")
+                + " goal " + g.X.ToString("0.00") + "," + g.Y.ToString("0.00")
+                + " reached " + reached + "/" + _world.Nodes.Count
+                + " nearest " + n.X.ToString("0.00") + "," + n.Y.ToString("0.00")
+                + (seen[goalNode] ? " connected" : " disconnected");
         }
 
         private static void SampleColliderSurfaces(List<NavSample> samples)
@@ -470,6 +549,11 @@ namespace CompletionistsCompass
                     EdgeLog((jumpHeld ? "jump press " : "jump release ") + Time.realtimeSinceStartup.ToString("0.00"));
                     _jumpWasHeld = jumpHeld;
                 }
+            }
+            else if (action == "break")
+            {
+                Hold(actions.jump, false);
+                if (Math.Abs(waypoint.x - pos.x) <= 1.2f) Hold(actions.attack, (Time.frameCount / 4) % 2 == 0);
             }
             else if (action == "drop")
             {
