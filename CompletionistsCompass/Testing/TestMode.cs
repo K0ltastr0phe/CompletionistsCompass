@@ -498,6 +498,7 @@ namespace CompletionistsCompass
                 Vector3 goal = shiny != null ? shiny.position : pos + Vector3.right * 8f;
                 if (shiny != null && Vector3.Distance(pos, shiny.position) <= 1.2f)
                 {
+                    Interact();
                     var reached = RoomResult(scene, path.Count > 1, false, path, stuck, diverged, "reached shiny");
                     RoomNav.WriteGraph(reached, pos);
                     rooms.Add(reached);

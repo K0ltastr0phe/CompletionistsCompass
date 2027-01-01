@@ -77,6 +77,15 @@ namespace CompletionistsCompass
         public bool LowCeiling;
     }
 
+    internal struct NavSolid
+    {
+        public float X0;
+        public float Y0;
+        public float X1;
+        public float Y1;
+        public bool Box;
+    }
+
     internal sealed class NavPlatform
     {
         public float X0;
@@ -263,6 +272,82 @@ namespace CompletionistsCompass
         public static List<int> FindPath(NavWorld world, float startX, float startY, float goalX, float goalY)
         {
             return FindPath(world, startX, startY, goalX, goalY, null);
+        }
+
+        public static void PruneBlockedArcs(NavWorld world, IList<NavSolid> solids, NavPhysics physics)
+        {
+            if (world == null || solids == null) return;
+            for (int i = 0; i < world.Edges.Count; i++)
+            {
+                var edges = world.Edges[i];
+                for (int e = edges.Count - 1; e >= 0; e--)
+                {
+                    string action = edges[e].Action;
+                    if (action != "jump" && action != "drop") continue;
+                    var a = world.Nodes[i];
+                    var b = world.Nodes[edges[e].To];
+                    if (!ArcClear(a.X, a.Y, b.X, b.Y, action, solids, physics)) edges.RemoveAt(e);
+                }
+            }
+        }
+
+        public static bool ArcClear(float x0, float y0, float x1, float y1, string action, IList<NavSolid> solids, NavPhysics physics)
+        {
+            const float halfW = 0.28f;
+            const float height = 1.35f;
+            float dir = x1 >= x0 ? 1f : -1f;
+            float x = x0;
+            float y = y0;
+            float vx = dir * physics.RunSpeed;
+            float vy = action == "jump" ? physics.JumpSpeed : 0f;
+            int steps = 0;
+            int maxSteps = physics.JumpSteps + 50;
+            while (steps < maxSteps)
+            {
+                if (action == "jump" && steps < physics.JumpSteps) vy = physics.JumpSpeed;
+                else vy -= physics.Gravity * physics.Dt;
+                float nx = x + vx * physics.Dt;
+                float ny = y + vy * physics.Dt;
+                if (BoxHits(nx, ny, halfW, height, solids)) return false;
+                x = nx;
+                y = ny;
+                steps++;
+                if (action == "drop" && y <= y1 + 0.05f) break;
+                if (action == "jump" && vy < 0f && y <= y1 + 0.08f && Math.Abs(x - x1) < 0.9f) break;
+                if (y < Math.Min(y0, y1) - 2f) break;
+            }
+            return true;
+        }
+
+        private static bool BoxHits(float feetX, float feetY, float halfW, float height, IList<NavSolid> solids)
+        {
+            float left = feetX - halfW;
+            float right = feetX + halfW;
+            float bottom = feetY + 0.05f;
+            float top = feetY + height;
+            for (int i = 0; i < solids.Count; i++)
+            {
+                var solid = solids[i];
+                if (solid.Box)
+                {
+                    float sx0 = Math.Min(solid.X0, solid.X1);
+                    float sx1 = Math.Max(solid.X0, solid.X1);
+                    float sy0 = Math.Min(solid.Y0, solid.Y1);
+                    float sy1 = Math.Max(solid.Y0, solid.Y1);
+                    if (right > sx0 && left < sx1 && top > sy0 && bottom < sy1) return true;
+                }
+                else if (SegmentHitsBox(solid.X0, solid.Y0, solid.X1, solid.Y1, left, bottom, right, top))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool SegmentHitsBox(float x0, float y0, float x1, float y1, float left, float bottom, float right, float top)
+        {
+            if (Math.Max(x0, x1) < left || Math.Min(x0, x1) > right || Math.Max(y0, y1) < bottom || Math.Min(y0, y1) > top) return false;
+            return true;
         }
 
         public static string EdgeKey(int from, int to)
