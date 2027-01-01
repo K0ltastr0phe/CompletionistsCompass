@@ -31,6 +31,7 @@ static class Program
         Assert(!NavGraph.InNailReach(54.59f, 58.35f, 59.20f, true, 1.2f), "x=54.59 is short of Tute Door 1 nail reach");
         Assert(NavGraph.InNailReach(57.30f, 58.35f, 59.20f, true, 1.2f), "the facing collider edge within 1.2u is nail reach");
         ReplayTutorial01();
+        AssertTutorialGeometry();
 
         var physics = NavPhysics.Default();
         Assert(physics.JumpHeight() > 2.2f, "a full jump clears more than two units");
@@ -134,6 +135,45 @@ static class Program
         Console.WriteLine("tutorial01 replay x=" + x.ToString("0.00") + " path " + route.Count);
     }
 
+    static void AssertTutorialGeometry()
+    {
+        string path = FindFixture("tutorial01-geometry.json");
+        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        var root = doc.RootElement;
+        float spawnX = root.GetProperty("spawn").GetProperty("x").GetSingle();
+        float spawnY = root.GetProperty("spawn").GetProperty("y").GetSingle();
+        float shinyX = root.GetProperty("shiny").GetProperty("x").GetSingle();
+        float shinyY = root.GetProperty("shiny").GetProperty("y").GetSingle();
+        var samples = new List<NavSample>();
+        foreach (var platform in root.GetProperty("platforms").EnumerateArray())
+        {
+            float x0 = platform.GetProperty("x0").GetSingle();
+            float x1 = platform.GetProperty("x1").GetSingle();
+            float y = platform.GetProperty("y").GetSingle();
+            bool low = platform.TryGetProperty("lowCeiling", out var flag) && flag.GetBoolean();
+            for (float x = x0; x <= x1; x += NavGraph.SampleStep)
+            {
+                samples.Add(new NavSample { X = x, Y = y, LowCeiling = low });
+            }
+        }
+        var merged = NavGraph.Merge(samples);
+        var world = NavGraph.Build(merged, NavPhysics.Default(), samples);
+        var route = NavGraph.FindPath(world, spawnX, spawnY, shinyX, shinyY);
+        Assert(route.Count > 1, "A* from the Tutorial_01 spawn reaches the Fury shiny");
+        bool past = false;
+        for (int i = 0; i < route.Count; i++)
+        {
+            if (world.Nodes[route[i]].X > 170f) past = true;
+            if (i == 0) continue;
+            string action = NavGraph.ActionBetween(world, route[i - 1], route[i]);
+            Assert(!(action == "jump" && world.Nodes[route[i - 1]].LowCeiling), "the path never plans a jump under a ceiling");
+        }
+        Assert(past, "the Fury path passes a point with x>170");
+        var end = world.Nodes[route[route.Count - 1]];
+        Assert(Math.Abs(end.X - shinyX) < 1.2f, "the path ends at the Fury shiny");
+        Console.WriteLine("tutorial01 geometry path " + route.Count + " shiny " + shinyX.ToString("0.00"));
+    }
+
     static bool UnderLowCeiling(JsonElement root, float x, float floorY)
     {
         foreach (var ceiling in root.GetProperty("ceilings").EnumerateArray())
@@ -148,11 +188,16 @@ static class Program
 
     static string FindFixture()
     {
+        return FindFixture("tutorial01-colliders.json");
+    }
+
+    static string FindFixture(string name)
+    {
         string[] candidates =
         {
-            Path.Combine("tests", "fixtures", "tutorial01-colliders.json"),
-            Path.Combine("..", "..", "tests", "fixtures", "tutorial01-colliders.json"),
-            Path.Combine(AppContext.BaseDirectory, "tutorial01-colliders.json")
+            Path.Combine("tests", "fixtures", name),
+            Path.Combine("..", "..", "tests", "fixtures", name),
+            Path.Combine(AppContext.BaseDirectory, name)
         };
         foreach (var candidate in candidates)
         {
