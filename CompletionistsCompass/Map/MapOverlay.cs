@@ -311,6 +311,17 @@ namespace CompletionistsCompass
             }
         }
 
+        private static string _noPathScene = "";
+
+        private static void AppendFallback(List<Vector3> points, Vector3 entry, Vector3 exit)
+        {
+            var flat = new List<float[]>();
+            foreach (var point in points) flat.Add(new[] { point.x, point.y });
+            MapRouteFallback.AppendExitLine(flat, entry.x, entry.y, exit.x, exit.y);
+            points.Clear();
+            foreach (var point in flat) points.Add(new Vector3(point[0], point[1], -1.5f));
+        }
+
         private static List<Vector3> BuildRoutePoints(RoutePlan plan)
         {
             var points = new List<Vector3>();
@@ -382,12 +393,25 @@ namespace CompletionistsCompass
                 RoomPath.Append(points, scene, entry, exit, renderer, _root != null ? _root.transform : null);
                 if (points.Count == before)
                 {
-                    if (CompassMod.Instance != null)
+                    if (MapRouteFallback.ShouldFallback(scene, before, points.Count))
                     {
-                        CompassMod.Instance.Log("No known path inside " + scene + ".");
+                        if (_noPathScene != scene)
+                        {
+                            _noPathScene = scene;
+                            if (CompassMod.Instance != null)
+                                CompassMod.Instance.Log("No known path inside " + scene + ".");
+                        }
+                        AppendFallback(points, entry, exit);
                     }
-                    points.Clear();
-                    return points;
+                    else
+                    {
+                        if (CompassMod.Instance != null)
+                        {
+                            CompassMod.Instance.Log("No known path inside " + scene + ".");
+                        }
+                        points.Clear();
+                        return points;
+                    }
                 }
                 cursor = exit;
                 haveCursor = true;

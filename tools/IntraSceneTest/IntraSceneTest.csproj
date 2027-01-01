@@ -9,5 +9,6 @@
     <Compile Include="..\..\CompletionistsCompass\Testing\IntraScenePath.cs" />
     <Compile Include="..\..\CompletionistsCompass\Testing\NavGraph.cs" />
     <Compile Include="..\..\CompletionistsCompass\Testing\TopScene.cs" />
+    <Compile Include="..\..\CompletionistsCompass\Map\MapRouteFallback.cs" />
   </ItemGroup>
 </Project>
