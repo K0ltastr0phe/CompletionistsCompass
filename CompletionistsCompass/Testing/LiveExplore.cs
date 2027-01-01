@@ -505,43 +505,119 @@ namespace CompletionistsCompass
             var surfaces = new List<PlatformSurface>();
             float feet = FeetY(hero);
             float originX = hero.transform.position.x;
-            const float reach = 8.5f;
-            PlatformSurface open = null;
-            for (float x = originX - reach; x <= originX + reach; x += 0.45f)
+            foreach (var edge in WalkableEdges())
             {
-                float top;
-                string name;
-                if (!SurfaceBelow(hero, x, feet + 5.7f, out top, out name)) 
-                {
-                    open = null;
-                    continue;
-                }
-                if (top < feet + 0.85f || top > feet + 5.59f || !WalkableTop(x, top))
-                {
-                    open = null;
-                    continue;
-                }
-                if (open != null && Mathf.Abs(open.Top - top) < 0.35f && x - open.MaxX < 0.7f)
-                {
-                    open.MaxX = x;
-                    open.CenterX = (open.MinX + open.MaxX) * 0.5f;
-                    continue;
-                }
-                open = new PlatformSurface
-                {
-                    Name = name,
-                    Top = top,
-                    MinX = x,
-                    MaxX = x,
-                    CenterX = x
-                };
-                surfaces.Add(open);
-            }
-            for (int i = surfaces.Count - 1; i >= 0; i--)
-            {
-                if (surfaces[i].MaxX - surfaces[i].MinX < 0.4f) surfaces.RemoveAt(i);
+                if (edge.Top < feet + 0.85f || edge.Top > feet + 5.59f) continue;
+                if (edge.MaxX < originX - 8.5f || edge.MinX > originX + 8.5f) continue;
+                if (!WalkableTop((edge.MinX + edge.MaxX) * 0.5f, edge.Top)) continue;
+                surfaces.Add(edge);
             }
             return surfaces;
+        }
+
+        private static List<PlatformSurface> WalkableEdges()
+        {
+            var edges = new List<PlatformSurface>();
+            var colliderType = System.Type.GetType("UnityEngine.Collider2D, UnityEngine.Physics2DModule")
+                ?? System.Type.GetType("UnityEngine.Collider2D, UnityEngine");
+            if (colliderType == null) return edges;
+            var found = Object.FindObjectsOfType(colliderType);
+            if (found == null) return edges;
+            foreach (var item in found)
+            {
+                var collider = item as Component;
+                if (collider == null || !IsSolidBlocker(collider)) continue;
+                foreach (var edge in EdgesOf(collider))
+                {
+                    float minX = Mathf.Min(edge.x, edge.z);
+                    float maxX = Mathf.Max(edge.x, edge.z);
+                    if (maxX - minX < 0.45f) continue;
+                    if (Mathf.Abs(edge.y - edge.w) > 0.08f) continue;
+                    float top = (edge.y + edge.w) * 0.5f;
+                    float mid = (minX + maxX) * 0.5f;
+                    if (!SolidJustBelow(mid, top) || SolidJustAbove(mid, top)) continue;
+                    edges.Add(new PlatformSurface
+                    {
+                        Name = SolidName(collider),
+                        Top = top,
+                        MinX = minX,
+                        MaxX = maxX,
+                        CenterX = mid
+                    });
+                }
+            }
+            return edges;
+        }
+
+        private static List<Vector4> EdgesOf(Component collider)
+        {
+            var edges = new List<Vector4>();
+            string type = collider.GetType().Name;
+            if (type.IndexOf("BoxCollider2D", System.StringComparison.Ordinal) >= 0)
+            {
+                float top, minX, maxX, midX;
+                if (!ReadBounds(collider, out top, out minX, out maxX, out midX)) return edges;
+                float bottom = top;
+                try
+                {
+                    var bounds = (Bounds)collider.GetType().GetProperty("bounds").GetValue(collider, null);
+                    bottom = bounds.min.y;
+                }
+                catch { }
+                edges.Add(new Vector4(minX, top, maxX, top));
+                edges.Add(new Vector4(minX, bottom, maxX, bottom));
+                return edges;
+            }
+            try
+            {
+                var pathCountProp = collider.GetType().GetProperty("pathCount");
+                if (pathCountProp != null)
+                {
+                    int paths = (int)pathCountProp.GetValue(collider, null);
+                    var getPath = collider.GetType().GetMethod("GetPath", new[] { typeof(int) });
+                    for (int p = 0; p < paths; p++)
+                        AddPointEdges(edges, getPath.Invoke(collider, new object[] { p }) as System.Array, collider.transform);
+                    return edges;
+                }
+                var pointsProp = collider.GetType().GetProperty("points");
+                if (pointsProp != null)
+                    AddPointEdges(edges, pointsProp.GetValue(collider, null) as System.Array, collider.transform);
+            }
+            catch { }
+            return edges;
+        }
+
+        private static void AddPointEdges(List<Vector4> edges, System.Array points, Transform transform)
+        {
+            if (points == null || points.Length < 2) return;
+            Vector2 prev = PointAt(points, points.Length - 1, transform);
+            for (int i = 0; i < points.Length; i++)
+            {
+                Vector2 next = PointAt(points, i, transform);
+                edges.Add(new Vector4(prev.x, prev.y, next.x, next.y));
+                prev = next;
+            }
+        }
+
+        private static Vector2 PointAt(System.Array points, int index, Transform transform)
+        {
+            Vector2 local = (Vector2)points.GetValue(index);
+            Vector3 world = transform.TransformPoint(new Vector3(local.x, local.y, 0f));
+            return new Vector2(world.x, world.y);
+        }
+
+        private static bool SolidJustBelow(float x, float top)
+        {
+            float hit;
+            string name;
+            return RaycastSolid(new Vector2(x, top - 0.02f), Vector2.down, 0.18f, out hit, out name);
+        }
+
+        private static bool SolidJustAbove(float x, float top)
+        {
+            float hit;
+            string name;
+            return RaycastSolid(new Vector2(x, top + 0.04f), Vector2.up, 0.16f, out hit, out name);
         }
 
         private IEnumerator JumpToPlatform(HeroController hero, PlatformSurface surface, JArray peaks, PlatformAttempt attempt, bool trace)
@@ -675,8 +751,8 @@ namespace CompletionistsCompass
         {
             float up;
             string ignored;
-            if (RaycastSolid(new Vector2(x, top + 0.08f), Vector2.up, 1.5f, out up, out ignored)) return false;
-            return !HeroBoxHits(new Vector2(x, top + 0.08f + 0.75f), 0.46f, 1.5f);
+            if (RaycastSolid(new Vector2(x, top + 0.05f), Vector2.up, 1.4f, out up, out ignored)) return false;
+            return !HeroBoxHits(new Vector2(x, top + 0.05f + 0.7f), 0.46f, 1.35f);
         }
 
         private static bool PickLaunch(HeroController hero, PlatformSurface surface, float floorFeet, out float launchX, out int dir, out string reject)
@@ -747,6 +823,8 @@ namespace CompletionistsCompass
                     }
                 }
                 bool over = x >= surface.MinX - 0.25f && x <= surface.MaxX + 0.25f;
+                if (x > surface.MinX && x < surface.MaxX && feet < surface.Top + 0.05f)
+                    return "arc passes under platform";
                 if (feet > floorFeet + 0.4f && !(over && feet <= surface.Top + 0.7f))
                 {
                     string hit = HeroBoxHitName(new Vector2(x, feet + 0.64f), 0.46f, 1.22f);
@@ -826,36 +904,69 @@ namespace CompletionistsCompass
         {
             var handler = InputHandler.Instance;
             if (handler == null || handler.inputActions == null) yield break;
-            float[] speeds = { 0f, 0.5f, 1f };
-            float[] holds = { 0.7f, 1.2f };
-            for (int side = -1; side <= 1 && !attempt.Landed; side += 2)
+            float[] speeds = { 1f, 0.5f, 0f };
+            float[] holds = { 1.2f, 0.7f };
+            int jumps = 0;
+            string lastBonk = "";
+            int sameBonk = 0;
+            for (int side = -1; side <= 1 && !attempt.Landed && jumps < 10; side += 2)
             {
                 float edge = side < 0 ? surface.MinX : surface.MaxX;
                 int dir = -side;
-                for (float gap = 0.5f; gap <= 6.01f && !attempt.Landed; gap += 0.5f)
+                for (float gap = 0.8f; gap <= 4.01f && !attempt.Landed && jumps < 10; gap += 0.8f)
                 {
                     float launchX = edge + side * gap;
+                    if (launchX > surface.MinX - 0.35f && launchX < surface.MaxX + 0.35f) continue;
                     float floorTop;
                     string floorName;
                     if (!SurfaceBelow(hero, launchX, floorFeet + 0.8f, out floorTop, out floorName)) continue;
                     if (Mathf.Abs(floorTop - floorFeet) > 0.45f) continue;
+                    if (CeilingClearanceAt(launchX, floorFeet) < 1.6f) continue;
                     foreach (float speed in speeds)
                     {
                         foreach (float hold in holds)
                         {
-                            if (attempt.Landed) break;
+                            if (attempt.Landed || jumps >= 10) break;
                             attempt.LaunchX = launchX;
                             attempt.Trace = new JArray();
                             Log("platform fallback " + surface.Name + " launch=" + launchX.ToString("0.00")
                                 + " speed=" + speed.ToString("0.0") + " hold=" + hold.ToString("0.0"));
                             yield return WalkLaunch(hero, launchX);
                             if (Mathf.Abs(hero.transform.position.x - launchX) > 0.55f) continue;
+                            jumps++;
                             yield return JumpToward(hero, surface, dir, speed, hold, peaks, attempt, trace);
+                            string bonk = attempt.Landed ? "" : BonkKey(attempt);
+                            if (!attempt.Landed && bonk == lastBonk)
+                            {
+                                sameBonk++;
+                                if (sameBonk >= 1)
+                                {
+                                    Log("platform fallback stop repeated bonk " + bonk);
+                                    attempt.Blocker = "repeated bonk " + bonk;
+                                    yield break;
+                                }
+                            }
+                            else sameBonk = 0;
+                            lastBonk = bonk;
                         }
                     }
                 }
             }
-            if (!attempt.Landed) attempt.Blocker = "fallback jumps missed " + surface.Name;
+            if (!attempt.Landed && string.IsNullOrEmpty(attempt.Blocker))
+                attempt.Blocker = "fallback jumps missed " + surface.Name + " after " + jumps;
+        }
+
+        private static string BonkKey(PlatformAttempt attempt)
+        {
+            float peak = 0f;
+            foreach (var item in attempt.Trace)
+            {
+                var row = item as JObject;
+                if (row == null) continue;
+                float feet = row.Value<float>("feetY");
+                if (feet > peak) peak = feet;
+            }
+            return peak.ToString("0.00");
         }
 
         private IEnumerator WalkLaunch(HeroController hero, float launchX)

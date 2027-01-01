@@ -8,9 +8,8 @@ static class LaunchSearch
     public static void AssertLaunches()
     {
         var scene = Dump.Load(FindFixture());
+        scene.AssertTops();
         Check(scene, "plat_float_09", 146.13f, 147.98f, 12.96f, 141.0f, 10.80f);
-        Check(scene, "Chunk 0 1", 51.0f, 57.0f, 15.0f, 48.0f, 10.02f);
-        Check(scene, "Chunk 0 2", 64.0f, 86.0f, 14.0f, 62.0f, 10.02f);
         Check(scene, "plat_float_18", 149.65f, 152.16f, 16.96f, 147.05f, 12.96f);
         Console.WriteLine("launch search ok");
     }
@@ -49,6 +48,7 @@ static class LaunchSearch
     {
         readonly List<Seg> segs = new List<Seg>();
         readonly List<Box> boxes = new List<Box>();
+        readonly List<Poly> polys = new List<Poly>();
 
         public static Dump Load(string path)
         {
@@ -73,18 +73,80 @@ static class LaunchSearch
                 if (!collider.TryGetProperty("points", out var points) || points.GetArrayLength() < 2) continue;
                 float px = 0f, py = 0f;
                 bool first = true;
-                float fx = 0f, fy = 0f;
+                var poly = new Poly { Name = name };
                 foreach (var point in points.EnumerateArray())
                 {
                     float x = point[0].GetSingle();
                     float y = point[1].GetSingle();
+                    poly.Add(x, y);
                     if (!first) dump.segs.Add(new Seg { Name = name, X1 = px, Y1 = py, X2 = x, Y2 = y });
-                    else { fx = x; fy = y; first = false; }
+                    first = false;
                     px = x;
                     py = y;
                 }
+                if (poly.Count >= 3) dump.polys.Add(poly);
             }
             return dump;
+        }
+
+        public void AssertTops()
+        {
+            var tops = WalkableTops();
+            Console.WriteLine("walkable tops " + tops.Count);
+            if (!HasTop(tops, "plat_float_09", 12.96f))
+                throw new Exception("plat_float_09 top y=12.96 was not classified as a walkable top");
+            if (HasTop(tops, "Chunk 0 1", 14.0f))
+                throw new Exception("Chunk 0 1 y=14 is a ceiling underside, not a walkable top");
+            if (HasTop(tops, "Chunk 0 2", 14.0f))
+                throw new Exception("Chunk 0 2 y=14 is a ceiling underside, not a walkable top");
+        }
+
+        static bool HasTop(List<Top> tops, string name, float y)
+        {
+            foreach (var top in tops)
+            {
+                if (top.Name.IndexOf(name, StringComparison.Ordinal) >= 0 && Math.Abs(top.Y - y) < 0.08f)
+                    return true;
+            }
+            return false;
+        }
+
+        List<Top> WalkableTops()
+        {
+            var tops = new List<Top>();
+            foreach (var seg in segs)
+            {
+                if (Math.Abs(seg.Y1 - seg.Y2) > 0.08f) continue;
+                float minX = Math.Min(seg.X1, seg.X2);
+                float maxX = Math.Max(seg.X1, seg.X2);
+                if (maxX - minX < 0.45f) continue;
+                float y = (seg.Y1 + seg.Y2) * 0.5f;
+                float mid = (minX + maxX) * 0.5f;
+                if (!InsideSolid(mid, y - 0.08f) || InsideSolid(mid, y + 0.12f)) continue;
+                if (InsideSolid(mid, y + 0.7f)) continue;
+                tops.Add(new Top { Name = seg.Name, Y = y, MinX = minX, MaxX = maxX });
+            }
+            foreach (var box in boxes)
+            {
+                float mid = (box.MinX + box.MaxX) * 0.5f;
+                if (box.MaxX - box.MinX < 0.45f) continue;
+                if (InsideSolid(mid, box.MaxY + 0.12f)) continue;
+                tops.Add(new Top { Name = box.Name, Y = box.MaxY, MinX = box.MinX, MaxX = box.MaxX });
+            }
+            return tops;
+        }
+
+        bool InsideSolid(float x, float y)
+        {
+            foreach (var box in boxes)
+            {
+                if (x >= box.MinX && x <= box.MaxX && y >= box.MinY && y <= box.MaxY) return true;
+            }
+            foreach (var poly in polys)
+            {
+                if (poly.Contains(x, y)) return true;
+            }
+            return false;
         }
 
         public bool FindLaunch(float minX, float maxX, float top, float feet, List<string> reasons, out float launch, out int dir)
@@ -162,6 +224,7 @@ static class LaunchSearch
                     }
                 }
                 bool over = x >= minX - 0.2f && x <= maxX + 0.2f;
+                if (x > minX && x < maxX && y < top + 0.05f) return "arc passes under platform";
                 if (y > feet + 0.4f && !(over && y <= top + 0.7f))
                 {
                     string hit = BoxHit(x, y, minX, maxX, top, feet);
@@ -309,5 +372,33 @@ static class LaunchSearch
     {
         public string Name;
         public float MinX, MaxX, MinY, MaxY;
+    }
+
+    sealed class Top
+    {
+        public string Name;
+        public float Y, MinX, MaxX;
+    }
+
+    sealed class Poly
+    {
+        public string Name;
+        readonly List<float> xy = new List<float>();
+        public int Count { get { return xy.Count / 2; } }
+        public void Add(float x, float y) { xy.Add(x); xy.Add(y); }
+        public bool Contains(float x, float y)
+        {
+            bool inside = false;
+            int n = Count;
+            int j = n - 1;
+            for (int i = 0; i < n; i++)
+            {
+                float xi = xy[i * 2], yi = xy[i * 2 + 1];
+                float xj = xy[j * 2], yj = xy[j * 2 + 1];
+                if ((yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi + 0.0000001f) + xi) inside = !inside;
+                j = i;
+            }
+            return inside;
+        }
     }
 }
