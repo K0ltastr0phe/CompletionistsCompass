@@ -156,6 +156,22 @@ static class Program
                 samples.Add(new NavSample { X = x, Y = y, LowCeiling = low });
             }
         }
+        var hazards = new List<NavHazard>();
+        if (root.TryGetProperty("hazards", out var hazardList))
+        {
+            foreach (var hazard in hazardList.EnumerateArray())
+            {
+                hazards.Add(new NavHazard
+                {
+                    X0 = hazard.GetProperty("x0").GetSingle(),
+                    Y0 = hazard.GetProperty("y0").GetSingle(),
+                    X1 = hazard.GetProperty("x1").GetSingle(),
+                    Y1 = hazard.GetProperty("y1").GetSingle(),
+                    Pogo = !hazard.TryGetProperty("pogo", out var pogo) || pogo.GetBoolean()
+                });
+            }
+        }
+        NavGraph.DropHazardSamples(samples, hazards);
         var merged = NavGraph.Merge(samples);
         var world = NavGraph.Build(merged, NavPhysics.Default(), samples);
         var solids = new List<NavSolid>();
@@ -182,40 +198,54 @@ static class Program
             });
         }
         NavGraph.PruneBlockedArcs(world, solids, NavPhysics.Default());
+        NavGraph.PruneHazardArcs(world, hazards, NavPhysics.Default());
         var doors = new List<float>();
         foreach (var door in root.GetProperty("doors").EnumerateArray()) doors.Add(door.GetProperty("x").GetSingle());
         NavGraph.AddBreaks(world, doors);
+        var noPogo = NavGraph.FindPath(world, spawnX, spawnY, shinyX, shinyY);
+        Assert(noPogo.Count == 0, "without a pogo the spike pit leaves the shiny disconnected");
+        NavGraph.AddPogos(world, hazards, NavPhysics.Default());
         NavGraph.KeepReachable(world, spawnX, spawnY);
         for (int i = 0; i < world.Nodes.Count; i++)
         {
             Assert(NavGraph.StandingClear(world.Nodes[i].X, world.Nodes[i].Y, solids), "no node is inside terrain");
+            Assert(!NavGraph.OverlapsHazard(world.Nodes[i].X, world.Nodes[i].Y, hazards), "no standing node sits on a spike hazard");
             foreach (var edge in world.Edges[i])
             {
                 float rise = world.Nodes[edge.To].Y - world.Nodes[i].Y;
                 Assert(rise <= 5.5f, "no edge rises more than the max jump height");
+                Assert(edge.Action != "dash" && edge.Action != "claw", "the opening route uses no dash or claw");
             }
         }
         var route = NavGraph.FindPath(world, spawnX, spawnY, shinyX, shinyY);
         Assert(route.Count > 1, "A* from spawn is non-empty with every Tute Door intact");
         Assert(route.Count > 1, "A* from the Tutorial_01 spawn reaches the Fury shiny");
         bool past = false;
+        bool pogoed = false;
         for (int i = 0; i < route.Count; i++)
         {
             if (world.Nodes[route[i]].X > 170f) past = true;
             Assert(world.Nodes[route[i]].Y < 20f, "the Tutorial_01 path stays below the roof colliders");
             if (i == 0) continue;
             string action = NavGraph.ActionBetween(world, route[i - 1], route[i]);
+            if (action == "pogo") pogoed = true;
+            Assert(action != "dash" && action != "claw", "the shiny path uses no dash or claw");
             Assert(!(action == "jump" && world.Nodes[route[i - 1]].LowCeiling), "the path never plans a jump under a ceiling");
             if (action == "jump" || action == "drop")
             {
                 var a = world.Nodes[route[i - 1]];
                 var b = world.Nodes[route[i]];
                 Assert(NavGraph.ArcClear(a.X, a.Y, b.X, b.Y, action, solids, NavPhysics.Default()), "no planned edge intersects terrain");
+                Assert(!NavGraph.ArcHitsHazard(a.X, a.Y, b.X, b.Y, action, hazards, NavPhysics.Default()), "no planned jump or drop crosses the spike pit");
             }
         }
         Assert(past, "the Fury path passes a point with x>170");
+        Assert(pogoed, "A* reaches the shiny using pogo edges");
         var end = world.Nodes[route[route.Count - 1]];
         Assert(Math.Abs(end.X - shinyX) < 1.2f, "the path ends at the Fury shiny");
+        bool disconnected;
+        var fallback = NavGraph.FindPathOrNearest(world, spawnX, spawnY, shinyX, 0f, null, out disconnected);
+        Assert(fallback.Count > 0, "a disconnected goal still walks to the nearest reachable node");
         Console.WriteLine("tutorial01 geometry path " + route.Count + " shiny " + shinyX.ToString("0.00"));
     }
 

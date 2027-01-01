@@ -12,7 +12,9 @@ namespace CompletionistsCompass
     {
         private const int TerrainMask = (1 << 8) | (1 << 18);
         private static NavWorld _world;
+        private static List<NavHazard> _hazards = new List<NavHazard>();
         private static string _scene = "";
+        private static string _emptyLog = "";
         private static float _builtAt = -999f;
         private static List<int> _path = new List<int>();
         private static int _pathIndex;
@@ -48,6 +50,8 @@ namespace CompletionistsCompass
             if (hero.RUN_SPEED > 0.1f) physics.RunSpeed = hero.RUN_SPEED;
             if (hero.JUMP_SPEED > 0.1f) physics.JumpSpeed = hero.JUMP_SPEED;
             if (hero.JUMP_STEPS > 0) physics.JumpSteps = hero.JUMP_STEPS;
+            if (hero.BOUNCE_VELOCITY > 0.1f) physics.BounceVelocity = hero.BOUNCE_VELOCITY;
+            if (hero.BOUNCE_TIME > 0.01f) physics.BounceTime = hero.BOUNCE_TIME;
             float gravityScale = hero.DEFAULT_GRAVITY > 0.05f ? hero.DEFAULT_GRAVITY : 0.79f;
             physics.Gravity = 9.81f * gravityScale;
             physics.Dt = Time.fixedDeltaTime > 0.001f ? Time.fixedDeltaTime : 0.02f;
@@ -146,15 +150,39 @@ namespace CompletionistsCompass
             }
             if (_path.Count == 0 || _pathIndex >= _path.Count || (goal - _plannedGoal).sqrMagnitude > 1f)
             {
-                _path = NavGraph.FindPath(_world, pos.x, FeetY(hero), goal.x, goal.y, FailedEdges);
+                bool disconnected;
+                _path = NavGraph.FindPathOrNearest(_world, pos.x, FeetY(hero), goal.x, goal.y, FailedEdges, out disconnected);
                 _pathIndex = 0;
                 _plannedGoal = goal;
                 _edgeKeyNow = "";
+                if (disconnected && EdgeLog != null)
+                {
+                    string note = "goal disconnected " + ExplainEmpty(new Vector3(pos.x, FeetY(hero), 0f), goal);
+                    if (_path.Count > 0)
+                    {
+                        var near = _world.Nodes[_path[_path.Count - 1]];
+                        note += " fallback " + near.X.ToString("0.00") + "," + near.Y.ToString("0.00");
+                    }
+                    if (note != _emptyLog)
+                    {
+                        EdgeLog(note);
+                        _emptyLog = note;
+                    }
+                }
+                else if (!disconnected) _emptyLog = "";
             }
             if (_path.Count == 0)
             {
-                if (EdgeLog != null) EdgeLog("empty path " + ExplainEmpty(new Vector3(pos.x, FeetY(hero), 0f), goal));
-                SteerFallback(hero, goal);
+                if (EdgeLog != null)
+                {
+                    string note = "empty path " + ExplainEmpty(new Vector3(pos.x, FeetY(hero), 0f), goal);
+                    if (note != _emptyLog)
+                    {
+                        EdgeLog(note);
+                        _emptyLog = note;
+                    }
+                }
+                SteerFallback(hero, NearestReachablePoint(hero, goal));
                 return;
             }
             float feet = FeetY(hero);
@@ -181,7 +209,7 @@ namespace CompletionistsCompass
                 LogEdge("start", hero, waypoint, _followAction);
                 return;
             }
-            else if (Time.realtimeSinceStartup - _edgeStarted > 2f && (pos - _edgePos).sqrMagnitude < 0.04f)
+            else if (Time.realtimeSinceStartup - _edgeStarted > (_followAction == "pogo" ? 4.5f : 2f) && (pos - _edgePos).sqrMagnitude < 0.04f)
             {
                 FailedEdges.Add(_edgeKeyNow);
                 if (FailedEdgeLog != null) FailedEdgeLog(_edgeKeyNow + " at " + pos.x.ToString("0.00") + "," + pos.y.ToString("0.00"));
@@ -208,18 +236,30 @@ namespace CompletionistsCompass
             var samples = SampleFloors();
             SampleColliderSurfaces(samples);
             var solids = CollectSolids();
+            _hazards = CollectHazards();
+            NavGraph.DropHazardSamples(samples, _hazards);
             for (int i = samples.Count - 1; i >= 0; i--)
             {
                 if (!NavGraph.StandingClear(samples[i].X, samples[i].Y, solids)) samples.RemoveAt(i);
             }
+            var physics = ReadPhysics();
             var platforms = NavGraph.Merge(samples);
-            _world = NavGraph.Build(platforms, ReadPhysics(), samples);
-            NavGraph.PruneBlockedArcs(_world, solids, ReadPhysics());
+            _world = NavGraph.Build(platforms, physics, samples);
+            NavGraph.PruneBlockedArcs(_world, solids, physics);
+            NavGraph.PruneHazardArcs(_world, _hazards, physics);
             NavGraph.AddBreaks(_world, CollectDoorXs());
+            NavGraph.AddPogos(_world, _hazards, physics);
             var hero = HeroController.instance;
             if (hero != null) NavGraph.KeepReachable(_world, hero.transform.position.x, FeetY(hero));
             _path.Clear();
             _pathIndex = 0;
+        }
+
+        public static void Repath()
+        {
+            _path.Clear();
+            _pathIndex = 0;
+            _edgeKeyNow = "";
         }
 
         public static void FailCurrentEdge()
@@ -247,7 +287,8 @@ namespace CompletionistsCompass
         {
             EnsureGraph();
             if (_world == null) return "";
-            var path = NavGraph.FindPath(_world, from.x, from.y, goal.x, goal.y, FailedEdges);
+            bool disconnected;
+            var path = NavGraph.FindPathOrNearest(_world, from.x, from.y, goal.x, goal.y, FailedEdges, out disconnected);
             var parts = new List<string>();
             for (int i = 0; i < path.Count; i++)
             {
@@ -320,7 +361,7 @@ namespace CompletionistsCompass
                     float bottom;
                     if (!RaycastDown(new Vector2(x, cursor), cursor - (minY - 2f), out hit, out name, out bottom)) break;
                     float headroom = ceilingBottom - hit.y;
-                    if (headroom >= physics.KnightHeight)
+                    if (headroom >= physics.KnightHeight && !HazardNamed(name))
                     {
                         samples.Add(new NavSample { X = x, Y = hit.y });
                     }
@@ -476,6 +517,7 @@ namespace CompletionistsCompass
                             Vector2 hit;
                             string name;
                             bool ceiling = Raycast(new Vector3(x, y + 0.2f, 0f), Vector2.up, physics.KnightHeight, out hit, out name);
+                            if (HazardNamed(item.name)) continue;
                             if (ceiling) samples.Add(new NavSample { X = x, Y = y, LowCeiling = true });
                             else samples.Add(new NavSample { X = x, Y = y });
                         }
@@ -566,6 +608,10 @@ namespace CompletionistsCompass
             {
                 Hold(actions.jump, false);
                 if (Math.Abs(waypoint.x - pos.x) <= 1.2f) Hold(actions.attack, (Time.frameCount / 4) % 2 == 0);
+            }
+            else if (action == "pogo")
+            {
+                DrivePogo(hero, actions, waypoint);
             }
             else if (action == "drop")
             {
@@ -678,6 +724,189 @@ namespace CompletionistsCompass
             Hold(actions.attack, drop && !hero.cState.onGround && (Time.frameCount / 5) % 2 == 0);
             if (right) Face(hero, 1f);
             if (left) Face(hero, -1f);
+        }
+
+        public static bool HazardAhead(Vector3 pos, bool towardRight)
+        {
+            if (_hazards == null) return false;
+            float x = pos.x + (towardRight ? 1.2f : -1.2f);
+            return NavGraph.OverlapsHazard(x, pos.y - 1.4f, _hazards) || NavGraph.OverlapsHazard(pos.x, pos.y - 1.4f, _hazards);
+        }
+
+        private static Vector3 NearestReachablePoint(HeroController hero, Vector3 goal)
+        {
+            if (_world == null || hero == null) return goal;
+            bool disconnected;
+            var path = NavGraph.FindPathOrNearest(_world, hero.transform.position.x, FeetY(hero), goal.x, goal.y, FailedEdges, out disconnected);
+            if (path.Count == 0) return goal;
+            var node = _world.Nodes[path[path.Count - 1]];
+            return new Vector3(node.X, node.Y, 0f);
+        }
+
+        private static void DrivePogo(HeroController hero, HeroActions actions, Vector3 waypoint)
+        {
+            if (hero == null || actions == null) return;
+            Vector3 pos = hero.transform.position;
+            float feet = FeetY(hero);
+            float vy = ReadVelocityY(hero);
+            bool right = waypoint.x > pos.x + 0.15f;
+            bool left = waypoint.x < pos.x - 0.15f;
+            Hold(actions.right, right);
+            Hold(actions.left, left);
+            if (hero.cState.onGround)
+            {
+                BeginHoldJump();
+                Hold(actions.jump, true);
+                Hold(actions.down, false);
+                Hold(actions.attack, false);
+                return;
+            }
+            Hold(actions.jump, Time.realtimeSinceStartup < _jumpHoldUntil);
+            bool slash = !hero.cState.bouncing && vy < 1.2f && (HazardInDownslash(pos.x, feet) || HazardBelow(pos.x, feet));
+            Hold(actions.down, slash || vy < 0f);
+            Hold(actions.attack, slash && (Time.frameCount / 3) % 2 == 0);
+            if (slash && EdgeLog != null && Time.frameCount % 12 == 0)
+            {
+                EdgeLog("pogo slash at " + pos.x.ToString("0.00") + "," + feet.ToString("0.00") + " vy=" + vy.ToString("0.00"));
+            }
+        }
+
+        private static bool HazardInDownslash(float x, float feet)
+        {
+            if (_hazards == null) return false;
+            for (int i = 0; i < _hazards.Count; i++)
+            {
+                var hazard = _hazards[i];
+                if (!hazard.Pogo) continue;
+                float x0 = Math.Min(hazard.X0, hazard.X1) - 0.35f;
+                float x1 = Math.Max(hazard.X0, hazard.X1) + 0.35f;
+                float top = Math.Max(hazard.Y0, hazard.Y1);
+                if (x < x0 || x > x1) continue;
+                // DownSlash reaches about 1.6 units below the feet.
+                if (feet >= top - 0.15f && feet <= top + 1.7f) return true;
+            }
+            return false;
+        }
+
+        private static bool HazardBelow(float x, float feet)
+        {
+            if (_hazards == null) return false;
+            for (int i = 0; i < _hazards.Count; i++)
+            {
+                var hazard = _hazards[i];
+                if (!hazard.Pogo) continue;
+                float x0 = Math.Min(hazard.X0, hazard.X1);
+                float x1 = Math.Max(hazard.X0, hazard.X1);
+                float top = Math.Max(hazard.Y0, hazard.Y1);
+                if (x < x0 - 0.2f || x > x1 + 0.2f) continue;
+                if (feet > top && feet < top + 3.4f) return true;
+            }
+            return false;
+        }
+
+        private static float ReadVelocityY(HeroController hero)
+        {
+            try
+            {
+                var body = hero.gameObject.GetComponent("Rigidbody2D");
+                if (body == null) return 0f;
+                var vel = (Vector2)body.GetType().GetProperty("velocity").GetValue(body, null);
+                return vel.y;
+            }
+            catch
+            {
+                return 0f;
+            }
+        }
+
+        private static List<NavHazard> CollectHazards()
+        {
+            var hazards = new List<NavHazard>();
+            var all = UnityEngine.Object.FindObjectsOfType<Transform>();
+            if (all == null) return hazards;
+            foreach (var item in all)
+            {
+                if (item == null || !item.gameObject.activeInHierarchy) continue;
+                bool pogo;
+                if (!IsHazardObject(item.gameObject, out pogo)) continue;
+                Bounds bounds;
+                if (!TryHazardBounds(item.gameObject, out bounds)) continue;
+                if (bounds.size.x > 40f || bounds.size.y > 30f) continue;
+                hazards.Add(new NavHazard
+                {
+                    X0 = bounds.min.x,
+                    Y0 = bounds.min.y,
+                    X1 = bounds.max.x,
+                    Y1 = bounds.max.y,
+                    Pogo = pogo
+                });
+            }
+            return hazards;
+        }
+
+        private static bool IsHazardObject(GameObject go, out bool pogo)
+        {
+            pogo = false;
+            if (go == null) return false;
+            var damage = go.GetComponent<DamageHero>();
+            if (damage != null && damage.hazardType == (int)GlobalEnums.HazardType.SPIKES)
+            {
+                pogo = true;
+                return true;
+            }
+            if (damage != null && (damage.hazardType == (int)GlobalEnums.HazardType.ACID || damage.hazardType == (int)GlobalEnums.HazardType.LAVA || damage.hazardType == (int)GlobalEnums.HazardType.PIT))
+            {
+                return true;
+            }
+            string layer = "";
+            try { layer = LayerMask.LayerToName(go.layer) ?? ""; } catch { layer = ""; }
+            string tag = "";
+            try { tag = go.tag ?? ""; } catch { tag = ""; }
+            if (HazardNamed(layer) || HazardNamed(tag) || HazardNamed(go.name))
+            {
+                pogo = HazardNamed(go.name) || HazardNamed(layer) || HazardNamed(tag);
+                if (go.name.IndexOf("Acid", StringComparison.OrdinalIgnoreCase) >= 0) pogo = false;
+                return true;
+            }
+            foreach (var component in go.GetComponents<Component>())
+            {
+                if (component == null) continue;
+                string type = component.GetType().Name;
+                if (type.IndexOf("TinkEffect", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    pogo = true;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool HazardNamed(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            return name.IndexOf("Spike", StringComparison.OrdinalIgnoreCase) >= 0
+                || name.IndexOf("Hazard", StringComparison.OrdinalIgnoreCase) >= 0
+                || name.IndexOf("Tink", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static bool TryHazardBounds(GameObject go, out Bounds bounds)
+        {
+            bounds = new Bounds(go.transform.position, Vector3.zero);
+            bool any = false;
+            foreach (var component in go.GetComponents<Component>())
+            {
+                if (component == null) continue;
+                if (component.GetType().Name.IndexOf("Collider2D", StringComparison.Ordinal) < 0) continue;
+                var enabled = component.GetType().GetProperty("enabled");
+                if (enabled != null && !(bool)enabled.GetValue(component, null)) continue;
+                var boundsProp = component.GetType().GetProperty("bounds");
+                if (boundsProp == null) continue;
+                var next = (Bounds)boundsProp.GetValue(component, null);
+                if (!any) bounds = next;
+                else bounds.Encapsulate(next);
+                any = true;
+            }
+            return any;
         }
 
         private static void SteerFallback(HeroController hero, Vector3 goal)
