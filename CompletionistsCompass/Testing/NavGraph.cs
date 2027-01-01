@@ -74,6 +74,7 @@ namespace CompletionistsCompass
     {
         public float X;
         public float Y;
+        public bool LowCeiling;
     }
 
     internal sealed class NavPlatform
@@ -89,6 +90,7 @@ namespace CompletionistsCompass
         public float X;
         public float Y;
         public int Platform;
+        public bool LowCeiling;
     }
 
     internal sealed class NavEdge
@@ -190,6 +192,11 @@ namespace CompletionistsCompass
 
         public static NavWorld Build(IList<NavPlatform> platforms, NavPhysics physics)
         {
+            return Build(platforms, physics, null);
+        }
+
+        public static NavWorld Build(IList<NavPlatform> platforms, NavPhysics physics, IList<NavSample> samples)
+        {
             var world = new NavWorld();
             if (platforms == null) return world;
             for (int p = 0; p < platforms.Count; p++)
@@ -211,6 +218,7 @@ namespace CompletionistsCompass
                 }
             }
 
+            MarkLowCeilings(world, samples);
             float jumpHeight = physics.JumpHeight();
             for (int i = 0; i < world.Nodes.Count; i++)
             {
@@ -222,6 +230,7 @@ namespace CompletionistsCompass
                     float dx = b.X - a.X;
                     float dy = b.Y - a.Y;
                     float adx = Math.Abs(dx);
+                    if (a.LowCeiling && dy > 0.35f) continue;
                     if (a.Platform == b.Platform && adx <= SampleStep * 1.6f && Math.Abs(dy) <= HeightJoin)
                     {
                         AddEdge(world, i, j, "walk", adx);
@@ -241,7 +250,7 @@ namespace CompletionistsCompass
                     {
                         AddEdge(world, i, j, "drop", adx + 0.3f);
                     }
-                    else if (Math.Abs(dy) <= 0.35f && adx > SampleStep * 1.6f && adx <= physics.RunSpeed * physics.AirTime(0.2f))
+                    else if (!a.LowCeiling && Math.Abs(dy) <= 0.35f && adx > SampleStep * 1.6f && adx <= physics.RunSpeed * physics.AirTime(0.2f))
                     {
                         AddEdge(world, i, j, "jump", adx + 0.5f);
                     }
@@ -251,6 +260,16 @@ namespace CompletionistsCompass
         }
 
         public static List<int> FindPath(NavWorld world, float startX, float startY, float goalX, float goalY)
+        {
+            return FindPath(world, startX, startY, goalX, goalY, null);
+        }
+
+        public static string EdgeKey(int from, int to)
+        {
+            return from + ">" + to;
+        }
+
+        public static List<int> FindPath(NavWorld world, float startX, float startY, float goalX, float goalY, HashSet<string> blocked)
         {
             var path = new List<int>();
             if (world == null || world.Nodes.Count == 0) return path;
@@ -297,6 +316,7 @@ namespace CompletionistsCompass
                 for (int e = 0; e < edges.Count; e++)
                 {
                     int next = edges[e].To;
+                    if (blocked != null && blocked.Contains(EdgeKey(current, next))) continue;
                     if (closed[next]) continue;
                     float tentative = gScore[current] + edges[e].Cost;
                     if (tentative + 0.0001f < gScore[next])
@@ -335,6 +355,24 @@ namespace CompletionistsCompass
         public static bool JumpArcHitsCeiling(float startY, float ceilingY, NavPhysics physics)
         {
             return startY + physics.JumpHeight() > ceilingY + 0.05f && ceilingY - startY < physics.KnightHeight + 0.2f;
+        }
+
+        private static void MarkLowCeilings(NavWorld world, IList<NavSample> samples)
+        {
+            if (samples == null) return;
+            for (int i = 0; i < world.Nodes.Count; i++)
+            {
+                var node = world.Nodes[i];
+                for (int s = 0; s < samples.Count; s++)
+                {
+                    if (!samples[s].LowCeiling) continue;
+                    if (Math.Abs(samples[s].X - node.X) <= SampleStep && Math.Abs(samples[s].Y - node.Y) <= HeightJoin)
+                    {
+                        node.LowCeiling = true;
+                        break;
+                    }
+                }
+            }
         }
 
         private static float FallTime(float drop, NavPhysics physics)

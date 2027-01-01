@@ -460,6 +460,9 @@ namespace CompletionistsCompass
             RoomNav.Rebuild();
             Log("Nav graph nodes " + RoomNav.NodeCount);
             Vector3 start = HeroController.instance != null ? HeroController.instance.transform.position : Vector3.zero;
+            Transform startShiny = FindNamed(new[] { "Shiny Item" });
+            Vector3 startGoal = startShiny != null ? startShiny.position : start + Vector3.right * 8f;
+            Log("Nav path " + RoomNav.DescribePath(start, startGoal));
             float walkStarted = Time.realtimeSinceStartup;
             float lastProgress = Time.realtimeSinceStartup;
             Vector3 lastPos = start;
@@ -491,7 +494,9 @@ namespace CompletionistsCompass
                 Vector3 goal = shiny != null ? shiny.position : pos + Vector3.right * 8f;
                 if (shiny != null && Vector3.Distance(pos, shiny.position) <= 1.2f)
                 {
-                    rooms.Add(RoomResult(scene, path.Count > 1, false, path, stuck, diverged, "reached shiny"));
+                    var reached = RoomResult(scene, path.Count > 1, false, path, stuck, diverged, "reached shiny");
+                    RoomNav.WriteGraph(reached);
+                    rooms.Add(reached);
                     yield break;
                 }
                 HealthManager enemy = FindEnemyOnPath(pos, goal, 3f);
@@ -563,6 +568,7 @@ namespace CompletionistsCompass
                             WriteFailureDump(scene, pos, stuck, "breakable did not break");
                             var failed = RoomResult(scene, false, true, path, stuck, diverged, "breakable did not break");
                             failed["replans"] = replanLog;
+                            RoomNav.WriteGraph(failed);
                             rooms.Add(failed);
                             yield break;
                         }
@@ -604,10 +610,14 @@ namespace CompletionistsCompass
                     {
                         failedJumps++;
                         replans++;
-                        string jumpRetry = failedJumps >= 3 ? "running-jump" : "full-jump";
+                        bool ceiling = RoomNav.CeilingAbove(pos);
+                        string jumpRetry = ceiling ? "nav-repath" : (failedJumps >= 3 ? "running-jump" : "full-jump");
                         replanLog.Add(jumpRetry);
                         Log("Replan " + replans + " action " + jumpRetry + " from x=" + pos.x.ToString("0.00"));
-                        yield return FullJumpAttempt(hero, goal.x >= pos.x, failedJumps >= 3);
+                        Log("Nav path " + RoomNav.DescribePath(pos, goal));
+                        if (ceiling) RoomNav.FailCurrentEdge();
+                        else yield return FullJumpAttempt(hero, goal.x >= pos.x, failedJumps >= 3);
+                        if (ceiling) RoomNav.Follow(hero, goal);
                         lastProgress = Time.realtimeSinceStartup;
                         lastPos = hero.transform.position;
                         action = "";
@@ -616,6 +626,7 @@ namespace CompletionistsCompass
                             WriteFailureDump(scene, hero.transform.position, stuck, "stuck in room");
                             var failedJump = RoomResult(scene, false, true, path, stuck, diverged, "stuck in room");
                             failedJump["replans"] = replanLog;
+                            RoomNav.WriteGraph(failedJump);
                             rooms.Add(failedJump);
                             yield break;
                         }
@@ -671,13 +682,9 @@ namespace CompletionistsCompass
                 {
                     Steer(hero, new Vector3(pos.x + (goal.x >= pos.x ? 1.6f : -1.6f), pos.y - 2f, 0f));
                 }
-                else if (RoomNav.CeilingAbove(pos) || (shiny != null && Math.Abs(shiny.position.y - pos.y) > 1.6f))
-                {
-                    RoomNav.Follow(hero, goal);
-                }
                 else
                 {
-                    SteerKingsPass(hero, shiny);
+                    RoomNav.Follow(hero, goal);
                 }
                 yield return null;
             }
@@ -686,6 +693,7 @@ namespace CompletionistsCompass
             WriteFailureDump(scene, timeoutPos, stuck, "in-room walk timed out");
             var timed = RoomResult(scene, false, true, path, stuck, diverged, "in-room walk timed out");
             timed["replans"] = replanLog;
+            RoomNav.WriteGraph(timed);
             rooms.Add(timed);
         }
 

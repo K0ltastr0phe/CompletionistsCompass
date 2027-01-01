@@ -22,7 +22,7 @@ namespace CompletionistsCompass
 
         public override string GetVersion()
         {
-            return "0.1.32";
+            return "0.1.33";
         }
 
         public bool ToggleButtonInsideMenu => false;

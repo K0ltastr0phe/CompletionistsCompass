@@ -17,6 +17,9 @@ namespace CompletionistsCompass
         private static List<int> _path = new List<int>();
         private static int _pathIndex;
         private static string _followAction = "walk";
+        private static readonly HashSet<string> FailedEdges = new HashSet<string>();
+        private static int _edgeFails;
+        private static string _edgeKey = "";
 
         public static string FollowAction
         {
@@ -137,7 +140,7 @@ namespace CompletionistsCompass
             }
             if (_path.Count == 0 || _pathIndex >= _path.Count || Vector3.Distance(pos, goal) > 0.4f && NeedsRepath(pos, goal))
             {
-                _path = NavGraph.FindPath(_world, pos.x, pos.y, goal.x, goal.y);
+                _path = NavGraph.FindPath(_world, pos.x, pos.y, goal.x, goal.y, FailedEdges);
                 _pathIndex = 0;
             }
             if (_path.Count == 0)
@@ -175,10 +178,60 @@ namespace CompletionistsCompass
             _scene = GameManager.instance != null ? GameManager.instance.sceneName : "";
             _builtAt = Time.realtimeSinceStartup;
             var samples = SampleFloors();
+            SampleColliderSurfaces(samples);
             var platforms = NavGraph.Merge(samples);
-            _world = NavGraph.Build(platforms, ReadPhysics());
+            _world = NavGraph.Build(platforms, ReadPhysics(), samples);
             _path.Clear();
             _pathIndex = 0;
+        }
+
+        public static void FailCurrentEdge()
+        {
+            if (_world == null || _path.Count < 2) return;
+            int from = _path[Math.Min(_pathIndex, _path.Count - 2)];
+            int to = _path[Math.Min(_pathIndex + 1, _path.Count - 1)];
+            string key = NavGraph.EdgeKey(from, to);
+            if (key == _edgeKey) _edgeFails++;
+            else
+            {
+                _edgeKey = key;
+                _edgeFails = 1;
+            }
+            if (_edgeFails >= 2) FailedEdges.Add(key);
+            _path.Clear();
+            _pathIndex = 0;
+        }
+
+        public static string DescribePath(Vector3 from, Vector3 goal)
+        {
+            EnsureGraph();
+            if (_world == null) return "";
+            var path = NavGraph.FindPath(_world, from.x, from.y, goal.x, goal.y, FailedEdges);
+            var parts = new List<string>();
+            for (int i = 0; i < path.Count; i++)
+            {
+                var node = _world.Nodes[path[i]];
+                parts.Add(node.X.ToString("0.00") + "," + node.Y.ToString("0.00"));
+            }
+            return string.Join(" ", parts.ToArray());
+        }
+
+        public static void WriteGraph(Newtonsoft.Json.Linq.JObject room)
+        {
+            if (room == null || _world == null) return;
+            var nodes = new Newtonsoft.Json.Linq.JArray();
+            var edges = new Newtonsoft.Json.Linq.JArray();
+            for (int i = 0; i < _world.Nodes.Count; i++)
+            {
+                var node = _world.Nodes[i];
+                nodes.Add(new Newtonsoft.Json.Linq.JObject { ["x"] = node.X, ["y"] = node.Y, ["lowCeiling"] = node.LowCeiling });
+                foreach (var edge in _world.Edges[i])
+                {
+                    edges.Add(new Newtonsoft.Json.Linq.JObject { ["from"] = i, ["to"] = edge.To, ["action"] = edge.Action });
+                }
+            }
+            room["navNodes"] = nodes;
+            room["navEdges"] = edges;
         }
 
         public static int NodeCount
@@ -223,6 +276,44 @@ namespace CompletionistsCompass
                 }
             }
             return samples;
+        }
+
+        private static void SampleColliderSurfaces(List<NavSample> samples)
+        {
+            var all = UnityEngine.Object.FindObjectsOfType<Transform>();
+            if (all == null) return;
+            var physics = ReadPhysics();
+            foreach (var item in all)
+            {
+                if (item == null || !item.gameObject.activeInHierarchy || !IsTerrainObject(item.gameObject)) continue;
+                foreach (var component in item.GetComponents<Component>())
+                {
+                    if (component == null) continue;
+                    string type = component.GetType().Name;
+                    if (type.IndexOf("EdgeCollider2D", StringComparison.Ordinal) < 0 && type.IndexOf("PolygonCollider2D", StringComparison.Ordinal) < 0) continue;
+                    var pointsProp = component.GetType().GetProperty("points");
+                    if (pointsProp == null) continue;
+                    var points = pointsProp.GetValue(component, null) as Vector2[];
+                    if (points == null || points.Length < 2) continue;
+                    for (int i = 1; i < points.Length; i++)
+                    {
+                        Vector3 a = item.TransformPoint(points[i - 1]);
+                        Vector3 b = item.TransformPoint(points[i]);
+                        if (Math.Abs(a.y - b.y) > 0.55f) continue;
+                        float x0 = Math.Min(a.x, b.x);
+                        float x1 = Math.Max(a.x, b.x);
+                        float y = (a.y + b.y) * 0.5f;
+                        for (float x = x0; x <= x1 + 0.01f; x += NavGraph.SampleStep)
+                        {
+                            Vector2 hit;
+                            string name;
+                            bool ceiling = Raycast(new Vector3(x, y + 0.2f, 0f), Vector2.up, physics.KnightHeight, out hit, out name);
+                            if (ceiling) samples.Add(new NavSample { X = x, Y = y, LowCeiling = true });
+                            else samples.Add(new NavSample { X = x, Y = y });
+                        }
+                    }
+                }
+            }
         }
 
         private static bool SceneBounds(out float minX, out float maxX, out float minY, out float maxY)

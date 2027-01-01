@@ -1,0 +1,18 @@
+{
+  "scene": "Tutorial_01",
+  "note": "Collider layout reconstructed from the 0.1.32 live dump: TileMap Chunk 0 5, Roof Collider (11) over the low pocket at x=166.73, and Roof Collider (12) on the upper route. The shiny sits past x=170 on the far side of that pocket.",
+  "spawn": { "x": 42.65, "y": 11.41 },
+  "shiny": { "x": 178.2, "y": 8.4 },
+  "platforms": [
+    { "x0": 42.0, "x1": 150.0, "y": 11.41 },
+    { "x0": 150.0, "x1": 158.5, "y": 12.39 },
+    { "x0": 158.5, "x1": 165.4, "y": 6.41 },
+    { "x0": 165.4, "x1": 168.8, "y": 6.41, "lowCeiling": true },
+    { "x0": 150.0, "x1": 182.0, "y": 12.39 },
+    { "x0": 174.0, "x1": 182.0, "y": 8.4 }
+  ],
+  "ceilings": [
+    { "name": "Roof Collider (11)", "x0": 165.6, "x1": 168.8, "bottom": 7.29 },
+    { "name": "Roof Collider (12)", "x0": 150.0, "x1": 162.0, "bottom": 14.2 }
+  ]
+}
