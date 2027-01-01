@@ -273,6 +273,8 @@ def classify(save):
         "pickup": pickup,
         "rescued": rescued,
         "activated": activated,
+        "masks": masks,
+        "vessels": vessels,
     }
 
 
@@ -295,6 +297,14 @@ def main():
     pickup = classified["pickup"]
     rescued = classified["rescued"]
     activated = classified["activated"]
+    masks = classified["masks"]
+    vessels = classified["vessels"]
+
+    def legacy(step):
+        sid = step.get("id") or ""
+        if sid.startswith("r"):
+            return int(sid[1:])
+        return None
 
     print("steps", len(STEPS))
     print("detectable", len(STEPS) - len(undetectable))
