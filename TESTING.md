@@ -71,7 +71,7 @@ powershell -File tools/Run-CompassTest.ps1 `
   -MonitorY -480
 ```
 
-The runner refuses to start if `hollow_knight.exe` is already running. It zips `%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight` first, copies the given save to `user4.dat`, launches the test install at 960x540, and moves the window to the portrait monitor. After the game exits, or after the timeout, it restores every `*.GlobalSettings.json` and the user1 through user3 files from that zip.
+The runner refuses to start if `hollow_knight.exe` is already running. It zips `%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight` first, copies the given save to `user4.dat`, and launches the test install windowed. `-WindowMode portrait` is the default: 960x540 on the portrait monitor. `-WindowMode main` opens 1280x720 centered on the primary monitor. After the game exits, or after the timeout, it restores every `*.GlobalSettings.json` and the user1 through user3 files from that zip.
 
 `-KeepTestSave` copies `user4.dat` and its other `user4*` files into the results folder after the run. The next run with the same switch restores those files before launch, unless the plan starts with `newGame`. A `newGame` plan clears slot 4 and does not need `-SaveFile`.
 
@@ -140,7 +140,7 @@ Crossroads well to Resting Grounds, step 71:
 
 ### playRoute
 
-`newGame` plus `playRoute` starts from a fresh slot 4 save and plays route steps in order. Each step walks with the abilities the save has, then uses real input: nail attacks for fights, interact or attack for pickups, and the shop menu for purchases. The run stops at the first hard failure, writes the step, the reason, and a screenshot, and saves slot 4.
+`newGame` starts a Normal save in slot 4, lets the opening play, and skips it with the game's skip input. It waits until `Tutorial_01` is loaded, the scene transition is finished, and the Knight is spawned and accepting input. It does not teleport out of `Opening_Sequence`, and it does not save slot 4 before the Knight exists. `playRoute` then plays route steps in order. Each step walks with the abilities the save has, then uses real input: nail attacks for fights, interact or attack for pickups, and the shop menu for purchases. The run stops at the first hard failure, writes the step, the reason, and a screenshot, and saves slot 4.
 
 Test mode may call `HeroController.AddGeo` before a shop step when the save has less Geo than the item price. The top-up is the missing price plus 10 Geo, and the log records `geo granted`. The purchase itself still goes through the shop UI. No other stat, item, or flag is granted.
 
@@ -152,7 +152,9 @@ Test mode may call `HeroController.AddGeo` before a shop step when the save has 
 
 Scene teleport uses `GameManager.BeginSceneTransition`. That is the game's own load, and it does not need keyboard input. It has not been run against a live 1.5 install from this environment, so a closed gate, a missing entry gate, or a scene the save has not unlocked may still fail to place the Knight. The log records the scene the game actually entered.
 
-The fight and pickup controllers drive the Knight with simulated input. They have not been run against a live 1.5 install from this environment. A shop menu, stag menu, or boss arena that does not respond to that input stops the run instead of marking the step done.
+The first 0.1.22 live `newgame-start` run never spawned the Knight: the opening was still on `Opening_Sequence`, a teleport left `Tutorial_01` half-loaded, and `results.json` was not written. 0.1.23 waits for the real new-game load and always writes `results.json` when the run stops.
+
+The fight and pickup controllers drive the Knight with simulated input. Fury of the Fallen is collected by walking to the shiny and pressing interact. Leaving King's Pass uses the Dirtmouth exit, and the Dirtmouth well is a one-way drop into the Crossroads. A shop menu, stag menu, or boss arena that does not respond to that input stops the run instead of marking the step done.
 
 Opening the map from test mode refreshes the overlay on the vanilla map. If the map was never opened, the polyline can be empty even when the route scene list is present.
 
