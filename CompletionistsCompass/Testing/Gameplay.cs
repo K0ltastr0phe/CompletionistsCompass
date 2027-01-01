@@ -13,6 +13,13 @@ namespace CompletionistsCompass
 
         private IEnumerator PlayRoute(TestStep step)
         {
+            if (!HeroReady())
+            {
+                Log("playRoute refused: the Knight is not spawned.");
+                _runFailed = true;
+                _records.Add(new JObject { ["label"] = "playRoute", ["ok"] = false, ["reason"] = "hero not ready" });
+                yield break;
+            }
             _plan.AllowSave = true;
             int maxSteps = step.MaxSteps > 0 ? step.MaxSteps : 10;
             float perStep = step.MaxSecondsPerStep > 1f ? step.MaxSecondsPerStep : 90f;
@@ -221,7 +228,7 @@ namespace CompletionistsCompass
 
         private IEnumerator CollectPickup(RouteStep step, System.Action<string> done)
         {
-            float until = Time.realtimeSinceStartup + 25f;
+            float until = Time.realtimeSinceStartup + 60f;
             while (Time.realtimeSinceStartup < until)
             {
                 if (StepConditions.IsMet(step))
@@ -229,16 +236,18 @@ namespace CompletionistsCompass
                     done(null);
                     yield break;
                 }
-                Transform item = FindNamed(PickupHints(step));
+                Transform item = FindPickup(step);
                 if (item == null)
                 {
-                    done("blocked: pickup object not found");
-                    yield break;
+                    yield return null;
+                    continue;
                 }
                 var hero = HeroController.instance;
-                if (hero != null && Vector3.Distance(hero.transform.position, item.position) > 1.2f)
+                if (hero != null && Vector3.Distance(hero.transform.position, item.position) > 1.1f)
                 {
-                    Steer(hero, item.position);
+                    Vector3 goal = item.position;
+                    if (goal.y > hero.transform.position.y + 1.2f) goal = VerticalWaypoint(hero.transform.position, goal);
+                    Steer(hero, goal);
                 }
                 else
                 {
@@ -249,7 +258,7 @@ namespace CompletionistsCompass
                 }
                 yield return null;
             }
-            done(StepConditions.IsMet(step) ? null : "blocked: pickup was not collected");
+            done(StepConditions.IsMet(step) ? null : (FindPickup(step) == null ? "blocked: pickup object not found" : "blocked: pickup was not collected"));
         }
 
         private IEnumerator CollectGrub(RouteStep step, System.Action<string> done)
@@ -371,11 +380,16 @@ namespace CompletionistsCompass
 
         private IEnumerator RestAtBench()
         {
+            if (!HeroReady())
+            {
+                Log("Save skipped: the Knight is not spawned.");
+                yield break;
+            }
             var bench = Object.FindObjectOfType<RestBench>();
             if (bench == null)
             {
                 Log("No bench in this room. Saving slot 4.");
-                if (GameManager.instance != null) GameManager.instance.SaveGame(4, null);
+                if (GameManager.instance != null && GameManager.instance.profileID == 4) GameManager.instance.SaveGame(4, null);
                 yield return new WaitForSecondsRealtime(1f);
                 yield break;
             }
@@ -636,6 +650,16 @@ namespace CompletionistsCompass
                 }
             }
             return best;
+        }
+
+        private static Transform FindPickup(RouteStep step)
+        {
+            if (step != null && (step.Category == "Charm" || step.Category == "Spell" || step.Category == "Equipment" || step.Id == "r001" || (step.Item ?? "").IndexOf("Fury", System.StringComparison.OrdinalIgnoreCase) >= 0))
+            {
+                var shiny = FindNamed(new[] { "Shiny Item", "Fury" });
+                if (shiny != null) return shiny;
+            }
+            return FindNamed(PickupHints(step));
         }
 
         private static string[] PickupHints(RouteStep step)

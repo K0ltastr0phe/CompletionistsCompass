@@ -6,7 +6,8 @@ param(
     [int]$MonitorX = -1080,
     [int]$MonitorY = -480,
     [int]$TimeoutSeconds = 240,
-    [switch]$KeepTestSave
+    [switch]$KeepTestSave,
+    [ValidateSet("main", "portrait")][string]$WindowMode = "portrait"
 )
 
 $ErrorActionPreference = "Stop"
@@ -70,10 +71,21 @@ Set-Content -Path $steamAppId -Value "367520" -NoNewline
 $env:SteamAppId = "367520"
 $env:SteamGameId = "367520"
 
+$windowWidth = 960
+$windowHeight = 540
+if ($WindowMode -eq "main") {
+    $windowWidth = 1280
+    $windowHeight = 720
+    Add-Type -AssemblyName System.Windows.Forms
+    $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $MonitorX = [int]($screen.X + (($screen.Width - $windowWidth) / 2))
+    $MonitorY = [int]($screen.Y + (($screen.Height - $windowHeight) / 2))
+}
+
 $args = @(
     "-screen-fullscreen", "0",
-    "-screen-width", "960",
-    "-screen-height", "540",
+    "-screen-width", "$windowWidth",
+    "-screen-height", "$windowHeight",
     "-ccTest", $planPath
 )
 $proc = Start-Process -FilePath $exe -ArgumentList $args -PassThru
@@ -93,9 +105,9 @@ while (-not $proc.HasExited -and (Get-Date) -lt $deadline) {
     Start-Sleep -Milliseconds 500
     $proc.Refresh()
     if (-not $placed -and $proc.MainWindowHandle -ne [IntPtr]::Zero) {
-        [CompassWin]::SetWindowPos($proc.MainWindowHandle, [IntPtr]::Zero, $MonitorX, $MonitorY, 960, 540, 0x0040) | Out-Null
+        [CompassWin]::SetWindowPos($proc.MainWindowHandle, [IntPtr]::Zero, $MonitorX, $MonitorY, $windowWidth, $windowHeight, 0x0040) | Out-Null
         $placed = $true
-        Write-Host "Moved window to $MonitorX,$MonitorY"
+        Write-Host "Moved window to $MonitorX,$MonitorY ($WindowMode ${windowWidth}x${windowHeight})"
     }
 }
 

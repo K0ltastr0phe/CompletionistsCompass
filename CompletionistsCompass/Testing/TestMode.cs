@@ -168,6 +168,12 @@ namespace CompletionistsCompass
                 GameManager.instance.LoadGameFromUI(4);
                 yield return WaitForGameplay();
                 if (_finished) yield break;
+                if (!HeroReady())
+                {
+                    _runFailed = true;
+                    Finish(false);
+                    yield break;
+                }
             }
 
             if (_plan.Steps == null || _plan.Steps.Count == 0)
@@ -182,7 +188,11 @@ namespace CompletionistsCompass
             {
                 if (_finished) yield break;
                 yield return RunStep(step);
-                if (_runFailed) yield break;
+                if (_runFailed)
+                {
+                    Finish(false);
+                    yield break;
+                }
             }
             Finish(!_runFailed);
         }
@@ -276,23 +286,7 @@ namespace CompletionistsCompass
 
         private IEnumerator WaitForGameplay()
         {
-            float until = Time.realtimeSinceStartup + 60f;
-            while (Time.realtimeSinceStartup < until)
-            {
-                if (GameManager.instance != null
-                    && !string.IsNullOrEmpty(GameManager.instance.sceneName)
-                    && GameManager.instance.sceneName != "Menu_Title"
-                    && GameManager.instance.sceneName != "Pre_Menu_Intro"
-                    && PlayerData.instance != null
-                    && HeroController.instance != null)
-                {
-                    CompassState.TryLoadSync();
-                    CompassState.RefreshIfNeeded(true);
-                    yield break;
-                }
-                yield return null;
-            }
-            Log("Save did not finish loading.");
+            yield return WaitForHero("gameplay", 90f, null);
         }
 
         private IEnumerator StartFreshGame()
@@ -300,7 +294,7 @@ namespace CompletionistsCompass
             if (_plan.Slot != 4)
             {
                 Log("newGame refused slot " + _plan.Slot);
-                Finish(false);
+                _runFailed = true;
                 yield break;
             }
             Log("Creating a new Normal save in slot 4.");
@@ -308,32 +302,76 @@ namespace CompletionistsCompass
             var ui = UIManager.instance;
             if (ui != null) ui.StartNewGame(false, false);
             else GameManager.instance.StartNewGame(false, false);
-            float skipUntil = Time.realtimeSinceStartup + 25f;
-            while (Time.realtimeSinceStartup < skipUntil)
-            {
-                var handler = InputHandler.Instance;
-                if (handler != null && handler.inputActions != null)
-                {
-                    Hold(handler.inputActions.skipCutscene, true);
-                }
-                string live = GameManager.instance != null ? GameManager.instance.sceneName : "";
-                if (live == "Tutorial_01" && HeroController.instance != null) break;
-                yield return null;
-            }
-            yield return WaitForGameplay();
+
+            bool ready = false;
+            yield return WaitForHero("newGame", 180f, "Tutorial_01", ok => ready = ok);
             string scene = GameManager.instance != null ? GameManager.instance.sceneName : "";
-            if (scene != "Tutorial_01")
-            {
-                Log("Skipping intro from " + scene);
-                yield return Teleport("Tutorial_01", "right1");
-            }
             _records.Add(new Newtonsoft.Json.Linq.JObject
             {
                 ["label"] = "newGame",
-                ["scene"] = GameManager.instance != null ? GameManager.instance.sceneName : "",
+                ["scene"] = scene,
                 ["slot"] = 4,
-                ["ok"] = GameManager.instance != null && GameManager.instance.profileID == 4
+                ["hero"] = HeroReady(),
+                ["ok"] = ready && GameManager.instance != null && GameManager.instance.profileID == 4
             });
+            if (!ready)
+            {
+                Log("newGame did not reach Tutorial_01 with the Knight spawned.");
+                Capture(System.IO.Path.Combine(_plan.ResultsDir, "newgame-failed.png"));
+                _runFailed = true;
+            }
+        }
+
+        private IEnumerator WaitForHero(string label, float seconds, string requiredScene)
+        {
+            bool ready = false;
+            yield return WaitForHero(label, seconds, requiredScene, ok => ready = ok);
+            if (!ready) Log(label + " did not finish loading.");
+        }
+
+        private IEnumerator WaitForHero(string label, float seconds, string requiredScene, System.Action<bool> done)
+        {
+            float until = Time.realtimeSinceStartup + seconds;
+            string lastScene = "";
+            while (Time.realtimeSinceStartup < until)
+            {
+                string scene = GameManager.instance != null ? GameManager.instance.sceneName : "";
+                if (scene != lastScene)
+                {
+                    lastScene = scene;
+                    Log(label + " scene " + scene);
+                }
+                if (scene == "Opening_Sequence" || scene == "Intro_Cutscene_Prologue")
+                {
+                    var handler = InputHandler.Instance;
+                    if (handler != null && handler.inputActions != null)
+                    {
+                        Hold(handler.inputActions.skipCutscene, (Time.frameCount / 8) % 2 == 0);
+                    }
+                }
+                bool sceneOk = string.IsNullOrEmpty(requiredScene) || scene == requiredScene;
+                if (sceneOk && HeroReady())
+                {
+                    CompassState.TryLoadSync();
+                    CompassState.RefreshIfNeeded(true);
+                    Log(label + " ready in " + scene);
+                    done(true);
+                    yield break;
+                }
+                yield return null;
+            }
+            done(false);
+        }
+
+        private static bool HeroReady()
+        {
+            var gm = GameManager.instance;
+            var hero = HeroController.instance;
+            if (gm == null || hero == null || PlayerData.instance == null) return false;
+            if (gm.IsInSceneTransition) return false;
+            if (string.IsNullOrEmpty(gm.sceneName) || gm.sceneName == "Menu_Title" || gm.sceneName == "Pre_Menu_Intro" || gm.sceneName == "Opening_Sequence") return false;
+            if (!hero.gameObject.activeInHierarchy) return false;
+            return hero.acceptingInput;
         }
 
         private IEnumerator WalkRoute(TestStep step)
@@ -473,7 +511,10 @@ namespace CompletionistsCompass
                 }
 
                 Vector3 goal;
-                if (!TryDoorWorld(machine.NextRoom, out goal)) goal = pos + Vector3.right;
+                if (!TryDoorWorld(machine.NextRoom, out goal) && !TryDropToward(machine.NextRoom, out goal))
+                {
+                    goal = pos + Vector3.right;
+                }
                 goal = VerticalWaypoint(pos, goal);
                 if (Time.realtimeSinceStartup < recoveryUntil) SteerRecovery(hero, goal, recovery);
                 else Steer(hero, goal);
@@ -523,6 +564,50 @@ namespace CompletionistsCompass
             return false;
         }
 
+        private static bool TryDropToward(string nextScene, out Vector3 goal)
+        {
+            goal = Vector3.zero;
+            // King's Pass and the Dirtmouth well leave by a one-way drop, not a side door.
+            string live = GameManager.instance != null ? GameManager.instance.sceneName : "";
+            if (live == "Tutorial_01" && nextScene == "Town")
+            {
+                var points = UnityEngine.Object.FindObjectsOfType<TransitionPoint>();
+                if (points != null)
+                {
+                    foreach (var point in points)
+                    {
+                        if (point != null && point.targetScene == "Town")
+                        {
+                            goal = point.transform.position;
+                            return true;
+                        }
+                    }
+                }
+            }
+            if (live == "Town" && (nextScene ?? "").StartsWith("Crossroads"))
+            {
+                var points = UnityEngine.Object.FindObjectsOfType<TransitionPoint>();
+                TransitionPoint lowest = null;
+                if (points != null)
+                {
+                    foreach (var point in points)
+                    {
+                        if (point == null) continue;
+                        if (point.targetScene == nextScene || (point.targetScene ?? "").StartsWith("Crossroads"))
+                        {
+                            if (lowest == null || point.transform.position.y < lowest.transform.position.y) lowest = point;
+                        }
+                    }
+                }
+                if (lowest != null)
+                {
+                    goal = lowest.transform.position;
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private static Vector3 VerticalWaypoint(Vector3 pos, Vector3 door)
         {
             // A door above or below is not reached by running sideways into the floor.
@@ -536,6 +621,7 @@ namespace CompletionistsCompass
             }
             if (door.y < pos.y - 2f)
             {
+                if (Mathf.Abs(door.x - pos.x) < 0.8f) return door;
                 return new Vector3(door.x, pos.y, 0f);
             }
             return door;
