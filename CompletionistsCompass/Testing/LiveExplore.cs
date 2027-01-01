@@ -36,6 +36,7 @@ namespace CompletionistsCompass
         private sealed class PlatformAttempt
         {
             public bool Landed;
+            public float LaunchX;
             public string Blocker = "";
             public JArray Trace = new JArray();
         }
@@ -144,7 +145,7 @@ namespace CompletionistsCompass
                         action = "platform " + surface.Name;
                         Vector2 from = hero.transform.position;
                         var attempt = new PlatformAttempt();
-                        bool trace = platformTraces < 4;
+                        bool trace = platformTraces < 20;
                         if (trace) platformTraces++;
                         yield return JumpToPlatform(hero, surface, peaks, attempt, trace);
                         bool success = attempt.Landed;
@@ -161,6 +162,7 @@ namespace CompletionistsCompass
                             ["resultX"] = hero.transform.position.x,
                             ["resultY"] = hero.transform.position.y,
                             ["feetY"] = FeetY(hero),
+                            ["launchX"] = attempt.LaunchX,
                             ["blocker"] = blocker,
                             ["trace"] = attempt.Trace
                         });
@@ -515,7 +517,7 @@ namespace CompletionistsCompass
                     open = null;
                     continue;
                 }
-                if (top < feet + 0.85f || top > feet + 5.59f)
+                if (top < feet + 0.85f || top > feet + 5.59f || !WalkableTop(x, top))
                 {
                     open = null;
                     continue;
@@ -548,26 +550,45 @@ namespace CompletionistsCompass
             var handler = InputHandler.Instance;
             if (handler == null || handler.inputActions == null) yield break;
             float startX = hero.transform.position.x;
-            bool fromLeft = startX <= surface.CenterX;
-            float runUp = fromLeft ? surface.MinX - 1.6f : surface.MaxX + 1.6f;
-            bool running = Mathf.Abs(surface.CenterX - startX) > 1.3f;
-            if (running)
+            float floorFeet = FeetY(hero);
+            float launchX;
+            int dir;
+            if (!PickLaunch(hero, surface, floorFeet, out launchX, out dir))
             {
-                float walkUntil = Time.realtimeSinceStartup + 2.2f;
-                while (Time.realtimeSinceStartup < walkUntil && Mathf.Abs(hero.transform.position.x - runUp) > 0.3f)
-                {
-                    Hold(handler.inputActions.right, hero.transform.position.x < runUp);
-                    Hold(handler.inputActions.left, hero.transform.position.x > runUp);
-                    yield return new WaitForFixedUpdate();
-                }
-                Hold(handler.inputActions.right, fromLeft);
-                Hold(handler.inputActions.left, !fromLeft);
-                for (int i = 0; i < 10; i++) yield return new WaitForFixedUpdate();
+                attempt.Blocker = "no clear launch beside " + surface.Name;
+                Log("platform skip " + surface.Name + " top=" + surface.Top.ToString("0.00")
+                    + " x=" + surface.MinX.ToString("0.00") + "-" + surface.MaxX.ToString("0.00")
+                    + " from " + startX.ToString("0.00") + " no launch beside the top");
+                yield break;
             }
-            Log("platform run-up " + (running ? "running" : "standing") + " toward " + surface.Name
-                + " from " + hero.transform.position.x.ToString("0.00"));
+            attempt.LaunchX = launchX;
+            float walkUntil = Time.realtimeSinceStartup + 3f;
+            while (Time.realtimeSinceStartup < walkUntil && Mathf.Abs(hero.transform.position.x - launchX) > 0.18f)
+            {
+                Hold(handler.inputActions.right, hero.transform.position.x < launchX);
+                Hold(handler.inputActions.left, hero.transform.position.x > launchX);
+                yield return new WaitForFixedUpdate();
+            }
+            Hold(handler.inputActions.right, false);
+            Hold(handler.inputActions.left, false);
+            if (Mathf.Abs(hero.transform.position.x - launchX) > 0.45f || FeetY(hero) > floorFeet + 0.6f)
+            {
+                attempt.Blocker = "launch walk failed";
+                yield break;
+            }
+            Face(hero, dir);
+            bool wallEdge = Mathf.Abs(launchX - (dir > 0 ? surface.MinX : surface.MaxX)) <= 2.1f;
+            Log("platform launch " + (wallEdge ? "wall-edge " : "") + surface.Name
+                + " from " + hero.transform.position.x.ToString("0.00")
+                + " toward " + surface.CenterX.ToString("0.00")
+                + " top=" + surface.Top.ToString("0.00"));
+            Hold(handler.inputActions.right, dir > 0);
+            Hold(handler.inputActions.left, dir < 0);
+            for (int run = 0; run < 4; run++) yield return new WaitForFixedUpdate();
             TestInput.BeginFullJump(handler.inputActions.jump, 0.55f);
             Hold(handler.inputActions.jump, true);
+            Hold(handler.inputActions.right, dir > 0);
+            Hold(handler.inputActions.left, dir < 0);
             float apex = hero.transform.position.y;
             Vector2 apexPos = hero.transform.position;
             for (int i = 0; i < 80; i++)
@@ -605,12 +626,15 @@ namespace CompletionistsCompass
                     break;
                 }
                 if (vy < 0f) Hold(handler.inputActions.jump, false);
-                Hold(handler.inputActions.right, !over && dx > 0.12f);
-                Hold(handler.inputActions.left, !over && dx < -0.12f);
-                if (vy < 0f && over)
+                if (vy >= 0f || !over)
                 {
-                    Hold(handler.inputActions.right, false);
-                    Hold(handler.inputActions.left, false);
+                    Hold(handler.inputActions.right, dir > 0 && (!over || dx > 0.08f));
+                    Hold(handler.inputActions.left, dir < 0 && (!over || dx < -0.08f));
+                }
+                else
+                {
+                    Hold(handler.inputActions.right, dx > 0.18f);
+                    Hold(handler.inputActions.left, dx < -0.18f);
                 }
                 if (i > 8 && grounded) break;
             }
@@ -646,7 +670,155 @@ namespace CompletionistsCompass
                 }
             }
             if (!attempt.Landed)
-                attempt.Blocker = SolidHit(hero.transform.position, surface.CenterX >= startX ? 1f : -1f);
+                attempt.Blocker = SolidHit(hero.transform.position, dir);
+        }
+
+        private static bool WalkableTop(float x, float top)
+        {
+            float up;
+            string ignored;
+            if (RaycastSolid(new Vector2(x, top + 0.08f), Vector2.up, 1.5f, out up, out ignored)) return false;
+            return !HeroBoxHits(new Vector2(x, top + 0.08f + 0.75f), 0.46f, 1.5f);
+        }
+
+        private static bool PickLaunch(HeroController hero, PlatformSurface surface, float floorFeet, out float launchX, out int dir)
+        {
+            launchX = hero.transform.position.x;
+            dir = 1;
+            float[] gaps = { 1.1f, 1.5f, 1.9f, 2.4f, 3.0f, 3.6f, 4.4f };
+            int[] sides = { -1, 1 };
+            foreach (int side in sides)
+            {
+                float edge = side < 0 ? surface.MinX : surface.MaxX;
+                int toward = -side;
+                foreach (float gap in gaps)
+                {
+                    float x = edge + side * gap;
+                    float floorTop;
+                    string floorName;
+                    if (!SurfaceBelow(hero, x, floorFeet + 0.8f, out floorTop, out floorName)) continue;
+                    if (Mathf.Abs(floorTop - floorFeet) > 0.45f) continue;
+                    if (CeilingClearanceAt(x, floorFeet) < 2.2f) continue;
+                    if (!ArcClears(x, floorFeet, toward, surface)) continue;
+                    launchX = x;
+                    dir = toward;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool ArcClears(float launchX, float floorFeet, int dir, PlatformSurface surface)
+        {
+            float near = dir > 0 ? surface.MinX : surface.MaxX;
+            bool cleared = false;
+            bool landed = false;
+            for (int i = 1; i <= 52; i++)
+            {
+                float t = i * 0.02f;
+                float x = launchX + dir * 8.3f * t;
+                float feet = floorFeet + JumpFeet(t);
+                bool pastNear = dir > 0 ? x >= near : x <= near;
+                if (pastNear && !cleared)
+                {
+                    if (feet < surface.Top + 0.3f) return false;
+                    cleared = true;
+                }
+                bool over = x >= surface.MinX - 0.05f && x <= surface.MaxX + 0.05f;
+                if (over && t > 0.52f && feet <= surface.Top + 0.45f && feet >= surface.Top - 0.05f)
+                    landed = true;
+                if (feet > floorFeet + 0.35f && !(over && feet <= surface.Top + 0.55f))
+                {
+                    if (HeroBoxHits(new Vector2(x, feet + 0.64f), 0.46f, 1.22f)) return false;
+                }
+            }
+            return cleared && landed;
+        }
+
+        private static float JumpFeet(float t)
+        {
+            if (t <= 0f) return 0f;
+            if (t < 0.52f)
+            {
+                float u = t / 0.52f;
+                return 5.59f * (2f * u - u * u);
+            }
+            if (t < 1.02f)
+            {
+                float u = (t - 0.52f) / 0.50f;
+                return 5.59f * (1f - u * u);
+            }
+            return 0f;
+        }
+
+        private static float CeilingClearanceAt(float x, float feet)
+        {
+            float hit;
+            string name;
+            if (!RaycastSolid(new Vector2(x, feet + 1.35f), Vector2.up, 4f, out hit, out name)) return 4f;
+            return hit;
+        }
+
+        private static bool RaycastSolid(Vector2 origin, Vector2 direction, float distance, out float hitDistance, out string name)
+        {
+            hitDistance = distance;
+            name = "";
+            try
+            {
+                var physics = System.Type.GetType("UnityEngine.Physics2D, UnityEngine.Physics2DModule");
+                if (physics == null) return false;
+                var method = physics.GetMethod("RaycastAll", new[] { typeof(Vector2), typeof(Vector2), typeof(float) });
+                if (method == null) return false;
+                object hits = method.Invoke(null, new object[] { origin, direction, distance });
+                var array = hits as System.Array;
+                if (array == null) return false;
+                bool found = false;
+                foreach (var hit in array)
+                {
+                    if (hit == null) continue;
+                    var collider = hit.GetType().GetProperty("collider").GetValue(hit, null) as Component;
+                    if (collider == null || !IsSolidBlocker(collider)) continue;
+                    float dist = (float)hit.GetType().GetProperty("distance").GetValue(hit, null);
+                    if (!found || dist < hitDistance)
+                    {
+                        hitDistance = dist;
+                        name = SolidName(collider);
+                        found = true;
+                    }
+                }
+                return found;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool HeroBoxHits(Vector2 center, float width, float height)
+        {
+            try
+            {
+                var physics = System.Type.GetType("UnityEngine.Physics2D, UnityEngine.Physics2DModule");
+                if (physics == null) return false;
+                var method = physics.GetMethod("OverlapBoxAll", new[] { typeof(Vector2), typeof(Vector2), typeof(float) });
+                if (method == null) return false;
+                object hits = method.Invoke(null, new object[] { center, new Vector2(width, height), 0f });
+                var array = hits as System.Array;
+                if (array == null) return false;
+                foreach (var item in array)
+                {
+                    var collider = item as Component;
+                    if (collider == null || !IsSolidBlocker(collider)) continue;
+                    var hero = HeroController.instance;
+                    if (hero != null && collider.transform.IsChildOf(hero.transform)) continue;
+                    return true;
+                }
+                return false;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         private static bool SurfaceBelow(HeroController hero, float x, float fromY, out float top, out string name)
