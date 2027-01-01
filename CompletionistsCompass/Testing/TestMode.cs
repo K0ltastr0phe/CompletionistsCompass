@@ -526,19 +526,25 @@ namespace CompletionistsCompass
                     lastProgress = Time.realtimeSinceStartup;
                     lastPos = pos;
                 }
-                else if (Time.realtimeSinceStartup - lastProgress > 9f)
+                else if (Time.realtimeSinceStartup - lastProgress > 4f)
                 {
+                    var dump = DumpNearby(pos, 4f);
+                    stuck.Add(new JObject { ["scene"] = scene, ["x"] = pos.x, ["y"] = pos.y, ["nearby"] = dump });
+                    Log("Stuck dump " + dump.Count + " objects near " + pos.x.ToString("0.00") + "," + pos.y.ToString("0.00"));
+                    Capture(Path.Combine(_plan.ResultsDir, "walk-" + scene + "-stuck.png"));
                     replans++;
-                    Log("Replan " + replans + " from x=" + pos.x.ToString("0.00"));
+                    string retry = RetryAction(replans);
+                    Log("Replan " + replans + " action " + retry + " from x=" + pos.x.ToString("0.00"));
+                    yield return BreakAhead(hero, retry);
                     lastProgress = Time.realtimeSinceStartup;
-                    action = "";
-                    if (replans > 4)
+                    lastPos = hero.transform.position;
+                    action = retry;
+                    if (replans > 4 && (hero.transform.position - pos).sqrMagnitude < 0.25f)
                     {
-                        stuck.Add(new JObject { ["scene"] = scene, ["x"] = pos.x, ["y"] = pos.y });
-                        Capture(Path.Combine(_plan.ResultsDir, "walk-" + scene + "-stuck.png"));
                         rooms.Add(RoomResult(scene, false, true, path, stuck, diverged, "stuck in room"));
                         yield break;
                     }
+                    continue;
                 }
                 SteerKingsPass(hero, shiny);
                 yield return null;
@@ -596,15 +602,22 @@ namespace CompletionistsCompass
             if (wall == null || !wall.gameObject.activeInHierarchy) return false;
             var field = typeof(Breakable).GetField("isBroken", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             if (field != null && (bool)field.GetValue(wall)) return false;
-            return HasSolidCollider(wall.gameObject);
+            return HasSolidCollider(wall.gameObject) || HasSolidColliderInChildren(wall.gameObject);
         }
 
         private static bool IsPathBlocker(GameObject go)
         {
             if (go == null || !IntraScenePath.IsPathBlockerName(go.name)) return false;
-            int terrain = LayerMask.NameToLayer("Terrain");
-            if (terrain >= 0 && go.layer != terrain) return false;
-            return HasSolidCollider(go);
+            return HasSolidCollider(go) || HasSolidColliderInChildren(go);
+        }
+
+        private static bool HasSolidColliderInChildren(GameObject go)
+        {
+            foreach (var child in go.GetComponentsInChildren<Transform>(true))
+            {
+                if (child != null && HasSolidCollider(child.gameObject)) return true;
+            }
+            return false;
         }
 
         private static bool HasSolidCollider(GameObject go)
@@ -622,6 +635,131 @@ namespace CompletionistsCompass
                 if (on && !isTrigger) return true;
             }
             return false;
+        }
+
+        private static string RetryAction(int replan)
+        {
+            if (replan <= 2) return "break-swing";
+            if (replan == 3) return "jump-attack";
+            if (replan == 4) return "up-attack";
+            return "down-attack";
+        }
+
+        private IEnumerator BreakAhead(HeroController hero, string retry)
+        {
+            Transform target = FindBreakableAhead(hero.transform.position, 2.5f);
+            float dx = target != null ? target.position.x - hero.transform.position.x : 1f;
+            for (int swing = 0; swing < 12; swing++)
+            {
+                if (hero == null) yield break;
+                Face(hero, dx);
+                var handler = InputHandler.Instance;
+                if (handler != null && handler.inputActions != null)
+                {
+                    Hold(handler.inputActions.right, dx >= 0f);
+                    Hold(handler.inputActions.left, dx < 0f);
+                    Hold(handler.inputActions.jump, retry == "jump-attack");
+                    Hold(handler.inputActions.up, retry == "up-attack");
+                    Hold(handler.inputActions.down, retry == "down-attack");
+                }
+                AttackDirection dir = AttackDirection.normal;
+                if (retry == "up-attack") dir = AttackDirection.upward;
+                if (retry == "down-attack") dir = AttackDirection.downward;
+                PulseAttack(null, dir);
+                yield return new WaitForSecondsRealtime(0.18f);
+                if (target != null && !target.gameObject.activeInHierarchy) yield break;
+            }
+        }
+
+        private static Transform FindBreakableAhead(Vector3 from, float range)
+        {
+            Transform best = null;
+            float bestDist = range;
+            var all = UnityEngine.Object.FindObjectsOfType<Transform>();
+            if (all == null) return null;
+            foreach (var item in all)
+            {
+                if (item == null || !item.gameObject.activeInHierarchy) continue;
+                float dx = item.position.x - from.x;
+                if (dx < -0.2f || dx > range) continue;
+                if (Mathf.Abs(item.position.y - from.y) > 2.5f) continue;
+                if (!LooksBreakable(item.gameObject)) continue;
+                if (dx < bestDist)
+                {
+                    bestDist = dx;
+                    best = item;
+                }
+            }
+            return best;
+        }
+
+        private static bool LooksBreakable(GameObject go)
+        {
+            if (go.GetComponent<Breakable>() != null) return true;
+            string name = go.name ?? "";
+            if (name.IndexOf("Breakable", System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            if (name.IndexOf("break_wall", System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            if (name.IndexOf("Tute Door", System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            var fsm = go.GetComponent<PlayMakerFSM>();
+            if (fsm != null && (fsm.FsmName ?? "").IndexOf("Breakable", System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            return false;
+        }
+
+        private static JArray DumpNearby(Vector3 from, float range)
+        {
+            var dump = new JArray();
+            var all = UnityEngine.Object.FindObjectsOfType<Transform>();
+            if (all == null) return dump;
+            foreach (var item in all)
+            {
+                if (item == null || Vector3.Distance(from, item.position) > range) continue;
+                var components = new JArray();
+                foreach (var component in item.GetComponents<Component>())
+                {
+                    if (component != null) components.Add(component.GetType().Name);
+                }
+                var colliders = new JArray();
+                foreach (var component in item.GetComponents<Component>())
+                {
+                    if (component == null || component.GetType().Name.IndexOf("Collider2D", System.StringComparison.Ordinal) < 0) continue;
+                    var trigger = component.GetType().GetProperty("isTrigger");
+                    colliders.Add(new JObject
+                    {
+                        ["type"] = component.GetType().Name,
+                        ["isTrigger"] = trigger != null && (bool)trigger.GetValue(component, null)
+                    });
+                }
+                var fsms = new JArray();
+                foreach (var fsm in item.GetComponents<PlayMakerFSM>())
+                {
+                    if (fsm == null) continue;
+                    fsms.Add(new JObject { ["name"] = fsm.FsmName, ["state"] = fsm.ActiveStateName });
+                }
+                dump.Add(new JObject
+                {
+                    ["name"] = item.name,
+                    ["path"] = PathOf(item),
+                    ["layer"] = item.gameObject.layer,
+                    ["x"] = item.position.x,
+                    ["y"] = item.position.y,
+                    ["components"] = components,
+                    ["colliders"] = colliders,
+                    ["fsms"] = fsms
+                });
+            }
+            return dump;
+        }
+
+        private static string PathOf(Transform item)
+        {
+            string path = item.name;
+            var parent = item.parent;
+            while (parent != null)
+            {
+                path = parent.name + "/" + path;
+                parent = parent.parent;
+            }
+            return path;
         }
 
         private static void SteerKingsPass(HeroController hero, Transform shiny)
