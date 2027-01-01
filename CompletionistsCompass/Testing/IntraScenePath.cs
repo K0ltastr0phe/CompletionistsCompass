@@ -10,12 +10,21 @@ namespace CompletionistsCompass
     {
         public static List<string> Plan(string scene, int step)
         {
+            return Plan(scene, step, null);
+        }
+
+        public static List<string> Plan(string scene, int step, IList<string> breakables)
+        {
             var path = new List<string>();
             if (scene == "Tutorial_01" && step == 1)
             {
                 path.Add("walk-right");
+                if (breakables == null || breakables.Count == 0) path.Add("break-wall");
+                else
+                {
+                    foreach (var name in breakables) path.Add("break:" + name);
+                }
                 path.Add("jump");
-                path.Add("break-wall");
                 path.Add("pogo-spikes");
                 path.Add("interact-shiny");
             }

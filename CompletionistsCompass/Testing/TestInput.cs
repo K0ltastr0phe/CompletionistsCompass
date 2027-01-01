@@ -6,11 +6,12 @@ namespace CompletionistsCompass
 {
     /// <summary>
     /// Holds InControl actions across the game's own action update.
-    /// CommitWithState alone is overwritten before HeroController reads moveVector.
+    /// The tick must be the one InControl is updating, not Time.frameCount.
     /// </summary>
     internal static class TestInput
     {
         private static readonly HashSet<PlayerAction> Held = new HashSet<PlayerAction>();
+        private static readonly Dictionary<PlayerAction, ulong> AppliedTick = new Dictionary<PlayerAction, ulong>();
         private static bool _hooked;
 
         public static void Install()
@@ -26,7 +27,6 @@ namespace CompletionistsCompass
             if (action == null) return;
             if (pressed) Held.Add(action);
             else Held.Remove(action);
-            action.CommitWithState(pressed, (ulong)Time.frameCount, Time.deltaTime);
         }
 
         public static void Clear()
@@ -37,34 +37,26 @@ namespace CompletionistsCompass
         private static void OnActionUpdate(On.InControl.PlayerAction.orig_Update orig, PlayerAction self, ulong updateTick, float deltaTime, InputDevice device)
         {
             orig(self, updateTick, deltaTime, device);
-            if (TestMode.Active && self != null && Held.Contains(self))
-            {
-                self.CommitWithState(true, updateTick, deltaTime);
-            }
+            Apply(self, updateTick, deltaTime);
         }
 
         private static void OnAxisUpdate(On.InControl.PlayerTwoAxisAction.orig_Update orig, PlayerTwoAxisAction self, ulong updateTick, float deltaTime)
         {
-            if (TestMode.Active) ApplyHeld(self, updateTick, deltaTime);
             orig(self, updateTick, deltaTime);
-            if (TestMode.Active) ApplyHeld(self, updateTick, deltaTime);
+            if (!TestMode.Active || self == null) return;
+            Apply(self.Left as PlayerAction, updateTick, deltaTime);
+            Apply(self.Right as PlayerAction, updateTick, deltaTime);
+            Apply(self.Up as PlayerAction, updateTick, deltaTime);
+            Apply(self.Down as PlayerAction, updateTick, deltaTime);
         }
 
-        private static void ApplyHeld(PlayerTwoAxisAction axis, ulong updateTick, float deltaTime)
+        private static void Apply(PlayerAction action, ulong updateTick, float deltaTime)
         {
-            if (axis == null) return;
-            CommitIfHeld(axis.Left as PlayerAction, updateTick, deltaTime);
-            CommitIfHeld(axis.Right as PlayerAction, updateTick, deltaTime);
-            CommitIfHeld(axis.Up as PlayerAction, updateTick, deltaTime);
-            CommitIfHeld(axis.Down as PlayerAction, updateTick, deltaTime);
-        }
-
-        private static void CommitIfHeld(PlayerAction action, ulong updateTick, float deltaTime)
-        {
-            if (action != null && Held.Contains(action))
-            {
-                action.CommitWithState(true, updateTick, deltaTime);
-            }
+            if (!TestMode.Active || action == null || !Held.Contains(action)) return;
+            ulong previous;
+            if (AppliedTick.TryGetValue(action, out previous) && previous == updateTick) return;
+            AppliedTick[action] = updateTick;
+            action.CommitWithState(true, updateTick, deltaTime);
         }
     }
 }
