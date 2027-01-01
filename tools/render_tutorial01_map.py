@@ -49,6 +49,13 @@ def main():
     for i in range(1, len(path)):
         line(pixels, path[i - 1]["x"], path[i - 1]["y"], path[i]["x"], path[i]["y"], (245, 245, 245))
 
+    tops = walkable_tops(scene)
+    for top in tops:
+        line(pixels, top["minX"], top["y"], top["maxX"], top["y"], (40, 230, 120))
+        launch = launch_for(scene, top)
+        if launch is not None:
+            plot(pixels, launch, top["floor"], (250, 210, 40), 2)
+
     shiny = scene.get("shiny") or {}
     if shiny.get("found"):
         plot(pixels, shiny["x"], shiny["y"], (230, 190, 40), 3)
@@ -56,6 +63,97 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     write_png(out, pixels)
     print(out)
+
+
+def walkable_tops(scene):
+    shapes = []
+    edges = []
+    for collider in scene.get("colliders") or []:
+        if not collider.get("active") or not collider.get("enabled") or collider.get("isTrigger"):
+            continue
+        if collider.get("layer") != 8:
+            continue
+        bounds = collider.get("bounds") or {}
+        path = collider.get("path") or ""
+        if collider.get("type") == "BoxCollider2D":
+            shapes.append(("box", path, bounds, None))
+            edges.append((path, bounds.get("minX", 0), bounds.get("maxY", 0), bounds.get("maxX", 0), bounds.get("maxY", 0)))
+            continue
+        points = collider.get("points") or []
+        if len(points) < 2:
+            continue
+        shapes.append(("poly", path, bounds, points))
+        for i in range(len(points) - 1):
+            a, b = points[i], points[i + 1]
+            edges.append((path, a[0], a[1], b[0], b[1]))
+    tops = []
+    for path, x1, y1, x2, y2 in edges:
+        if abs(y1 - y2) > 0.08 or abs(x2 - x1) < 0.45:
+            continue
+        y = (y1 + y2) * 0.5
+        mid = (x1 + x2) * 0.5
+        if not solid_at(shapes, mid, y - 0.08) or solid_at(shapes, mid, y + 0.12):
+            continue
+        if solid_at(shapes, mid, y + 0.7):
+            continue
+        tops.append({"name": path, "y": y, "minX": min(x1, x2), "maxX": max(x1, x2), "floor": y})
+    return tops
+
+
+def solid_at(shapes, x, y):
+    for kind, path, bounds, points in shapes:
+        if x < bounds.get("minX", 0) - 0.02 or x > bounds.get("maxX", 0) + 0.02:
+            continue
+        if y < bounds.get("minY", 0) - 0.02 or y > bounds.get("maxY", 0) + 0.02:
+            continue
+        if kind == "box":
+            return True
+        if points and pip(x, y, points):
+            return True
+    return False
+
+
+def pip(x, y, points):
+    inside = False
+    j = len(points) - 1
+    for i, point in enumerate(points):
+        xi, yi = point
+        xj, yj = points[j]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi + 1e-9) + xi:
+            inside = not inside
+        j = i
+    return inside
+
+
+def launch_for(scene, top):
+    shapes = []
+    for collider in scene.get("colliders") or []:
+        if not collider.get("active") or collider.get("isTrigger") or collider.get("layer") != 8:
+            continue
+        bounds = collider.get("bounds") or {}
+        points = collider.get("points") or []
+        kind = "box" if collider.get("type") == "BoxCollider2D" else "poly"
+        shapes.append((kind, collider.get("path") or "", bounds, points))
+    for side, edge in ((-1, top["minX"]), (1, top["maxX"])):
+        for gap in (1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0):
+            x = edge + side * gap
+            floor = floor_below(shapes, x, top["y"] - 0.2)
+            if floor is None or top["y"] - floor > 5.59 or top["y"] - floor < 0.7:
+                continue
+            if solid_at(shapes, x, floor + 1.5):
+                continue
+            top["floor"] = floor
+            return x
+    return None
+
+
+def floor_below(shapes, x, from_y):
+    y = from_y
+    while y > from_y - 6:
+        if solid_at(shapes, x, y):
+            return y
+        y -= 0.05
+    return None
 
 
 def classify(collider):
