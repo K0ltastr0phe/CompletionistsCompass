@@ -31,6 +31,7 @@ namespace CompletionistsCompass
                 }
                 path.Add("jump");
                 path.Add("pogo-spikes");
+                path.Add("break-chest");
                 path.Add("interact-shiny");
             }
             return path;

@@ -539,8 +539,23 @@ namespace CompletionistsCompass
                     nextShot = Time.realtimeSinceStartup + 5f;
                 }
                 Transform shiny = FindFuryShiny();
-                Vector3 goal = shiny != null ? shiny.position : pos + Vector3.right * 8f;
-                if (shiny != null && Vector3.Distance(pos, shiny.position) <= 1.2f)
+                Transform chest = FindChest(shiny);
+                bool shinyReady = shiny != null && shiny.gameObject.activeInHierarchy;
+                Vector3 goal = shinyReady ? shiny.position : (chest != null ? chest.position : (shiny != null ? shiny.position : pos + Vector3.right * 8f));
+                if (!shinyReady && chest != null && Vector3.Distance(pos, chest.position) <= 1.6f)
+                {
+                    if (action != "break-chest")
+                    {
+                        action = "break-chest";
+                        Log("Action break-chest");
+                    }
+                    Face(hero, chest.position.x - pos.x);
+                    PulseAttack(null, AttackDirection.normal);
+                    lastProgress = Time.realtimeSinceStartup;
+                    yield return null;
+                    continue;
+                }
+                if (shinyReady && Vector3.Distance(pos, shiny.position) <= 1.2f)
                 {
                     Interact();
                     var reached = RoomResult(scene, path.Count > 1, false, path, stuck, diverged, "reached shiny");
@@ -636,7 +651,8 @@ namespace CompletionistsCompass
                 }
                 if (pos.x < paceMin) paceMin = pos.x;
                 if (pos.x > paceMax) paceMax = pos.x;
-                bool atGoal = shiny != null && Vector3.Distance(pos, shiny.position) <= 1.2f;
+                bool atGoal = (shiny != null && shiny.gameObject.activeInHierarchy && Vector3.Distance(pos, shiny.position) <= 1.2f)
+                    || (chest != null && Vector3.Distance(pos, chest.position) <= 1.6f);
                 bool pacing = NavGraph.PaceNeedsReplan(Time.realtimeSinceStartup - paceStarted, paceMin, paceMax, atGoal);
                 if (pacing)
                 {

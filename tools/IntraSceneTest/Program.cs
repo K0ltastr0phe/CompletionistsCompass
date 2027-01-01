@@ -11,6 +11,7 @@ static class Program
         var path = IntraScenePath.Plan("Tutorial_01", 1);
         Assert(path.Count > 0, "Tutorial_01 to Fury of the Fallen needs a non-empty in-room path");
         Assert(path[path.Count - 1] == "interact-shiny", "the King's Pass path ends by interacting with the shiny");
+        Assert(path.Contains("break-chest"), "the King's Pass path opens the Fury chest before the shiny");
         Assert(path.Contains("break-wall"), "the King's Pass path includes breaking the wall");
         Assert(path.Contains("nav-graph"), "the King's Pass path is planned on the room nav graph");
         var live = IntraScenePath.Plan("Tutorial_01", 1, new[] { "Breakable Wall", "health plant 01 break", "Tute Pole 4" });
@@ -32,6 +33,7 @@ static class Program
         Assert(NavGraph.InNailReach(57.30f, 58.35f, 59.20f, true, 1.2f), "the facing collider edge within 1.2u is nail reach");
         ReplayTutorial01();
         AssertTutorialGeometry();
+        SceneFixtureNav.AssertRoute();
 
         var physics = NavPhysics.Default();
         Assert(NavGraph.IsBoundarySample(50.4f, 0f, 0f, 200f, 0f, 40f), "a sample on the scene bottom boundary is rejected");
