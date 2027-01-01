@@ -67,6 +67,7 @@ namespace CompletionistsCompass
             int platformTraces = 0;
             var frontier = new List<ExploreSpot>();
             bool pocketDead = false;
+            bool landedHere = false;
             Vector2 start = hero.transform.position;
             RememberSpot(frontier, seen, reached, start);
             float deadline = Time.realtimeSinceStartup + Mathf.Max(60f, step.MaxSeconds);
@@ -101,8 +102,19 @@ namespace CompletionistsCompass
                 }
 
                 ExploreSpot spot = BestFrontier(frontier, pocketDead);
-                action = "goto";
-                yield return NavigateExplore(hero, spot.Pos, blocked);
+                if (landedHere)
+                {
+                    spot = new ExploreSpot { Pos = hero.transform.position };
+                    landedHere = false;
+                    action = "chain";
+                    Log("platform stay on landing x=" + hero.transform.position.x.ToString("0.00")
+                        + " feet=" + FeetY(hero).ToString("0.00"));
+                }
+                else
+                {
+                    action = "goto";
+                    yield return NavigateExplore(hero, spot.Pos, blocked);
+                }
                 if (Vector2.Distance(hero.transform.position, spot.Pos) > 2.4f)
                 {
                     frontier.Remove(spot);
@@ -141,7 +153,8 @@ namespace CompletionistsCompass
                     continue;
                 }
 
-                string coarse = Mathf.RoundToInt(spot.Pos.x / 3f) + ":" + Mathf.RoundToInt(spot.Pos.y);
+                string coarse = Mathf.RoundToInt(hero.transform.position.x / 3f) + ":" + Mathf.RoundToInt(FeetY(hero));
+                if (action == "chain") platformTried.Remove(coarse);
                 if (platformTried.Add(coarse))
                 {
                     List<PlatformSurface> surfaces = FindPlatforms(hero);
@@ -180,12 +193,18 @@ namespace CompletionistsCompass
                         if (success)
                         {
                             RememberSpot(frontier, seen, reached, hero.transform.position);
+                            shot++;
+                            Capture(Path.Combine(resultsDir, "land-" + shot.ToString("00") + ".png"));
+                            Log("platform chain from feet=" + FeetY(hero).ToString("0.00")
+                                + " x=" + hero.transform.position.x.ToString("0.00"));
+                            landedHere = true;
                             break;
                         }
                         yield return NavigateExplore(hero, spot.Pos, blocked);
                     }
                     if (spot.Pos.x >= 158f && spot.Pos.y < 9f && surfaces.Count == 0)
                         pocketDead = true;
+                    if (landedHere) continue;
                 }
 
                 if (spot.Moves == null) spot.Moves = ExploreMoves(spot, jumped);
@@ -518,7 +537,7 @@ namespace CompletionistsCompass
             int reachDrop = 0;
             foreach (var top in tops)
             {
-                if (top.Y < feet + 0.4f || top.Y > feet + 5.59f)
+                if (top.Y < feet + 0.35f || top.Y > feet + 5.3f)
                 {
                     heightDrop++;
                     continue;
@@ -537,6 +556,10 @@ namespace CompletionistsCompass
                     CenterX = (top.MinX + top.MaxX) * 0.5f
                 });
             }
+            string samples = "";
+            for (int s = 0; s < scene.AboveSamples.Count; s++)
+                samples += " [" + scene.AboveSamples[s] + " feet=" + feet.ToString("0.00") + "]";
+            Log("above rejects" + samples);
             Log("tops live=" + tops.Count + " edges=" + edges
                 + " reject short=" + shortReject + " below=" + below + " above=" + above + " head=" + head
                 + " height=" + heightDrop + " reach=" + reachDrop
@@ -1320,6 +1343,7 @@ namespace CompletionistsCompass
             }
             float deadline = Time.realtimeSinceStartup + Mathf.Max(60f, step.MaxSeconds);
             int broken = 0;
+            int shotClimb = 0;
             float nextLog = Time.realtimeSinceStartup;
             float walkStarted = Time.realtimeSinceStartup;
             Log("platform-test start doors");
@@ -1360,12 +1384,41 @@ namespace CompletionistsCompass
             }
             TestInput.Clear();
             Log("platform-test doors done broken=" + broken + " x=" + hero.transform.position.x.ToString("0.00"));
-            FindPlatforms(hero);
-            Log("platform-test goto launch 142.63");
+            var climbPeaks = new JArray();
+            for (int climb = 0; climb < 8 && hero.transform.position.x < 140.5f && Time.realtimeSinceStartup < deadline; climb++)
+            {
+                var options = FindPlatforms(hero);
+                options.Sort(ComparePlatforms);
+                Log("platform-test climb step " + climb + " x=" + hero.transform.position.x.ToString("0.00")
+                    + " feet=" + FeetY(hero).ToString("0.00") + " candidates=" + options.Count);
+                if (options.Count == 0)
+                {
+                    yield return WalkLaunch(hero, Mathf.Min(141f, hero.transform.position.x + 4f));
+                    continue;
+                }
+                var climbAttempt = new PlatformAttempt();
+                yield return JumpToPlatform(hero, options[0], climbPeaks, climbAttempt, true);
+                Log("platform-test climb landed=" + climbAttempt.Landed + " feet=" + FeetY(hero).ToString("0.00")
+                    + " blocker=" + climbAttempt.Blocker);
+                if (climbAttempt.Landed)
+                {
+                    shotClimb++;
+                    Capture(Path.Combine(_plan.ResultsDir ?? ".", "land-climb-" + shotClimb + ".png"));
+                }
+            }
+            Log("platform-test goto launch 142.63 from " + hero.transform.position.x.ToString("0.00"));
             yield return WalkLaunch(hero, 142.63f);
-            Log("platform-test launch walk finished x=" + hero.transform.position.x.ToString("0.00"));
-            Log("platform-test at launch " + hero.transform.position.x.ToString("0.00") + "," + hero.transform.position.y.ToString("0.00")
-                + " feet=" + FeetY(hero).ToString("0.00"));
+            bool atLaunch = Mathf.Abs(hero.transform.position.x - 142.63f) <= 0.3f;
+            Log(atLaunch
+                ? "platform-test at launch " + hero.transform.position.x.ToString("0.00") + "," + hero.transform.position.y.ToString("0.00")
+                    + " feet=" + FeetY(hero).ToString("0.00")
+                : "platform-test NOT at launch x=" + hero.transform.position.x.ToString("0.00")
+                    + " feet=" + FeetY(hero).ToString("0.00") + " contact=" + ContactName(hero));
+            if (!atLaunch)
+            {
+                _runFailed = true;
+                yield break;
+            }
             var peaks = new JArray();
             var target = new PlatformSurface
             {

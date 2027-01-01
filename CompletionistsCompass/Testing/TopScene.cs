@@ -47,6 +47,8 @@ namespace CompletionistsCompass
             }
         }
 
+        public readonly List<string> AboveSamples = new List<string>();
+
         public List<TopGeom> Classify(out int edgesSeen, out int rejectShort, out int rejectBelow, out int rejectAbove, out int rejectHead)
         {
             edgesSeen = 0;
@@ -54,6 +56,7 @@ namespace CompletionistsCompass
             rejectBelow = 0;
             rejectAbove = 0;
             rejectHead = 0;
+            AboveSamples.Clear();
             var tops = new List<TopGeom>();
             foreach (var edge in edges)
             {
@@ -76,6 +79,8 @@ namespace CompletionistsCompass
                 if (SolidAt(mid, y + 0.45f) && SolidAt(mid, y + 0.95f))
                 {
                     rejectAbove++;
+                    if (AboveSamples.Count < 5)
+                        AboveSamples.Add(edge.Name + " x=" + mid.ToString("0.00") + " y=" + y.ToString("0.00"));
                     continue;
                 }
                 if (SolidAt(mid, y + 0.7f) || SolidAt(mid, y + 1.35f))
