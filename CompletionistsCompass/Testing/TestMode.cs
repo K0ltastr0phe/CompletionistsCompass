@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using GlobalEnums;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
@@ -398,14 +399,122 @@ namespace CompletionistsCompass
             var machine = new WalkMachine(plan.Scenes, 6);
             string live = GameManager.instance != null ? GameManager.instance.sceneName : "";
             machine.Observe(RouteCatalog.CanonicalScene(live));
-            yield return WalkUntilDone(machine, rooms, started + limit, allowSkip);
+            var targetStep = RouteCatalog.Get(target);
+            bool sameScene = targetStep != null && RouteCatalog.CanonicalScene(live) == RouteCatalog.CanonicalScene(targetStep.Scene);
+            if (sameScene)
+            {
+                yield return WalkInsideRoom(targetStep, rooms, started + limit);
+            }
+            else
+            {
+                yield return WalkUntilDone(machine, rooms, started + limit, allowSkip);
+            }
+            bool moved = PathMoved(rooms);
+            bool ok = AllRoomsOk(rooms) && moved;
+            if (!moved) Log("walkRoute path is empty or the Knight did not move.");
             _records.Add(new JObject
             {
                 ["label"] = string.IsNullOrEmpty(step.Label) ? "walkRoute" : step.Label,
                 ["targetStep"] = target,
                 ["rooms"] = rooms,
-                ["ok"] = AllRoomsOk(rooms)
+                ["intraScene"] = sameScene ? new JArray(IntraScenePath.Plan(RouteCatalog.CanonicalScene(live), target).ToArray()) : new JArray(),
+                ["ok"] = ok
             });
+        }
+
+        private static bool PathMoved(JArray rooms)
+        {
+            int points = 0;
+            Vector3? first = null;
+            Vector3? last = null;
+            foreach (var room in rooms)
+            {
+                var path = room["path"] as JArray;
+                if (path == null) continue;
+                foreach (var point in path)
+                {
+                    var pos = new Vector3(point.Value<float>("x"), point.Value<float>("y"), 0f);
+                    if (first == null) first = pos;
+                    last = pos;
+                    points++;
+                }
+            }
+            if (points < 2 || first == null || last == null) return false;
+            return (last.Value - first.Value).sqrMagnitude > 0.25f;
+        }
+
+        private IEnumerator WalkInsideRoom(RouteStep step, JArray rooms, float deadline)
+        {
+            var path = new JArray();
+            var stuck = new JArray();
+            var diverged = new JArray();
+            string scene = GameManager.instance != null ? GameManager.instance.sceneName : "";
+            var actions = IntraScenePath.Plan(RouteCatalog.CanonicalScene(scene), step.Step);
+            Log("Intra-scene path " + string.Join(",", actions.ToArray()));
+            Vector3 start = HeroController.instance != null ? HeroController.instance.transform.position : Vector3.zero;
+            float lastProgress = Time.realtimeSinceStartup;
+            Vector3 lastPos = start;
+            while (Time.realtimeSinceStartup < deadline)
+            {
+                var hero = HeroController.instance;
+                if (hero == null)
+                {
+                    yield return null;
+                    continue;
+                }
+                Vector3 pos = hero.transform.position;
+                path.Add(new JObject { ["x"] = pos.x, ["y"] = pos.y, ["scene"] = scene });
+                Transform shiny = FindNamed(new[] { "Shiny Item" });
+                if (shiny != null && Vector3.Distance(pos, shiny.position) <= 1.2f)
+                {
+                    rooms.Add(RoomResult(scene, path.Count > 1, false, path, stuck, diverged, "reached shiny"));
+                    yield break;
+                }
+                if ((pos - lastPos).sqrMagnitude > 0.04f)
+                {
+                    lastProgress = Time.realtimeSinceStartup;
+                    lastPos = pos;
+                }
+                else if (Time.realtimeSinceStartup - lastProgress > 4f)
+                {
+                    stuck.Add(new JObject { ["scene"] = scene, ["x"] = pos.x, ["y"] = pos.y });
+                    Capture(Path.Combine(_plan.ResultsDir, "walk-" + scene + "-stuck.png"));
+                    rooms.Add(RoomResult(scene, false, true, path, stuck, diverged, "stuck in room"));
+                    yield break;
+                }
+                SteerKingsPass(hero, shiny);
+                yield return null;
+            }
+            rooms.Add(RoomResult(scene, false, true, path, stuck, diverged, "in-room walk timed out"));
+        }
+
+        private static void SteerKingsPass(HeroController hero, Transform shiny)
+        {
+            Vector3 goal = shiny != null ? shiny.position : hero.transform.position + Vector3.right * 4f;
+            Transform hazard = FindNamed(new[] { "Spike", "Breakable", "Wall" });
+            if (hazard != null && hazard.position.x > hero.transform.position.x - 0.4f && hazard.position.x < hero.transform.position.x + 3f)
+            {
+                string name = hazard.name ?? "";
+                if (name.IndexOf("Breakable", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Wall", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    Face(hero, hazard.position.x - hero.transform.position.x);
+                    PulseAttack(null, AttackDirection.normal);
+                }
+                if (name.IndexOf("Spike", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    var handler = InputHandler.Instance;
+                    if (handler != null && handler.inputActions != null)
+                    {
+                        Hold(handler.inputActions.jump, true);
+                        Hold(handler.inputActions.right, goal.x >= hero.transform.position.x);
+                        Hold(handler.inputActions.down, !hero.cState.onGround);
+                        Hold(handler.inputActions.attack, !hero.cState.onGround && (Time.frameCount / 4) % 2 == 0);
+                    }
+                    return;
+                }
+            }
+            if (goal.y > hero.transform.position.y + 1.2f) goal = VerticalWaypoint(hero.transform.position, goal);
+            Steer(hero, goal);
         }
 
         private static bool AllRoomsOk(JArray rooms)
