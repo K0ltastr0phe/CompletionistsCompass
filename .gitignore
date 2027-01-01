@@ -27,4 +27,6 @@ Thumbs.db
 ## Local secrets
 *.GlobalSettings.json
 live_room.json
+tests/fixtures/tutorial01-nav.json
+tutorial01-map.png
 config.json

@@ -1,0 +1,322 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+namespace CompletionistsCompass
+{
+    /// <summary>
+    /// Records jump and pogo arcs every FixedUpdate so the offline sim can
+    /// use the acceleration the Knight actually feels.
+    /// </summary>
+    internal sealed partial class TestMode
+    {
+        private IEnumerator Calibrate(TestStep step)
+        {
+            if (!HeroReady())
+            {
+                string sceneName = GameManager.instance != null ? GameManager.instance.sceneName : "";
+                yield return WaitForHero("calibrate", 30f, sceneName);
+            }
+            var hero = HeroController.instance;
+            if (!HeroReady() || hero == null)
+            {
+                Log("calibrate needs the Knight ready.");
+                _runFailed = true;
+                _records.Add(new JObject { ["label"] = step.Label ?? "calibrate", ["ok"] = false });
+                yield break;
+            }
+
+            var root = new JObject
+            {
+                ["scene"] = GameManager.instance != null ? GameManager.instance.sceneName : "",
+                ["physics"] = CalibrationPhysics(hero),
+                ["trials"] = new JArray()
+            };
+            var trials = (JArray)root["trials"];
+
+            yield return RecordJump(hero, trials, "full-held-still", false, true);
+            yield return ReturnToSpawn(hero);
+            yield return RecordJump(hero, trials, "tap-jump", false, false);
+            yield return ReturnToSpawn(hero);
+            yield return RecordJump(hero, trials, "full-held-running", true, true);
+            yield return ReturnToSpawn(hero);
+            yield return RecordPogo(hero, trials);
+
+            TestInput.Clear();
+            string path = Path.Combine(_plan.ResultsDir ?? ".", "calibration.json");
+            Directory.CreateDirectory(_plan.ResultsDir ?? ".");
+            File.WriteAllText(path, root.ToString(Formatting.Indented));
+            bool ok = File.Exists(path);
+            Log(ok ? "Calibration " + path : "Calibration failed");
+            if (!ok) _runFailed = true;
+            _records.Add(new JObject
+            {
+                ["label"] = string.IsNullOrEmpty(step.Label) ? "calibrate" : step.Label,
+                ["path"] = path,
+                ["ok"] = ok
+            });
+        }
+
+        private static JObject CalibrationPhysics(HeroController hero)
+        {
+            Vector2 gravity = ReadPhysics2DGravity();
+            return new JObject
+            {
+                ["physics2dGravityX"] = gravity.x,
+                ["physics2dGravityY"] = gravity.y,
+                ["gravityScale"] = BodyFloat(hero, "gravityScale", hero.DEFAULT_GRAVITY),
+                ["defaultGravity"] = hero.DEFAULT_GRAVITY,
+                ["runSpeed"] = hero.RUN_SPEED,
+                ["jumpSpeed"] = hero.JUMP_SPEED,
+                ["jumpSteps"] = hero.JUMP_STEPS,
+                ["jumpStepsMin"] = hero.JUMP_STEPS_MIN,
+                ["maxFallVelocity"] = hero.MAX_FALL_VELOCITY,
+                ["bounceVelocity"] = hero.BOUNCE_VELOCITY,
+                ["bounceTime"] = hero.BOUNCE_TIME,
+                ["fixedDeltaTime"] = Time.fixedDeltaTime
+            };
+        }
+
+        private static Vector2 ReadPhysics2DGravity()
+        {
+            try
+            {
+                var physics = System.Type.GetType("UnityEngine.Physics2D, UnityEngine.Physics2DModule")
+                    ?? System.Type.GetType("UnityEngine.Physics2D, UnityEngine");
+                if (physics != null)
+                {
+                    var prop = physics.GetProperty("gravity");
+                    if (prop != null) return (Vector2)prop.GetValue(null, null);
+                }
+            }
+            catch
+            {
+            }
+            return Vector2.zero;
+        }
+
+        private IEnumerator RecordJump(HeroController hero, JArray trials, string name, bool running, bool fullHold)
+        {
+            var handler = InputHandler.Instance;
+            if (handler == null || handler.inputActions == null) yield break;
+            yield return WaitGrounded(hero, 2f);
+            var samples = new JArray();
+            float startY = hero.transform.position.y;
+            int holdSteps = fullHold ? Mathf.Max(1, hero.JUMP_STEPS) : Mathf.Max(1, hero.JUMP_STEPS_MIN);
+            if (running)
+            {
+                Hold(handler.inputActions.right, true);
+                for (int i = 0; i < 8; i++)
+                {
+                    yield return new WaitForFixedUpdate();
+                    samples.Add(Sample(hero, "run"));
+                }
+            }
+            Hold(handler.inputActions.jump, true);
+            bool released = false;
+            int held = 0;
+            float apex = startY;
+            for (int i = 0; i < 120; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                held++;
+                if (!released && held >= holdSteps)
+                {
+                    Hold(handler.inputActions.jump, false);
+                    released = true;
+                }
+                samples.Add(Sample(hero, name));
+                if (hero.transform.position.y > apex) apex = hero.transform.position.y;
+                if (released && i > holdSteps + 2 && hero.cState != null && hero.cState.onGround) break;
+            }
+            Hold(handler.inputActions.jump, false);
+            Hold(handler.inputActions.right, false);
+            trials.Add(new JObject
+            {
+                ["name"] = name,
+                ["startY"] = startY,
+                ["apexY"] = apex,
+                ["height"] = apex - startY,
+                ["holdSteps"] = holdSteps,
+                ["samples"] = samples
+            });
+            Log(name + " height " + (apex - startY).ToString("0.00"));
+        }
+
+        private IEnumerator RecordPogo(HeroController hero, JArray trials)
+        {
+            Transform target = FindPogoTarget(hero.transform.position);
+            if (target == null)
+            {
+                trials.Add(new JObject
+                {
+                    ["name"] = "pogo",
+                    ["skipped"] = true,
+                    ["reason"] = "no enemy or spikes in the open area after spawn"
+                });
+                Log("calibrate pogo skipped");
+                yield break;
+            }
+
+            var handler = InputHandler.Instance;
+            float until = Time.realtimeSinceStartup + 6f;
+            while (Time.realtimeSinceStartup < until && Mathf.Abs(hero.transform.position.x - target.position.x) > 1.1f)
+            {
+                if (handler != null && handler.inputActions != null)
+                {
+                    bool right = target.position.x >= hero.transform.position.x;
+                    Hold(handler.inputActions.right, right);
+                    Hold(handler.inputActions.left, !right);
+                }
+                yield return new WaitForFixedUpdate();
+            }
+            if (handler != null && handler.inputActions != null)
+            {
+                Hold(handler.inputActions.left, false);
+                Hold(handler.inputActions.right, false);
+                Hold(handler.inputActions.jump, true);
+            }
+            var samples = new JArray();
+            float startY = hero.transform.position.y;
+            float apex = startY;
+            bool slashed = false;
+            for (int i = 0; i < 90; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                if (i == 8) Hold(handler.inputActions.jump, false);
+                if (!slashed && hero.cState != null && !hero.cState.onGround && hero.transform.position.y > startY + 0.4f)
+                {
+                    Hold(handler.inputActions.down, true);
+                    Hold(handler.inputActions.attack, true);
+                    slashed = true;
+                }
+                if (slashed && i > 14)
+                {
+                    Hold(handler.inputActions.attack, false);
+                    Hold(handler.inputActions.down, false);
+                }
+                samples.Add(Sample(hero, "pogo"));
+                if (hero.transform.position.y > apex) apex = hero.transform.position.y;
+                if (slashed && i > 20 && hero.cState != null && hero.cState.onGround) break;
+            }
+            TestInput.Clear();
+            trials.Add(new JObject
+            {
+                ["name"] = "pogo",
+                ["skipped"] = false,
+                ["target"] = target.name,
+                ["startY"] = startY,
+                ["apexY"] = apex,
+                ["height"] = apex - startY,
+                ["samples"] = samples
+            });
+        }
+
+        private static Transform FindPogoTarget(Vector3 from)
+        {
+            Transform best = null;
+            float bestDist = 12f;
+            var colliderType = System.Type.GetType("UnityEngine.Collider2D, UnityEngine.Physics2DModule")
+                ?? System.Type.GetType("UnityEngine.Collider2D, UnityEngine");
+            if (colliderType == null) return null;
+            var found = Object.FindObjectsOfType(colliderType);
+            if (found == null) return null;
+            foreach (var item in found)
+            {
+                var collider = item as Component;
+                if (collider == null || !collider.gameObject.activeInHierarchy) continue;
+                string name = collider.gameObject.name ?? "";
+                bool spike = name.IndexOf("Spike", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                bool enemy = collider.gameObject.layer == 11;
+                if (!spike && !enemy) continue;
+                if (collider.transform.position.x > 58f) continue;
+                float dist = Vector2.Distance(from, collider.transform.position);
+                if (dist < bestDist)
+                {
+                    bestDist = dist;
+                    best = collider.transform;
+                }
+            }
+            return best;
+        }
+
+        private IEnumerator ReturnToSpawn(HeroController hero)
+        {
+            var handler = InputHandler.Instance;
+            float until = Time.realtimeSinceStartup + 4f;
+            while (Time.realtimeSinceStartup < until && hero != null && Mathf.Abs(hero.transform.position.x - 34.5f) > 0.4f)
+            {
+                if (handler != null && handler.inputActions != null)
+                {
+                    bool right = hero.transform.position.x < 34.5f;
+                    Hold(handler.inputActions.right, right);
+                    Hold(handler.inputActions.left, !right);
+                }
+                yield return new WaitForFixedUpdate();
+            }
+            if (handler != null && handler.inputActions != null)
+            {
+                Hold(handler.inputActions.left, false);
+                Hold(handler.inputActions.right, false);
+            }
+            yield return WaitGrounded(hero, 1.5f);
+        }
+
+        private static IEnumerator WaitGrounded(HeroController hero, float limit)
+        {
+            float until = Time.realtimeSinceStartup + limit;
+            while (Time.realtimeSinceStartup < until)
+            {
+                if (hero != null && hero.cState != null && hero.cState.onGround) yield break;
+                yield return new WaitForFixedUpdate();
+            }
+        }
+
+        private static JObject Sample(HeroController hero, string phase)
+        {
+            Vector3 pos = hero != null ? hero.transform.position : Vector3.zero;
+            Vector2 vel = BodyVelocity(hero);
+            return new JObject
+            {
+                ["phase"] = phase,
+                ["x"] = pos.x,
+                ["y"] = pos.y,
+                ["vx"] = vel.x,
+                ["vy"] = vel.y,
+                ["grounded"] = hero != null && hero.cState != null && hero.cState.onGround,
+                ["gravityScale"] = BodyFloat(hero, "gravityScale", 0f)
+            };
+        }
+
+        private static Vector2 BodyVelocity(HeroController hero)
+        {
+            try
+            {
+                var body = hero != null ? hero.gameObject.GetComponent("Rigidbody2D") : null;
+                if (body == null) return Vector2.zero;
+                return (Vector2)body.GetType().GetProperty("velocity").GetValue(body, null);
+            }
+            catch
+            {
+                return Vector2.zero;
+            }
+        }
+
+        private static float BodyFloat(HeroController hero, string property, float fallback)
+        {
+            try
+            {
+                var body = hero != null ? hero.gameObject.GetComponent("Rigidbody2D") : null;
+                if (body == null) return fallback;
+                return (float)body.GetType().GetProperty(property).GetValue(body, null);
+            }
+            catch
+            {
+                return fallback;
+            }
+        }
+    }
+}
