@@ -34,6 +34,7 @@ static class Program
 
         var physics = NavPhysics.Default();
         Assert(physics.JumpHeight() > 2.2f, "a full jump clears more than two units");
+        Assert(physics.FullJumpHold() >= 0.35f && physics.FullJumpHold() <= 0.45f, "a full jump is held for about 0.35 to 0.45 seconds");
 
         var samples = new List<NavSample>();
         for (float x = 160f; x <= 166.2f; x += 0.45f) samples.Add(new NavSample { X = x, Y = 6.41f });
