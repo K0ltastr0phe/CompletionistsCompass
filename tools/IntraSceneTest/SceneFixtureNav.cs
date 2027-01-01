@@ -35,6 +35,7 @@ static class SceneFixtureNav
         scene.WriteMapData(MapDataPath(), route);
         var reach = scene.ReachableCounts(34.5f, 10.02f);
         Console.WriteLine("offline reach " + reach.Item1 + "/" + reach.Item2 + " connected " + (route.Count >= 2));
+        scene.AssertLivePoints();
         if (route.Count < 2)
         {
             Console.WriteLine("KNOWN FAILURE: offline A* did not reach the Fury chest from spawn");
@@ -180,7 +181,7 @@ static class SceneFixtureNav
 
     static Shape ReadShape(JsonElement collider, float minX, float minY, float maxX, float maxY)
     {
-        var shape = new Shape { MinX = minX, MinY = minY, MaxX = maxX, MaxY = maxY };
+        var shape = new Shape { Path = collider.GetProperty("path").GetString() ?? "", MinX = minX, MinY = minY, MaxX = maxX, MaxY = maxY };
         string type = collider.GetProperty("type").GetString() ?? "";
         if (type == "BoxCollider2D")
         {
@@ -213,6 +214,7 @@ static class SceneFixtureNav
 
     sealed class Shape
     {
+        public string Path = "";
         public float MinX, MinY, MaxX, MaxY;
         public readonly List<float[]> Polys = new List<float[]>();
 
@@ -261,14 +263,19 @@ static class SceneFixtureNav
 
         public bool BodyHits(float x, float y, bool includeDoors)
         {
+            return BodyHits(x, y, includeDoors, false);
+        }
+
+        public bool BodyHits(float x, float y, bool includeDoors, bool rising)
+        {
             float[] dx = { -HalfW + 0.03f, 0f, HalfW - 0.03f };
             float[] dy = { 0.08f, 0.45f, 0.85f, HeroH - 0.05f };
             foreach (var ox in dx)
             {
                 foreach (var oy in dy)
                 {
-                    if (Hits(Solids, x + ox, y + oy)) return true;
-                    if (includeDoors && Hits(Doors, x + ox, y + oy)) return true;
+                    if (Hits(Solids, x + ox, y + oy, rising)) return true;
+                    if (includeDoors && Hits(Doors, x + ox, y + oy, false)) return true;
                 }
             }
             return false;
@@ -291,8 +298,14 @@ static class SceneFixtureNav
 
         static bool Hits(List<Shape> shapes, float x, float y)
         {
+            return Hits(shapes, x, y, false);
+        }
+
+        static bool Hits(List<Shape> shapes, float x, float y, bool rising)
+        {
             for (int i = 0; i < shapes.Count; i++)
             {
+                if (rising && shapes[i].Path.IndexOf("plat_float", StringComparison.Ordinal) >= 0) continue;
                 if (shapes[i].Contains(x, y)) return true;
             }
             return false;
@@ -346,12 +359,15 @@ static class SceneFixtureNav
                 }
                 for (int dir = -1; dir <= 1; dir += 2)
                 {
-                    foreach (int hold in new[] { TapSteps, JumpSteps })
+                    foreach (int hold in new[] { 4, 6, 8, 9, 10 })
                     {
-                        var land = Simulate(a.X, a.Y, dir, hold, false);
-                        if (land == null) continue;
-                        int to = NearestOrAdd(land.X, land.Y);
-                        if (to >= 0 && to != i) Link(i, to, land.Action);
+                        foreach (float speed in new[] { 0f, 4.2f, Run })
+                        {
+                            var land = Simulate(a.X, a.Y, dir, hold, false, speed);
+                            if (land == null) continue;
+                            int to = NearestOrAdd(land.X, land.Y);
+                            if (to >= 0 && to != i) Link(i, to, land.Action);
+                        }
                     }
                     var drop = SimulateDrop(a.X, a.Y, dir);
                     if (drop == null) continue;
@@ -380,15 +396,20 @@ static class SceneFixtureNav
 
         Node Simulate(float x, float y, int dir, int hold, bool dropping)
         {
+            return Simulate(x, y, dir, hold, dropping, Run);
+        }
+
+        Node Simulate(float x, float y, int dir, int hold, bool dropping, float speed)
+        {
             float vy = 0f;
             int steps = 0;
             bool bounced = false;
             for (int i = 0; i < 110; i++)
             {
                 if (!dropping && steps < hold) { vy = Jump; steps++; }
-                else if (!dropping && hold == TapSteps && steps == hold) { vy = 0f; steps++; }
+                else if (!dropping && hold < JumpSteps && steps == hold) { vy = 0f; steps++; }
                 vy = Math.Max(-MaxFall, vy - Gravity * Dt);
-                float nx = x + dir * Run * Dt;
+                float nx = x + dir * speed * Dt;
                 float ny = y + vy * Dt;
                 if (nx < 0.4f || nx > SceneW - 0.4f || ny < 0.4f || ny > SceneH - 0.4f) return null;
                 if (vy < 0f && (HazardAt(nx, ny - 0.05f) || HazardAt(nx, ny + 0.2f)))
@@ -401,7 +422,7 @@ static class SceneFixtureNav
                     {
                         vy = Bounce;
                         vy = Math.Max(-MaxFall, vy - Gravity * Dt);
-                        x += dir * Run * Dt;
+                        x += dir * speed * Dt;
                         y += vy * Dt;
                     }
                     steps = hold;
@@ -409,7 +430,7 @@ static class SceneFixtureNav
                 }
                 if (vy <= 0f && FloorAt(nx, ny) && !BodyHits(nx, ny, true))
                     return new Node { X = nx, Y = ny, Action = bounced ? "pogo" : (dropping ? "drop" : "jump") };
-                if (BodyHits(nx, ny, true))
+                if (BodyHits(nx, ny, true, vy > 0f))
                 {
                     if (vy <= 0f)
                     {
@@ -497,6 +518,33 @@ static class SceneFixtureNav
             };
             File.WriteAllText(path, JsonSerializer.Serialize(root));
             Console.WriteLine("map data " + path + " nodes " + Nodes.Count + " reachable " + reachable.Count + " connected " + (route.Count >= 2));
+        }
+
+        public void AssertLivePoints()
+        {
+            float[][] points =
+            {
+                new[] { 34.5f, 10.02f },
+                new[] { 57.5f, 10.0f },
+                new[] { 68.5f, 25.0f },
+                new[] { 81.5f, 10.0f },
+                new[] { 98.5f, 62.0f },
+                new[] { 125.5f, 10.0f },
+                new[] { 166.73f, 5.02f }
+            };
+            var seen = Reachable(34.5f, 10.02f);
+            foreach (var point in points)
+            {
+                bool hit = false;
+                foreach (int i in seen)
+                {
+                    float dx = Nodes[i].X - point[0];
+                    float dy = Nodes[i].Y - point[1];
+                    if (dx * dx + dy * dy <= 1.3f * 1.3f) { hit = true; break; }
+                }
+                if (!hit) throw new Exception("live-visited point " + point[0] + "," + point[1] + " is not reachable");
+            }
+            Console.WriteLine("live-visited points reachable");
         }
 
         public Tuple<int, int> ReachableCounts(float sx, float sy)
