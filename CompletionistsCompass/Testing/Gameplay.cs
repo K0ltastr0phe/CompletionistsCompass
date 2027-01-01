@@ -690,6 +690,60 @@ namespace CompletionistsCompass
             return (bool)field.GetValue(box);
         }
 
+        private static Transform FindFuryShiny()
+        {
+            Transform best = null;
+            var all = Resources.FindObjectsOfTypeAll<Transform>();
+            if (all == null) return FindNamed(new[] { "Shiny Item" });
+            foreach (var item in all)
+            {
+                if (item == null || item.gameObject == null) continue;
+                if (!item.gameObject.scene.IsValid() || !item.gameObject.scene.isLoaded) continue;
+                if (!IsFuryPickup(item.gameObject)) continue;
+                best = item;
+                if (item.gameObject.activeInHierarchy) return item;
+            }
+            return best ?? FindNamed(new[] { "Shiny Item" });
+        }
+
+        private static bool IsFuryPickup(GameObject go)
+        {
+            string name = go.name ?? "";
+            bool named = name.IndexOf("Shiny Item", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            foreach (var fsm in go.GetComponents<PlayMakerFSM>())
+            {
+                if (fsm == null) continue;
+                string fsmName = fsm.FsmName ?? "";
+                bool shinyFsm = fsmName.IndexOf("Shiny Control", System.StringComparison.OrdinalIgnoreCase) >= 0
+                    || fsmName.IndexOf("Pickup", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                if (!shinyFsm && !named) continue;
+                if (FsmInt(fsm, "Charm ID") == 6 || FsmInt(fsm, "charmID") == 6) return true;
+                string flag = FsmString(fsm, "PlayerData Bool") ?? FsmString(fsm, "PD Bool Name");
+                if (!string.IsNullOrEmpty(flag) && flag.IndexOf("gotCharm_6", System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            }
+            return named;
+        }
+
+        private static int FsmInt(PlayMakerFSM fsm, string name)
+        {
+            try
+            {
+                var value = fsm.FsmVariables.GetFsmInt(name);
+                return value != null ? value.Value : -1;
+            }
+            catch { return -1; }
+        }
+
+        private static string FsmString(PlayMakerFSM fsm, string name)
+        {
+            try
+            {
+                var value = fsm.FsmVariables.GetFsmString(name);
+                return value != null ? value.Value : null;
+            }
+            catch { return null; }
+        }
+
         private static Transform FindNamed(string[] hints)
         {
             Transform best = null;
@@ -726,7 +780,7 @@ namespace CompletionistsCompass
         {
             if (step != null && (step.Category == "Charm" || step.Category == "Spell" || step.Category == "Equipment" || step.Id == "r001" || (step.Item ?? "").IndexOf("Fury", System.StringComparison.OrdinalIgnoreCase) >= 0))
             {
-                var shiny = FindNamed(new[] { "Shiny Item" });
+                var shiny = FindFuryShiny();
                 if (shiny != null) return shiny;
             }
             return FindNamed(PickupHints(step));
