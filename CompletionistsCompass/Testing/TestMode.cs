@@ -293,12 +293,10 @@ namespace CompletionistsCompass
             float limit = step.MaxSeconds > 1f ? step.MaxSeconds : 90f;
             float started = Time.realtimeSinceStartup;
             var rooms = new JArray();
-            for (int i = 0; i < plan.Scenes.Count && Time.realtimeSinceStartup - started < limit; i++)
-            {
-                string scene = plan.Scenes[i];
-                string next = i + 1 < plan.Scenes.Count ? plan.Scenes[i + 1] : "";
-                yield return WalkRoom(scene, next, rooms, started + limit);
-            }
+            var machine = new WalkMachine(plan.Scenes, 6);
+            string live = GameManager.instance != null ? GameManager.instance.sceneName : "";
+            machine.Observe(RouteCatalog.CanonicalScene(live));
+            yield return WalkUntilDone(machine, rooms, started + limit);
             _records.Add(new JObject
             {
                 ["label"] = string.IsNullOrEmpty(step.Label) ? "walkRoute" : step.Label,
@@ -317,33 +315,45 @@ namespace CompletionistsCompass
             return rooms.Count > 0;
         }
 
-        private IEnumerator WalkRoom(string scene, string nextScene, JArray rooms, float deadline)
+        private IEnumerator WalkUntilDone(WalkMachine machine, JArray rooms, float deadline)
         {
             var path = new JArray();
             var stuck = new JArray();
             var diverged = new JArray();
-            bool entered = false;
+            string tracked = machine.CurrentRoom;
+            string enteredShot = "";
             float lastProgress = Time.realtimeSinceStartup;
             Vector3 lastPos = Vector3.zero;
-            string shotName = "walk-" + scene;
+            int recovery = 0;
+            float recoveryUntil = 0f;
 
             while (Time.realtimeSinceStartup < deadline)
             {
                 if (PlayerData.instance != null) PlayerData.instance.isInvincible = true;
                 string current = GameManager.instance != null ? GameManager.instance.sceneName : "";
-                if (!entered && current == scene)
+                string canonical = RouteCatalog.CanonicalScene(current);
+                machine.Observe(canonical);
+
+                if (canonical != tracked)
                 {
-                    entered = true;
-                    Capture(Path.Combine(_plan.ResultsDir, shotName + "-enter.png"));
+                    rooms.Add(RoomResult(tracked, true, false, path, stuck, diverged));
+                    path = new JArray();
+                    stuck = new JArray();
+                    diverged = new JArray();
+                    tracked = canonical;
+                    recovery = 0;
+                    lastProgress = Time.realtimeSinceStartup;
                 }
-                if (!string.IsNullOrEmpty(nextScene) && current == nextScene)
+
+                if (!string.IsNullOrEmpty(current) && enteredShot != current)
                 {
-                    rooms.Add(RoomResult(scene, true, false, path, stuck, diverged));
-                    yield break;
+                    enteredShot = current;
+                    Capture(Path.Combine(_plan.ResultsDir, "walk-" + current + "-enter.png"));
                 }
-                if (string.IsNullOrEmpty(nextScene) && current == scene && entered)
+
+                if (machine.Finished && canonical == machine.CurrentRoom)
                 {
-                    rooms.Add(RoomResult(scene, true, false, path, stuck, diverged));
+                    rooms.Add(RoomResult(tracked, true, false, path, stuck, diverged));
                     yield break;
                 }
 
@@ -353,32 +363,52 @@ namespace CompletionistsCompass
                     yield return null;
                     continue;
                 }
+
                 Vector3 pos = hero.transform.position;
                 path.Add(new JObject { ["x"] = pos.x, ["y"] = pos.y, ["scene"] = current });
                 if ((pos - lastPos).sqrMagnitude > 0.04f)
                 {
                     lastProgress = Time.realtimeSinceStartup;
                     lastPos = pos;
+                    recovery = 0;
                 }
                 else if (Time.realtimeSinceStartup - lastProgress > 4f)
                 {
-                    var point = new JObject
+                    stuck.Add(new JObject
                     {
                         ["scene"] = current,
                         ["x"] = pos.x,
                         ["y"] = pos.y,
-                        ["segment"] = nextScene
-                    };
-                    stuck.Add(point);
-                    Log("Stuck in " + current + " at " + pos.x.ToString("0.0") + "," + pos.y.ToString("0.0") + " toward " + nextScene);
-                    Capture(Path.Combine(_plan.ResultsDir, shotName + "-stuck.png"));
-                    rooms.Add(RoomResult(scene, false, true, path, stuck, diverged));
-                    yield break;
+                        ["segment"] = machine.NextRoom,
+                        ["recovery"] = machine.Recoveries + 1
+                    });
+                    Log("Stuck in " + current + " at " + pos.x.ToString("0.0") + "," + pos.y.ToString("0.0") + " toward " + machine.NextRoom);
+                    Capture(Path.Combine(_plan.ResultsDir, "walk-" + current + "-stuck.png"));
+                    bool keepTrying = machine.NoteStuck();
+                    lastProgress = Time.realtimeSinceStartup;
+                    if (!keepTrying)
+                    {
+                        rooms.Add(RoomResult(tracked, false, true, path, stuck, diverged, "skipped after stuck"));
+                        if (machine.Finished || string.IsNullOrEmpty(machine.NextRoom)) yield break;
+                        string skipTo = machine.NextRoom;
+                        machine.SkipToNext();
+                        yield return Teleport(skipTo, "");
+                        tracked = RouteCatalog.CanonicalScene(GameManager.instance != null ? GameManager.instance.sceneName : skipTo);
+                        path = new JArray();
+                        stuck = new JArray();
+                        diverged = new JArray();
+                        continue;
+                    }
+                    recovery = machine.Recoveries;
+                    recoveryUntil = Time.realtimeSinceStartup + 1.2f;
                 }
 
                 Vector3 goal;
-                if (!TryDoorWorld(nextScene, out goal)) goal = pos + Vector3.right;
-                Steer(hero, goal);
+                if (!TryDoorWorld(machine.NextRoom, out goal)) goal = pos + Vector3.right;
+                goal = VerticalWaypoint(pos, goal);
+                if (Time.realtimeSinceStartup < recoveryUntil) SteerRecovery(hero, goal, recovery);
+                else Steer(hero, goal);
+
                 if (MapOverlay.RoutePoints().Count > 1)
                 {
                     float gap = DistanceToPolyline(pos);
@@ -389,16 +419,17 @@ namespace CompletionistsCompass
                 }
                 yield return null;
             }
-            rooms.Add(RoomResult(scene, false, true, path, stuck, diverged));
+            rooms.Add(RoomResult(tracked, false, true, path, stuck, diverged));
         }
 
-        private static JObject RoomResult(string scene, bool ok, bool stuck, JArray path, JArray stuckPoints, JArray diverged)
+        private static JObject RoomResult(string scene, bool ok, bool stuck, JArray path, JArray stuckPoints, JArray diverged, string detail = "")
         {
             return new JObject
             {
                 ["scene"] = scene,
                 ["ok"] = ok,
                 ["stuck"] = stuck,
+                ["detail"] = detail,
                 ["path"] = path,
                 ["stuckPoints"] = stuckPoints,
                 ["diverged"] = diverged
@@ -423,6 +454,95 @@ namespace CompletionistsCompass
             return false;
         }
 
+        private static Vector3 VerticalWaypoint(Vector3 pos, Vector3 door)
+        {
+            // A door above or below is not reached by running sideways into the floor.
+            if (door.y > pos.y + 1.5f)
+            {
+                float wallX;
+                if (TryWall(pos, true, out wallX) || TryWall(pos, false, out wallX))
+                {
+                    return new Vector3(wallX, door.y, 0f);
+                }
+            }
+            if (door.y < pos.y - 2f)
+            {
+                return new Vector3(door.x, pos.y, 0f);
+            }
+            return door;
+        }
+
+        private static bool TryWall(Vector3 pos, bool right, out float wallX)
+        {
+            wallX = pos.x;
+            try
+            {
+                var physics = System.Type.GetType("UnityEngine.Physics2D, UnityEngine.Physics2DModule");
+                if (physics == null) return false;
+                var method = physics.GetMethod("Raycast", new[] { typeof(Vector2), typeof(Vector2), typeof(float) });
+                if (method == null) return false;
+                Vector2 dir = right ? Vector2.right : Vector2.left;
+                object hit = method.Invoke(null, new object[] { (Vector2)pos, dir, 3f });
+                if (hit == null) return false;
+                var collider = hit.GetType().GetProperty("collider");
+                if (collider == null || collider.GetValue(hit, null) == null) return false;
+                var point = (Vector2)hit.GetType().GetProperty("point").GetValue(hit, null);
+                wallX = point.x;
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static void SteerRecovery(HeroController hero, Vector3 goal, int recovery)
+        {
+            var handler = InputHandler.Instance;
+            if (handler == null || handler.inputActions == null) return;
+            var actions = handler.inputActions;
+            int phase = ((recovery - 1) % 6) + 1;
+            bool towardRight = goal.x >= hero.transform.position.x;
+            Hold(actions.left, false);
+            Hold(actions.right, false);
+            Hold(actions.jump, false);
+            Hold(actions.dash, false);
+            Hold(actions.down, false);
+            Hold(actions.attack, false);
+            if (phase == 1)
+            {
+                Hold(actions.left, towardRight);
+                Hold(actions.right, !towardRight);
+            }
+            else if (phase == 2)
+            {
+                Hold(actions.right, towardRight);
+                Hold(actions.left, !towardRight);
+                Hold(actions.jump, true);
+            }
+            else if (phase == 3 && PlayerData.instance != null && PlayerData.instance.hasWalljump)
+            {
+                Hold(actions.right, towardRight);
+                Hold(actions.left, !towardRight);
+                Hold(actions.jump, (Time.frameCount / 8) % 2 == 0);
+            }
+            else if (phase == 4 && PlayerData.instance != null && PlayerData.instance.hasDash)
+            {
+                Hold(actions.right, towardRight);
+                Hold(actions.left, !towardRight);
+                Hold(actions.dash, true);
+            }
+            else if (phase == 5 && PlayerData.instance != null && PlayerData.instance.hasDoubleJump)
+            {
+                Hold(actions.jump, (Time.frameCount / 10) % 2 == 0);
+            }
+            else
+            {
+                Hold(actions.down, true);
+                Hold(actions.attack, (Time.frameCount / 6) % 2 == 0);
+            }
+        }
+
         private static void Steer(HeroController hero, Vector3 goal)
         {
             var handler = InputHandler.Instance;
@@ -431,9 +551,19 @@ namespace CompletionistsCompass
             bool right = goal.x > hero.transform.position.x + 0.3f;
             bool left = goal.x < hero.transform.position.x - 0.3f;
             bool up = goal.y > hero.transform.position.y + 1.2f;
+            bool down = goal.y < hero.transform.position.y - 2f;
             Hold(actions.right, right);
             Hold(actions.left, left);
-            Hold(actions.jump, up);
+            Hold(actions.down, down);
+            Hold(actions.jump, up || BlockedAhead(hero.transform.position, right));
+            if (up && PlayerData.instance != null && PlayerData.instance.hasWalljump)
+            {
+                Hold(actions.jump, (Time.frameCount / 8) % 2 == 0);
+            }
+            if (up && PlayerData.instance != null && PlayerData.instance.hasDoubleJump && (Time.frameCount / 12) % 2 == 0)
+            {
+                Hold(actions.jump, true);
+            }
             if (up && PlayerData.instance != null && PlayerData.instance.hasDash && Mathf.Abs(goal.x - hero.transform.position.x) > 2f)
             {
                 Hold(actions.dash, true);
@@ -446,6 +576,12 @@ namespace CompletionistsCompass
             {
                 Hold(actions.superDash, true);
             }
+        }
+
+        private static bool BlockedAhead(Vector3 pos, bool right)
+        {
+            float wallX;
+            return TryWall(pos, right, out wallX) && Mathf.Abs(wallX - pos.x) < 1.2f;
         }
 
         private static void Hold(InControl.PlayerAction action, bool pressed)
