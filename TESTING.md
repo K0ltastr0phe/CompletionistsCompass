@@ -39,7 +39,7 @@ Test mode stays off unless the game is launched with `-ccTest <planfile>` or `Co
 
 When it is on, the mod:
 
-1. Loads slot 4 only. Slots 1 to 3 are refused.
+1. Loads slot 4 only, unless the plan starts with `newGame`. Slots 1 to 3 are refused. `newGame` creates a Normal save in slot 4 and tries to skip the intro into King's Pass.
 2. Waits for the load, optionally teleports with the game's own `BeginSceneTransition`, waits, and records done steps, the selected step, route scenes, the route polyline, and whether a segment leaves room bounds.
 3. Can write a `ScreenCapture` PNG per record.
 4. Writes `results.json` and `compass-test.log` to the plan's results folder.
@@ -72,6 +72,8 @@ powershell -File tools/Run-CompassTest.ps1 `
 ```
 
 The runner refuses to start if `hollow_knight.exe` is already running. It zips `%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight` first, copies the given save to `user4.dat`, launches the test install at 960x540, and moves the window to the portrait monitor. After the game exits, or after the timeout, it restores every `*.GlobalSettings.json` and the user1 through user3 files from that zip.
+
+`-KeepTestSave` copies `user4.dat` and its other `user4*` files into the results folder after the run. The next run with the same switch restores those files before launch, unless the plan starts with `newGame`. A `newGame` plan clears slot 4 and does not need `-SaveFile`.
 
 Compare a clean run with a modded run:
 
@@ -136,10 +138,22 @@ Crossroads well to Resting Grounds, step 71:
 }
 ```
 
+### playRoute
+
+`newGame` plus `playRoute` starts from a fresh slot 4 save and plays route steps in order. Each step walks with the abilities the save has, then uses real input: nail attacks for fights, interact or attack for pickups, and the shop menu for purchases. The run stops at the first hard failure, writes the step, the reason, and a screenshot, and saves slot 4.
+
+Test mode may call `HeroController.AddGeo` before a shop step when the save has less Geo than the item price. The top-up is the missing price plus 10 Geo, and the log records `geo granted`. The purchase itself still goes through the shop UI. No other stat, item, or flag is granted.
+
+`tests/plans/newgame-start.json` creates the save and plays 10 steps. `tests/plans/continue.json` loads the kept slot 4 save and plays 15 steps.
+
+`walkRoute` can still record `skipped after stuck` and move to the next room. `playRoute` does not teleport past a stuck walk.
+
 ### Limits
 
 Scene teleport uses `GameManager.BeginSceneTransition`. That is the game's own load, and it does not need keyboard input. It has not been run against a live 1.5 install from this environment, so a closed gate, a missing entry gate, or a scene the save has not unlocked may still fail to place the Knight. The log records the scene the game actually entered.
 
-Opening the map from test mode only refreshes the overlay if MapChanger has already created the map object. If the map was never opened, the polyline can be empty even when the route scene list is present.
+The fight and pickup controllers drive the Knight with simulated input. They have not been run against a live 1.5 install from this environment. A shop menu, stag menu, or boss arena that does not respond to that input stops the run instead of marking the step done.
+
+Opening the map from test mode refreshes the overlay on the vanilla map. If the map was never opened, the polyline can be empty even when the route scene list is present.
 
 Room-bounds checks use each route room's map sprite rectangle, with a small margin. They catch a line drawn across empty map space. They do not replace the in-room silhouette path.

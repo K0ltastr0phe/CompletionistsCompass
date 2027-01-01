@@ -1,11 +1,12 @@
 param(
     [Parameter(Mandatory = $true)][string]$InstallPath,
     [Parameter(Mandatory = $true)][string]$PlanFile,
-    [Parameter(Mandatory = $true)][string]$SaveFile,
+    [string]$SaveFile = "",
     [Parameter(Mandatory = $true)][string]$ResultsDir,
     [int]$MonitorX = -1080,
     [int]$MonitorY = -480,
-    [int]$TimeoutSeconds = 240
+    [int]$TimeoutSeconds = 240,
+    [switch]$KeepTestSave
 )
 
 $ErrorActionPreference = "Stop"
@@ -17,7 +18,6 @@ if (Get-Process -Name "hollow_knight" -ErrorAction SilentlyContinue) {
 $exe = Join-Path $InstallPath "hollow_knight.exe"
 if (-not (Test-Path $exe)) { throw "hollow_knight.exe was not found in $InstallPath" }
 if (-not (Test-Path $PlanFile)) { throw "Plan file was not found: $PlanFile" }
-if (-not (Test-Path $SaveFile)) { throw "Save file was not found: $SaveFile" }
 
 $saveRoot = Join-Path $env:USERPROFILE "AppData\LocalLow\Team Cherry\Hollow Knight"
 if (-not (Test-Path $saveRoot)) { throw "Save folder was not found: $saveRoot" }
@@ -28,10 +28,34 @@ Compress-Archive -Path (Join-Path $saveRoot "*") -DestinationPath $backup -Force
 Write-Host "Backed up saves to $backup"
 
 New-Item -ItemType Directory -Force -Path $ResultsDir | Out-Null
-Copy-Item -Force $SaveFile (Join-Path $saveRoot "user4.dat")
+$keptSave = Join-Path $ResultsDir "user4.dat"
+$planPreview = Get-Content -Raw $PlanFile | ConvertFrom-Json
+$startsNew = $false
+if ($planPreview.steps) {
+    $first = @($planPreview.steps)[0]
+    if ($first.action -eq "newGame") { $startsNew = $true }
+}
 
-$plan = Get-Content -Raw $PlanFile | ConvertFrom-Json
+if ($KeepTestSave -and (Test-Path $keptSave) -and -not $startsNew) {
+    Copy-Item -Force $keptSave (Join-Path $saveRoot "user4.dat")
+    Get-ChildItem $ResultsDir -File | Where-Object { $_.Name -like "user4*" -and $_.Name -ne "user4.dat" } | ForEach-Object {
+        Copy-Item -Force $_.FullName (Join-Path $saveRoot $_.Name)
+    }
+    Write-Host "Restored the kept slot 4 save from $ResultsDir"
+} elseif ($SaveFile -and (Test-Path $SaveFile)) {
+    Copy-Item -Force $SaveFile (Join-Path $saveRoot "user4.dat")
+} elseif ($startsNew) {
+    Get-ChildItem $saveRoot -File | Where-Object { $_.Name -like "user4*" } | Remove-Item -Force
+    Write-Host "Cleared slot 4 for a new game."
+} else {
+    throw "Save file was not found: $SaveFile"
+}
+
+$plan = $planPreview
 $plan.resultsDir = $ResultsDir
+if ($plan.timeoutSeconds -and [int]$plan.timeoutSeconds -gt $TimeoutSeconds) {
+    $TimeoutSeconds = [int]$plan.timeoutSeconds
+}
 $planPath = Join-Path $ResultsDir "CompassTest.plan.json"
 $plan | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 $planPath
 
@@ -79,6 +103,13 @@ if (-not $proc.HasExited) {
     Write-Host "Timeout. Stopping the test game."
     Stop-Process -Id $proc.Id -Force
     $proc.WaitForExit()
+}
+
+if ($KeepTestSave) {
+    Get-ChildItem $saveRoot -File | Where-Object { $_.Name -like "user4*" } | ForEach-Object {
+        Copy-Item -Force $_.FullName (Join-Path $ResultsDir $_.Name)
+    }
+    Write-Host "Kept slot 4 save files in $ResultsDir"
 }
 
 $restore = Join-Path $env:TEMP "hk-compass-restore-$stamp"
