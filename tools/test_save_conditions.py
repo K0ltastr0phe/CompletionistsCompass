@@ -93,7 +93,7 @@ def classify(save):
     def met(step):
         sid = step.get("id") or ""
         stag = {
-            "stag-dirtmouth": flag("openedTown"),
+            "stag-dirtmouth": flag("openedTownBuilding") or flag("metStag"),
             "stag-crossroads": flag("openedCrossroads"),
             "stag-greenpath": flag("openedGreenpath"),
             "stag-queens-station": flag("openedFungalWastes"),
@@ -226,7 +226,7 @@ def classify(save):
             180: masks() >= 16,
             181: flag("gotKingFragment") or number("royalCharmState") >= 2 or flag("gotCharm_36"),
             182: number("royalCharmState") >= 3 or flag("gotShadeCharm"),
-            183: number("killsGrimm") > 0 or (flag("gotCharm_40") and number("grimmChildLevel") >= 3),
+            183: flag("killedGrimm") or (flag("gotCharm_40") and number("grimmChildLevel") >= 3),
             184: flag("killedNightmareGrimm") or flag("destroyedNightmareLantern") or flag("carefreeShield"),
             185: flag("godseekerUnlocked"),
             186: completed("bossDoorStateTier1"),

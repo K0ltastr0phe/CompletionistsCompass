@@ -388,9 +388,7 @@ namespace CompletionistsCompass
             var bench = Object.FindObjectOfType<RestBench>();
             if (bench == null)
             {
-                Log("No bench in this room. Saving slot 4.");
-                if (GameManager.instance != null && GameManager.instance.profileID == 4) GameManager.instance.SaveGame(4, null);
-                yield return new WaitForSecondsRealtime(1f);
+                Log("No bench in this room. Leaving slot 4 unchanged.");
                 yield break;
             }
             float until = Time.realtimeSinceStartup + 12f;
@@ -401,8 +399,7 @@ namespace CompletionistsCompass
                 else Interact();
                 yield return null;
             }
-            Log("Rested at bench and saved slot 4.");
-            if (GameManager.instance != null && GameManager.instance.profileID == 4) GameManager.instance.SaveGame(4, null);
+            Log("Rested at bench.");
             yield return new WaitForSecondsRealtime(1f);
         }
 
@@ -656,7 +653,7 @@ namespace CompletionistsCompass
         {
             if (step != null && (step.Category == "Charm" || step.Category == "Spell" || step.Category == "Equipment" || step.Id == "r001" || (step.Item ?? "").IndexOf("Fury", System.StringComparison.OrdinalIgnoreCase) >= 0))
             {
-                var shiny = FindNamed(new[] { "Shiny Item", "Fury" });
+                var shiny = FindNamed(new[] { "Shiny Item" });
                 if (shiny != null) return shiny;
             }
             return FindNamed(PickupHints(step));

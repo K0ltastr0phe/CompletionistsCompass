@@ -50,7 +50,8 @@ namespace CompletionistsCompass
             if (step == null || !PlayerDataUtil.Ready) return false;
             EnsureGrubIndex();
 
-            if (step.Id == "stag-dirtmouth") return PlayerDataUtil.Bool("openedTown");
+            // openedTown is true on a new save. The Dirtmouth station is open only after its building unlocks.
+            if (step.Id == "stag-dirtmouth") return PlayerDataUtil.Bool("openedTownBuilding") || PlayerDataUtil.Bool("metStag");
             if (step.Id == "stag-crossroads") return PlayerDataUtil.Bool("openedCrossroads");
             if (step.Id == "stag-greenpath") return PlayerDataUtil.Bool("openedGreenpath");
             if (step.Id == "stag-queens-station") return PlayerDataUtil.Bool("openedFungalWastes");
@@ -177,7 +178,8 @@ namespace CompletionistsCompass
                 case 180: return PlayerDataUtil.TotalMaskShards() >= 16;
                 case 181: return PlayerDataUtil.Bool("gotKingFragment") || PlayerDataUtil.Int("royalCharmState") >= 2 || PlayerDataUtil.Bool("gotCharm_36");
                 case 182: return PlayerDataUtil.Int("royalCharmState") >= 3 || PlayerDataUtil.Bool("gotShadeCharm");
-                case 183: return PlayerDataUtil.Int("killsGrimm") > 0 || PlayerDataUtil.Bool("gotCharm_40") && PlayerDataUtil.Int("grimmChildLevel") >= 3;
+                // killsGrimm starts at 1 on a new save, so it is not a clear flag.
+                case 183: return PlayerDataUtil.Bool("killedGrimm") || PlayerDataUtil.Bool("gotCharm_40") && PlayerDataUtil.Int("grimmChildLevel") >= 3;
                 case 184: return PlayerDataUtil.Bool("killedNightmareGrimm") || PlayerDataUtil.Bool("destroyedNightmareLantern") || PlayerDataUtil.Bool("carefreeShield");
                 case 185: return PlayerDataUtil.Bool("godseekerUnlocked");
                 case 186: return PlayerDataUtil.CompletionCompleted("bossDoorStateTier1");
