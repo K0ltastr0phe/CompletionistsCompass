@@ -11,6 +11,71 @@ namespace CompletionistsCompass
     {
         private const int GeoBuffer = 10;
 
+        private IEnumerator CheckMovementInput()
+        {
+            float waitUntil = Time.realtimeSinceStartup + 8f;
+            while (Time.realtimeSinceStartup < waitUntil && !HeroReady()) yield return null;
+            var hero = HeroController.instance;
+            if (hero == null || !HeroReady())
+            {
+                FailMovement("hero not ready for movement check");
+                yield break;
+            }
+            float startX = hero.transform.position.x;
+            float until = Time.realtimeSinceStartup + 1f;
+            while (Time.realtimeSinceStartup < until)
+            {
+                var handler = InputHandler.Instance;
+                if (handler != null && handler.inputActions != null)
+                {
+                    Hold(handler.inputActions.left, false);
+                    Hold(handler.inputActions.right, true);
+                }
+                yield return null;
+            }
+            var after = HeroController.instance;
+            float endX = after != null ? after.transform.position.x : startX;
+            float moved = endX - startX;
+            LogHeroState("movement check");
+            TestInput.Clear();
+            var release = InputHandler.Instance;
+            if (release != null && release.inputActions != null) Hold(release.inputActions.right, false);
+            _records.Add(new JObject
+            {
+                ["label"] = "movement check",
+                ["startX"] = startX,
+                ["endX"] = endX,
+                ["moved"] = moved,
+                ["moveInput"] = after != null ? after.move_input : 0f,
+                ["ok"] = moved > 1f
+            });
+            if (moved <= 1f) FailMovement("movement input not applied");
+        }
+
+        private void FailMovement(string reason)
+        {
+            _runFailed = true;
+            Log(reason);
+            LogHeroState(reason);
+            Capture(System.IO.Path.Combine(_plan.ResultsDir, "movement-input-failed.png"));
+            _records.Add(new JObject { ["label"] = "playRoute", ["ok"] = false, ["reason"] = reason });
+        }
+
+        private void LogHeroState(string label)
+        {
+            var hero = HeroController.instance;
+            if (hero == null)
+            {
+                Log(label + ": hero missing");
+                return;
+            }
+            Log(label + ": acceptingInput=" + hero.acceptingInput
+                + " controlReqlinquished=" + hero.controlReqlinquished
+                + " hero_state=" + hero.hero_state
+                + " move_input=" + hero.move_input.ToString("0.00")
+                + " x=" + hero.transform.position.x.ToString("0.00"));
+        }
+
         private IEnumerator PlayRoute(TestStep step)
         {
             if (!HeroReady())
@@ -20,6 +85,8 @@ namespace CompletionistsCompass
                 _records.Add(new JObject { ["label"] = "playRoute", ["ok"] = false, ["reason"] = "hero not ready" });
                 yield break;
             }
+            yield return CheckMovementInput();
+            if (_runFailed) yield break;
             _plan.AllowSave = true;
             int maxSteps = step.MaxSteps > 0 ? step.MaxSteps : 10;
             float perStep = step.MaxSecondsPerStep > 1f ? step.MaxSecondsPerStep : 90f;
@@ -555,7 +622,7 @@ namespace CompletionistsCompass
             Hold(handler.inputActions.up, direction == AttackDirection.upward);
             Hold(handler.inputActions.down, direction == AttackDirection.downward);
             Hold(handler.inputActions.attack, press);
-            if (press && hero != null) hero.Attack(direction);
+            if (press && hero != null && !hero.acceptingInput) hero.Attack(direction);
             if (moves != null && press)
             {
                 if (direction == AttackDirection.upward) moves.Add("upslash");
