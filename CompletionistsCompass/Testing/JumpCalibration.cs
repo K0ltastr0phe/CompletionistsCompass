@@ -110,10 +110,12 @@ namespace CompletionistsCompass
             if (running)
             {
                 Hold(handler.inputActions.right, true);
-                for (int i = 0; i < 8; i++)
+                float runUntil = Time.realtimeSinceStartup + 0.4f;
+                while (Time.realtimeSinceStartup < runUntil)
                 {
                     yield return new WaitForFixedUpdate();
                     samples.Add(Sample(hero, "run"));
+                    if (hero.cState != null && hero.cState.onGround && BodyVelocity(hero).x > 7.5f) break;
                 }
             }
             Hold(handler.inputActions.jump, true);
@@ -180,30 +182,47 @@ namespace CompletionistsCompass
             {
                 Hold(handler.inputActions.left, false);
                 Hold(handler.inputActions.right, false);
+                TestInput.BeginFullJump(handler.inputActions.jump, 0.55f);
                 Hold(handler.inputActions.jump, true);
             }
             var samples = new JArray();
             float startY = hero.transform.position.y;
             float apex = startY;
+            float bounceVy = 0f;
+            float bounceHeight = 0f;
             bool slashed = false;
-            for (int i = 0; i < 90; i++)
+            bool bounced = false;
+            float bounceStartY = 0f;
+            for (int i = 0; i < 110; i++)
             {
                 yield return new WaitForFixedUpdate();
-                if (i == 8) Hold(handler.inputActions.jump, false);
-                if (!slashed && hero.cState != null && !hero.cState.onGround && hero.transform.position.y > startY + 0.4f)
+                float vy = BodyVelocity(hero).y;
+                bool above = hero.transform.position.x > target.position.x - 1.2f && hero.transform.position.x < target.position.x + 1.2f
+                    && hero.transform.position.y > target.position.y;
+                if (!slashed && hero.cState != null && !hero.cState.onGround && above && vy <= 0.2f)
+                {
+                    Hold(handler.inputActions.jump, false);
+                    slashed = true;
+                }
+                if (slashed && !bounced)
                 {
                     Hold(handler.inputActions.down, true);
                     Hold(handler.inputActions.attack, true);
-                    slashed = true;
                 }
-                if (slashed && i > 14)
+                if (slashed && vy > 8f)
                 {
+                    bounced = true;
+                    bounceVy = vy;
+                    bounceStartY = hero.transform.position.y;
                     Hold(handler.inputActions.attack, false);
                     Hold(handler.inputActions.down, false);
                 }
+                if (bounced && hero.transform.position.y - bounceStartY > bounceHeight)
+                    bounceHeight = hero.transform.position.y - bounceStartY;
                 samples.Add(Sample(hero, "pogo"));
                 if (hero.transform.position.y > apex) apex = hero.transform.position.y;
-                if (slashed && i > 20 && hero.cState != null && hero.cState.onGround) break;
+                if (bounced && hero.cState != null && hero.cState.onGround) break;
+                if (slashed && !bounced && i > 40 && hero.cState != null && hero.cState.onGround) break;
             }
             TestInput.Clear();
             trials.Add(new JObject
@@ -214,6 +233,9 @@ namespace CompletionistsCompass
                 ["startY"] = startY,
                 ["apexY"] = apex,
                 ["height"] = apex - startY,
+                ["bounced"] = bounced,
+                ["bounceVelocity"] = bounceVy,
+                ["bounceHeight"] = bounceHeight,
                 ["samples"] = samples
             });
         }
@@ -244,6 +266,25 @@ namespace CompletionistsCompass
             }
         }
 
+        private static bool TargetTop(Component collider, out float top, out float midX)
+        {
+            top = 0f;
+            midX = collider.transform.position.x;
+            try
+            {
+                var prop = collider.GetType().GetProperty("bounds");
+                if (prop == null) return false;
+                var bounds = (Bounds)prop.GetValue(collider, null);
+                top = bounds.max.y;
+                midX = bounds.center.x;
+                return bounds.size.x > 0.05f && bounds.size.y > 0.05f;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         private static Transform FindPogoTarget(Vector3 from)
         {
             Transform best = null;
@@ -261,8 +302,13 @@ namespace CompletionistsCompass
                 bool spike = name.IndexOf("Spike", System.StringComparison.OrdinalIgnoreCase) >= 0;
                 bool enemy = collider.gameObject.layer == 11;
                 if (!spike && !enemy) continue;
-                if (collider.transform.position.x > 140f) continue;
-                float dist = Vector2.Distance(from, collider.transform.position);
+                float top;
+                float midX;
+                if (!TargetTop(collider, out top, out midX)) continue;
+                if (top >= from.y - 0.15f) continue;
+                if (Mathf.Abs(midX - from.x) > 8.5f) continue;
+                if (midX > 140f) continue;
+                float dist = Mathf.Abs(midX - from.x);
                 if (dist < bestDist)
                 {
                     bestDist = dist;
