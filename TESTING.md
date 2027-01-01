@@ -146,7 +146,9 @@ A same-scene target, such as Fury of the Fallen in `Tutorial_01`, uses an in-roo
 
 Test mode may call `HeroController.AddGeo` before a shop step when the save has less Geo than the item price. The top-up is the missing price plus 10 Geo, and the log records `geo granted`. The purchase itself still goes through the shop UI. No other stat, item, or flag is granted.
 
-`tests/plans/newgame-start.json` creates the save and plays 10 steps. `tests/plans/continue.json` loads the kept slot 4 save and plays 15 steps.
+`tests/plans/newgame-start.json` creates the save and plays 10 steps. `tests/plans/continue.json` loads the kept slot 4 save and plays 15 steps. `tests/plans/newgame-dumpscene.json` creates the save, waits until the Knight is ready, and writes `scene-Tutorial_01.json` with every Collider2D, the hero spawn and collider size, physics constants, and the Fury shiny state.
+
+A walkable sample is dropped when it sits on the scene outer boundary or when terrain is immediately above it, which means the point is the underside of a collider. If the Knight stays inside a 2 unit x range for 4 seconds and is not at the goal, the walk replans. Two pacing replans on the same node mark the current edge failed. Hazard respawn is recognized from the Knight hazard state, not from ordinary movement.
 
 `walkRoute` can still record `skipped after stuck` and move to the next room. `playRoute` does not teleport past a stuck walk.
 

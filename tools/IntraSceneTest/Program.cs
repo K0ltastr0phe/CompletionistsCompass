@@ -34,6 +34,12 @@ static class Program
         AssertTutorialGeometry();
 
         var physics = NavPhysics.Default();
+        Assert(NavGraph.IsBoundarySample(50.4f, 0f, 0f, 200f, 0f, 40f), "a sample on the scene bottom boundary is rejected");
+        Assert(NavGraph.IsBoundarySample(0f, 11.41f, 0f, 200f, 0f, 40f), "a sample on the scene side boundary is rejected");
+        Assert(!NavGraph.IsBoundarySample(42.65f, 11.41f, 0f, 200f, 0f, 40f), "an interior floor sample is kept");
+        Assert(NavGraph.PaceNeedsReplan(4.1f, 59.8f, 60.9f, false), "pacing inside 2 units for 4 seconds forces a replan");
+        Assert(!NavGraph.PaceNeedsReplan(4.1f, 59.8f, 62.4f, false), "moving more than 2 units is not pacing");
+        Assert(!NavGraph.PaceNeedsReplan(4.1f, 59.8f, 60.9f, true), "standing at the goal is not a pacing replan");
         Assert(physics.JumpHeight() > 2.2f, "a full jump clears more than two units");
         Assert(physics.FullJumpHold() >= 0.35f && physics.FullJumpHold() <= 0.45f, "a full jump is held for about 0.35 to 0.45 seconds");
 

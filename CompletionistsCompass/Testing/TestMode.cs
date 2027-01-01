@@ -234,6 +234,10 @@ namespace CompletionistsCompass
             {
                 yield return PlayRoute(step);
             }
+            else if (action == "dumpscene")
+            {
+                yield return DumpScene(step);
+            }
 
             if (action == "record" || action == "teleport" || action == "selectstep" || action == "openmap" || action == "walkroute")
             {
@@ -376,6 +380,32 @@ namespace CompletionistsCompass
             return hero.acceptingInput && !hero.controlReqlinquished;
         }
 
+        private IEnumerator DumpScene(TestStep step)
+        {
+            if (!HeroReady())
+            {
+                string sceneName = GameManager.instance != null ? GameManager.instance.sceneName : "";
+                yield return WaitForHero("dumpScene", 30f, sceneName);
+            }
+            if (!HeroReady())
+            {
+                Log("dumpScene needs the Knight ready.");
+                _runFailed = true;
+                _records.Add(new JObject { ["label"] = step.Label ?? "dumpScene", ["ok"] = false });
+                yield break;
+            }
+            string path = SceneDump.Write(_plan.ResultsDir, FindFuryShiny());
+            bool ok = File.Exists(path);
+            Log(ok ? "Scene dump " + path : "Scene dump failed");
+            if (!ok) _runFailed = true;
+            _records.Add(new JObject
+            {
+                ["label"] = string.IsNullOrEmpty(step.Label) ? "dumpScene" : step.Label,
+                ["path"] = path,
+                ["ok"] = ok
+            });
+        }
+
         private IEnumerator WalkRoute(TestStep step)
         {
             yield return WalkRoute(step, true);
@@ -480,8 +510,10 @@ namespace CompletionistsCompass
             var fightMoves = new HashSet<string>();
             int failedJumps = 0;
             float paceStarted = Time.realtimeSinceStartup;
-            float paceMin = float.MaxValue;
-            float paceMax = float.MinValue;
+            float paceMin = start.x;
+            float paceMax = start.x;
+            int paceReplans = 0;
+            string paceNode = "";
             while (Time.realtimeSinceStartup < deadline)
             {
                 var hero = HeroController.instance;
@@ -495,15 +527,6 @@ namespace CompletionistsCompass
                 if (hero.cState != null && (hero.cState.hazardRespawning || hero.cState.hazardDeath))
                 {
                     Log("Hazard respawn at " + pos.x.ToString("0.00") + "," + pos.y.ToString("0.00"));
-                    RoomNav.Repath();
-                    lastProgress = Time.realtimeSinceStartup;
-                    lastPos = pos;
-                    yield return null;
-                    continue;
-                }
-                if (lastPos.sqrMagnitude > 0.01f && (pos - lastPos).sqrMagnitude > 36f)
-                {
-                    Log("Hazard respawn jump from " + lastPos.x.ToString("0.00") + "," + lastPos.y.ToString("0.00") + " to " + pos.x.ToString("0.00") + "," + pos.y.ToString("0.00"));
                     RoomNav.Repath();
                     lastProgress = Time.realtimeSinceStartup;
                     lastPos = pos;
@@ -611,20 +634,48 @@ namespace CompletionistsCompass
                     yield return null;
                     continue;
                 }
-                if (paceMin == float.MaxValue || pos.x < paceMin) paceMin = pos.x;
+                if (pos.x < paceMin) paceMin = pos.x;
                 if (pos.x > paceMax) paceMax = pos.x;
-                bool pacing = Time.realtimeSinceStartup - paceStarted > 4f && paceMax - paceMin < 2f && paceMax > paceMin;
-                if (pacing) Log("Pacing between " + paceMin.ToString("0.00") + " and " + paceMax.ToString("0.00"));
-                bool xProgress = Mathf.Abs(pos.x - lastPos.x) > 0.25f && !pacing;
+                bool atGoal = shiny != null && Vector3.Distance(pos, shiny.position) <= 1.2f;
+                bool pacing = NavGraph.PaceNeedsReplan(Time.realtimeSinceStartup - paceStarted, paceMin, paceMax, atGoal);
+                if (pacing)
+                {
+                    string node = RoomNav.CurrentNodeKey(hero);
+                    if (node == paceNode) paceReplans++;
+                    else
+                    {
+                        paceNode = node;
+                        paceReplans = 1;
+                    }
+                    replans++;
+                    Log("Pacing between " + paceMin.ToString("0.00") + " and " + paceMax.ToString("0.00") + " replan " + paceReplans + " at " + node);
+                    replanLog.Add("pace");
+                    if (paceReplans >= 2) RoomNav.FailCurrentEdgeNow();
+                    else RoomNav.Repath();
+                    paceStarted = Time.realtimeSinceStartup;
+                    paceMin = pos.x;
+                    paceMax = pos.x;
+                    lastProgress = Time.realtimeSinceStartup;
+                    lastPos = pos;
+                    RoomNav.Follow(hero, goal);
+                    yield return null;
+                    continue;
+                }
+                if (paceMax - paceMin >= 2f)
+                {
+                    paceStarted = Time.realtimeSinceStartup;
+                    paceMin = pos.x;
+                    paceMax = pos.x;
+                    paceReplans = 0;
+                    paceNode = "";
+                }
+                bool xProgress = Mathf.Abs(pos.x - lastPos.x) > 0.25f;
                 bool landedHigher = hero.cState.onGround && pos.y > lastPos.y + 1.2f;
                 if (xProgress || landedHigher)
                 {
                     lastProgress = Time.realtimeSinceStartup;
                     lastPos = pos;
                     failedJumps = 0;
-                    paceStarted = Time.realtimeSinceStartup;
-                    paceMin = pos.x;
-                    paceMax = pos.x;
                 }
                 else if (Time.realtimeSinceStartup - lastProgress > 4f)
                 {

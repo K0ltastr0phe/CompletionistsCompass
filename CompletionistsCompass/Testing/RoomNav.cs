@@ -238,6 +238,7 @@ namespace CompletionistsCompass
             var solids = CollectSolids();
             _hazards = CollectHazards();
             NavGraph.DropHazardSamples(samples, _hazards);
+            DropBoundaryAndUnderside(samples);
             for (int i = samples.Count - 1; i >= 0; i--)
             {
                 if (!NavGraph.StandingClear(samples[i].X, samples[i].Y, solids)) samples.RemoveAt(i);
@@ -260,6 +261,34 @@ namespace CompletionistsCompass
             _path.Clear();
             _pathIndex = 0;
             _edgeKeyNow = "";
+        }
+
+        public static void FailCurrentEdgeNow()
+        {
+            if (_world == null || _path.Count < 2)
+            {
+                Repath();
+                return;
+            }
+            int from = _path[Math.Min(_pathIndex, _path.Count - 2)];
+            int to = _path[Math.Min(_pathIndex + 1, _path.Count - 1)];
+            string key = NavGraph.EdgeKey(from, to);
+            FailedEdges.Add(key);
+            if (FailedEdgeLog != null) FailedEdgeLog(key);
+            _path.Clear();
+            _pathIndex = 0;
+            _edgeKeyNow = "";
+        }
+
+        public static string CurrentNodeKey(HeroController hero)
+        {
+            if (_world != null && _path.Count > 0)
+            {
+                int id = _path[Math.Min(_pathIndex, _path.Count - 1)];
+                if (id >= 0 && id < _world.Nodes.Count) return "n" + id;
+            }
+            if (hero == null) return "";
+            return hero.transform.position.x.ToString("0") + "," + FeetY(hero).ToString("0");
         }
 
         public static void FailCurrentEdge()
@@ -340,6 +369,42 @@ namespace CompletionistsCompass
             float dx = end.X - goal.x;
             float dy = end.Y - goal.y;
             return dx * dx + dy * dy > 4f;
+        }
+
+        private static void DropBoundaryAndUnderside(List<NavSample> samples)
+        {
+            if (samples == null) return;
+            float minX = 0f;
+            float minY = 0f;
+            float maxX = 0f;
+            float maxY = 0f;
+            var gm = GameManager.instance;
+            if (gm != null && gm.sceneWidth > 1f && gm.sceneHeight > 1f)
+            {
+                maxX = gm.sceneWidth;
+                maxY = gm.sceneHeight;
+            }
+            else if (!SceneBounds(out minX, out maxX, out minY, out maxY))
+            {
+                return;
+            }
+            for (int i = samples.Count - 1; i >= 0; i--)
+            {
+                var sample = samples[i];
+                if (NavGraph.IsBoundarySample(sample.X, sample.Y, minX, maxX, minY, maxY) || Underside(sample.X, sample.Y))
+                {
+                    samples.RemoveAt(i);
+                }
+            }
+        }
+
+        private static bool Underside(float x, float y)
+        {
+            Vector2 hit;
+            string name;
+            // A walkable floor has open space above it. A hit immediately above the
+            // sample means this point is the underside or the inside of terrain.
+            return Raycast(new Vector3(x, y + 0.04f, 0f), Vector2.up, 0.28f, out hit, out name);
         }
 
         private static List<NavSample> SampleFloors()

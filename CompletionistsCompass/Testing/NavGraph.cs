@@ -345,6 +345,19 @@ namespace CompletionistsCompass
             return !BoxHits(x, surfaceY, 0.28f, 1.35f, solids, buckets);
         }
 
+        public static bool IsBoundarySample(float x, float y, float minX, float maxX, float minY, float maxY)
+        {
+            const float margin = 0.3f;
+            if (y <= minY + margin || y >= maxY - margin) return true;
+            if (x <= minX + margin || x >= maxX - margin) return true;
+            return false;
+        }
+
+        public static bool PaceNeedsReplan(float elapsed, float minX, float maxX, bool atGoal)
+        {
+            return !atGoal && elapsed > 4f && maxX - minX < 2f;
+        }
+
         public static bool OverlapsHazard(float x, float surfaceY, IList<NavHazard> hazards)
         {
             if (hazards == null) return false;
