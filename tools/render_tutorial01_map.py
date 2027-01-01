@@ -27,6 +27,10 @@ def main():
     for collider in scene.get("colliders") or []:
         if not collider.get("active") or not collider.get("enabled"):
             continue
+        path_name = collider.get("path") or ""
+        if "Tute Door" in path_name and "Hero_Solid" in path_name:
+            bounds = collider.get("bounds") or {}
+            label(pixels, path_name.split("/")[1], bounds.get("minX", 0), bounds.get("maxY", 0) + 0.4)
         bounds = collider.get("bounds") or {}
         if bounds.get("maxX", 0) < 0 or bounds.get("minX", 0) > 201:
             continue
@@ -95,6 +99,37 @@ def rect(pixels, min_x, min_y, max_x, max_y, color):
     line(pixels, max_x, min_y, max_x, max_y, color)
     line(pixels, max_x, max_y, min_x, max_y, color)
     line(pixels, min_x, max_y, min_x, min_y, color)
+
+
+FONT = {
+    "T": ["111", "010", "010", "010", "010"],
+    "U": ["101", "101", "101", "101", "111"],
+    "E": ["111", "100", "110", "100", "111"],
+    "D": ["110", "101", "101", "101", "110"],
+    "O": ["111", "101", "101", "101", "111"],
+    "R": ["110", "101", "110", "101", "101"],
+    "0": ["111", "101", "101", "101", "111"],
+    "1": ["010", "110", "010", "010", "111"],
+    "2": ["111", "001", "111", "100", "111"],
+    "3": ["111", "001", "111", "001", "111"],
+    "4": ["101", "101", "111", "001", "001"],
+    "5": ["111", "100", "111", "001", "111"],
+    "6": ["111", "100", "111", "101", "111"],
+    "7": ["111", "001", "001", "001", "001"],
+    " ": ["000", "000", "000", "000", "000"],
+}
+
+
+def label(pixels, text, x, y):
+    cx = int(round(x * SCALE))
+    cy = HEIGHT - 1 - int(round(y * SCALE))
+    for ch in text.upper():
+        glyph = FONT.get(ch, FONT[" "])
+        for row, bits in enumerate(glyph):
+            for col, bit in enumerate(bits):
+                if bit == "1":
+                    put(pixels, cx + col, cy + row, (255, 170, 40))
+        cx += 4
 
 
 def plot(pixels, x, y, color, radius):
