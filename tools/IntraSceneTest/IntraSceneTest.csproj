@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\CompletionistsCompass\Testing\IntraScenePath.cs" />
+    <Compile Include="..\..\CompletionistsCompass\Testing\NavGraph.cs" />
   </ItemGroup>
 </Project>

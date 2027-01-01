@@ -1,0 +1,422 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace CompletionistsCompass
+{
+    /// <summary>
+    /// Samples layer-8 terrain, classifies ceilings, walls, and ledges, and
+    /// follows an A* path built from those surfaces.
+    /// </summary>
+    internal static class RoomNav
+    {
+        private const int TerrainMask = 1 << 8;
+        private static NavWorld _world;
+        private static string _scene = "";
+        private static float _builtAt = -999f;
+        private static List<int> _path = new List<int>();
+        private static int _pathIndex;
+        private static string _followAction = "walk";
+
+        public static string FollowAction
+        {
+            get { return _followAction; }
+        }
+
+        public static void Invalidate()
+        {
+            _world = null;
+            _path.Clear();
+            _pathIndex = 0;
+            _scene = "";
+        }
+
+        public static NavPhysics ReadPhysics()
+        {
+            var physics = NavPhysics.Default();
+            var hero = HeroController.instance;
+            if (hero == null) return physics;
+            if (hero.RUN_SPEED > 0.1f) physics.RunSpeed = hero.RUN_SPEED;
+            if (hero.JUMP_SPEED > 0.1f) physics.JumpSpeed = hero.JUMP_SPEED;
+            if (hero.JUMP_STEPS > 0) physics.JumpSteps = hero.JUMP_STEPS;
+            float gravityScale = hero.DEFAULT_GRAVITY > 0.05f ? hero.DEFAULT_GRAVITY : 0.79f;
+            physics.Gravity = 9.81f * gravityScale;
+            physics.Dt = Time.fixedDeltaTime > 0.001f ? Time.fixedDeltaTime : 0.02f;
+            physics.KnightHeight = 1.45f;
+            return physics;
+        }
+
+        public static TerrainKind Classify(Vector3 pos, bool towardRight)
+        {
+            var physics = ReadPhysics();
+            Vector2 ceilingPoint;
+            string ceilingName;
+            bool ceiling = Raycast(pos + Vector3.up * 0.35f, Vector2.up, 1.5f, out ceilingPoint, out ceilingName);
+            Vector2 wallPoint;
+            string wallName;
+            Vector2 ahead = towardRight ? Vector2.right : Vector2.left;
+            bool wall = Raycast(pos + Vector3.up * 0.55f, ahead, 1.15f, out wallPoint, out wallName)
+                || Raycast(pos + Vector3.up * 1.15f, ahead, 1.15f, out wallPoint, out wallName);
+            float wallHeight = 0f;
+            if (wall)
+            {
+                wallHeight = MeasureWallHeight(pos, towardRight);
+            }
+            Vector3 probe = pos + (towardRight ? Vector3.right : Vector3.left) * 1.1f;
+            Vector2 floorPoint;
+            string floorName;
+            bool floor = Raycast(probe + Vector3.up * 0.4f, Vector2.down, 4.5f, out floorPoint, out floorName);
+            bool ledge = !floor || floorPoint.y < pos.y - 1.1f;
+            return NavGraph.Classify(ceiling, wall, ledge, wallHeight, physics.JumpHeight());
+        }
+
+        public static bool CeilingAbove(Vector3 pos)
+        {
+            Vector2 point;
+            string name;
+            return Raycast(pos + Vector3.up * 0.35f, Vector2.up, 1.5f, out point, out name);
+        }
+
+        public static bool FloorAheadLower(Vector3 pos, bool towardRight)
+        {
+            Vector3 probe = pos + (towardRight ? Vector3.right : Vector3.left) * 1.2f;
+            Vector2 floorPoint;
+            string floorName;
+            if (!Raycast(probe + Vector3.up * 0.35f, Vector2.down, 5f, out floorPoint, out floorName)) return true;
+            return floorPoint.y < pos.y - 1.1f;
+        }
+
+        public static bool JumpArcClear(Vector3 from, Vector3 to)
+        {
+            var physics = ReadPhysics();
+            float dir = to.x >= from.x ? 1f : -1f;
+            float x = from.x;
+            float y = from.y + 0.2f;
+            float vx = dir * physics.RunSpeed;
+            float vy = physics.JumpSpeed;
+            int steps = 0;
+            int maxSteps = physics.JumpSteps + 40;
+            while (steps < maxSteps)
+            {
+                if (steps < physics.JumpSteps) vy = physics.JumpSpeed;
+                else vy -= physics.Gravity * physics.Dt;
+                float nx = x + vx * physics.Dt;
+                float ny = y + vy * physics.Dt;
+                Vector2 hit;
+                string name;
+                Vector2 delta = new Vector2(nx - x, ny - y);
+                float dist = delta.magnitude;
+                if (dist > 0.001f && Raycast(new Vector2(x, y), delta / dist, dist + 0.05f, out hit, out name))
+                {
+                    return false;
+                }
+                x = nx;
+                y = ny;
+                steps++;
+                if (vy < 0f && y <= to.y + 0.15f && Math.Abs(x - to.x) < 0.8f) return true;
+                if (y < from.y - 6f) break;
+            }
+            Vector2 land;
+            string landName;
+            return Raycast(new Vector2(to.x, to.y + 1.2f), Vector2.down, 2.4f, out land, out landName);
+        }
+
+        public static void Follow(HeroController hero, Vector3 goal)
+        {
+            if (hero == null) return;
+            EnsureGraph();
+            Vector3 pos = hero.transform.position;
+            if (_world == null || _world.Nodes.Count == 0)
+            {
+                SteerFallback(hero, goal);
+                return;
+            }
+            if (_path.Count == 0 || _pathIndex >= _path.Count || Vector3.Distance(pos, goal) > 0.4f && NeedsRepath(pos, goal))
+            {
+                _path = NavGraph.FindPath(_world, pos.x, pos.y, goal.x, goal.y);
+                _pathIndex = 0;
+            }
+            if (_path.Count == 0)
+            {
+                SteerFallback(hero, goal);
+                return;
+            }
+            while (_pathIndex < _path.Count - 1)
+            {
+                var node = _world.Nodes[_path[_pathIndex]];
+                if (Math.Abs(pos.x - node.X) < 0.45f && Math.Abs(pos.y - node.Y) < 0.9f) _pathIndex++;
+                else break;
+            }
+            int nextId = _path[Math.Min(_pathIndex, _path.Count - 1)];
+            var next = _world.Nodes[nextId];
+            int prevId = _pathIndex > 0 ? _path[_pathIndex - 1] : nextId;
+            _followAction = NavGraph.ActionBetween(_world, prevId, nextId);
+            var waypoint = new Vector3(next.X, next.Y, 0f);
+            if (_pathIndex >= _path.Count - 1) waypoint = goal;
+            SteerAlong(hero, waypoint, _followAction);
+        }
+
+        public static void EnsureGraph()
+        {
+            string scene = GameManager.instance != null ? GameManager.instance.sceneName : "";
+            if (_world != null && scene == _scene && Time.realtimeSinceStartup - _builtAt < 8f) return;
+            Rebuild();
+        }
+
+        public static void Rebuild()
+        {
+            _scene = GameManager.instance != null ? GameManager.instance.sceneName : "";
+            _builtAt = Time.realtimeSinceStartup;
+            var samples = SampleFloors();
+            var platforms = NavGraph.Merge(samples);
+            _world = NavGraph.Build(platforms, ReadPhysics());
+            _path.Clear();
+            _pathIndex = 0;
+        }
+
+        public static int NodeCount
+        {
+            get { return _world != null ? _world.Nodes.Count : 0; }
+        }
+
+        private static bool NeedsRepath(Vector3 pos, Vector3 goal)
+        {
+            if (_path.Count == 0 || _world == null) return true;
+            var end = _world.Nodes[_path[_path.Count - 1]];
+            float dx = end.X - goal.x;
+            float dy = end.Y - goal.y;
+            return dx * dx + dy * dy > 4f;
+        }
+
+        private static List<NavSample> SampleFloors()
+        {
+            var samples = new List<NavSample>();
+            float minX, maxX, minY, maxY;
+            if (!SceneBounds(out minX, out maxX, out minY, out maxY)) return samples;
+            var physics = ReadPhysics();
+            float step = NavGraph.SampleStep;
+            for (float x = minX; x <= maxX; x += step)
+            {
+                float cursor = maxY + 1.5f;
+                float ceilingBottom = cursor;
+                int guard = 0;
+                while (cursor > minY - 1f && guard++ < 24)
+                {
+                    Vector2 hit;
+                    string name;
+                    float bottom;
+                    if (!RaycastDown(new Vector2(x, cursor), cursor - (minY - 2f), out hit, out name, out bottom)) break;
+                    float headroom = ceilingBottom - hit.y;
+                    if (headroom >= physics.KnightHeight)
+                    {
+                        samples.Add(new NavSample { X = x, Y = hit.y });
+                    }
+                    ceilingBottom = bottom;
+                    cursor = bottom - 0.06f;
+                }
+            }
+            return samples;
+        }
+
+        private static bool SceneBounds(out float minX, out float maxX, out float minY, out float maxY)
+        {
+            minX = float.PositiveInfinity;
+            maxX = float.NegativeInfinity;
+            minY = float.PositiveInfinity;
+            maxY = float.NegativeInfinity;
+            var all = UnityEngine.Object.FindObjectsOfType<Transform>();
+            if (all == null) return false;
+            bool any = false;
+            foreach (var item in all)
+            {
+                if (item == null || item.gameObject.layer != 8 || !item.gameObject.activeInHierarchy) continue;
+                Bounds bounds;
+                if (!TryBounds(item.gameObject, out bounds)) continue;
+                any = true;
+                if (bounds.min.x < minX) minX = bounds.min.x;
+                if (bounds.max.x > maxX) maxX = bounds.max.x;
+                if (bounds.min.y < minY) minY = bounds.min.y;
+                if (bounds.max.y > maxY) maxY = bounds.max.y;
+            }
+            if (!any) return false;
+            minX -= 0.5f;
+            maxX += 0.5f;
+            return true;
+        }
+
+        private static float MeasureWallHeight(Vector3 pos, bool towardRight)
+        {
+            float dir = towardRight ? 1f : -1f;
+            float height = 0f;
+            for (float y = 0.3f; y <= 6f; y += 0.35f)
+            {
+                Vector2 hit;
+                string name;
+                if (Raycast(pos + new Vector3(0f, y, 0f), towardRight ? Vector2.right : Vector2.left, 1.2f, out hit, out name))
+                {
+                    height = y;
+                }
+                else if (height > 0f) break;
+            }
+            return height;
+        }
+
+        private static void SteerAlong(HeroController hero, Vector3 waypoint, string action)
+        {
+            var handler = InputHandler.Instance;
+            if (handler == null || handler.inputActions == null) return;
+            var actions = handler.inputActions;
+            Vector3 pos = hero.transform.position;
+            bool ceiling = CeilingAbove(pos);
+            bool right = waypoint.x > pos.x + 0.25f;
+            bool left = waypoint.x < pos.x - 0.25f;
+            bool jump = action == "jump" || waypoint.y > pos.y + 0.7f;
+            bool drop = action == "drop" || waypoint.y < pos.y - 1.3f;
+            if (ceiling && jump) jump = false;
+            Hold(actions.right, right);
+            Hold(actions.left, left);
+            Hold(actions.down, drop && !hero.cState.onGround);
+            Hold(actions.jump, jump && !ceiling);
+            Hold(actions.attack, drop && !hero.cState.onGround && (Time.frameCount / 5) % 2 == 0);
+            if (right) Face(hero, 1f);
+            if (left) Face(hero, -1f);
+        }
+
+        private static void SteerFallback(HeroController hero, Vector3 goal)
+        {
+            var handler = InputHandler.Instance;
+            if (handler == null || handler.inputActions == null) return;
+            var actions = handler.inputActions;
+            Vector3 pos = hero.transform.position;
+            bool towardRight = goal.x >= pos.x;
+            var kind = Classify(pos, towardRight);
+            Hold(actions.attack, false);
+            Hold(actions.down, false);
+            if (kind == TerrainKind.Ceiling)
+            {
+                Hold(actions.right, !towardRight);
+                Hold(actions.left, towardRight);
+                Hold(actions.jump, false);
+                return;
+            }
+            if (kind == TerrainKind.Ledge && FloorAheadLower(pos, towardRight))
+            {
+                Hold(actions.right, towardRight);
+                Hold(actions.left, !towardRight);
+                Hold(actions.jump, JumpArcClear(pos, goal));
+                return;
+            }
+            bool jump = goal.y > pos.y + 0.8f || kind == TerrainKind.Wall;
+            if (CeilingAbove(pos)) jump = false;
+            Hold(actions.right, towardRight && Math.Abs(goal.x - pos.x) > 0.25f);
+            Hold(actions.left, !towardRight && Math.Abs(goal.x - pos.x) > 0.25f);
+            Hold(actions.jump, jump);
+        }
+
+        private static void Face(HeroController hero, float dx)
+        {
+            if (hero == null || hero.cState == null) return;
+            if (dx > 0.15f && !hero.cState.facingRight) hero.FaceRight();
+            if (dx < -0.15f && hero.cState.facingRight) hero.FaceLeft();
+        }
+
+        private static void Hold(InControl.PlayerAction action, bool pressed)
+        {
+            TestInput.Hold(action, pressed);
+        }
+
+        private static bool Raycast(Vector3 origin, Vector2 direction, float distance, out Vector2 point, out string name)
+        {
+            point = origin;
+            name = "";
+            object hit;
+            if (!InvokeRaycast(origin, direction, distance, out hit)) return false;
+            return ReadHit(hit, out point, out name);
+        }
+
+        private static bool RaycastDown(Vector2 origin, float distance, out Vector2 point, out string name, out float bottom)
+        {
+            point = origin;
+            name = "";
+            bottom = origin.y;
+            object hit;
+            if (!InvokeRaycast(origin, Vector2.down, distance, out hit)) return false;
+            if (!ReadHit(hit, out point, out name)) return false;
+            bottom = point.y;
+            try
+            {
+                var collider = hit.GetType().GetProperty("collider").GetValue(hit, null);
+                if (collider != null)
+                {
+                    var bounds = collider.GetType().GetProperty("bounds").GetValue(collider, null);
+                    var min = (Vector3)bounds.GetType().GetProperty("min").GetValue(bounds, null);
+                    bottom = min.y;
+                }
+            }
+            catch
+            {
+            }
+            return true;
+        }
+
+        private static bool InvokeRaycast(Vector2 origin, Vector2 direction, float distance, out object hit)
+        {
+            hit = null;
+            try
+            {
+                var physics = Type.GetType("UnityEngine.Physics2D, UnityEngine.Physics2DModule");
+                if (physics == null) return false;
+                var method = physics.GetMethod("Raycast", new[] { typeof(Vector2), typeof(Vector2), typeof(float), typeof(int) });
+                if (method == null) return false;
+                hit = method.Invoke(null, new object[] { origin, direction, distance, TerrainMask });
+                return hit != null;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool ReadHit(object hit, out Vector2 point, out string name)
+        {
+            point = Vector2.zero;
+            name = "";
+            if (hit == null) return false;
+            var colliderProp = hit.GetType().GetProperty("collider");
+            if (colliderProp == null) return false;
+            var collider = colliderProp.GetValue(hit, null);
+            if (collider == null) return false;
+            var trigger = collider.GetType().GetProperty("isTrigger");
+            if (trigger != null && (bool)trigger.GetValue(collider, null)) return false;
+            point = (Vector2)hit.GetType().GetProperty("point").GetValue(hit, null);
+            try
+            {
+                var go = collider.GetType().GetProperty("gameObject").GetValue(collider, null) as GameObject;
+                if (go != null) name = go.name;
+            }
+            catch
+            {
+            }
+            return true;
+        }
+
+        private static bool TryBounds(GameObject go, out Bounds bounds)
+        {
+            bounds = new Bounds(go.transform.position, Vector3.zero);
+            foreach (var component in go.GetComponents<Component>())
+            {
+                if (component == null) continue;
+                if (component.GetType().Name.IndexOf("Collider2D", StringComparison.Ordinal) < 0) continue;
+                var trigger = component.GetType().GetProperty("isTrigger");
+                var enabled = component.GetType().GetProperty("enabled");
+                if (trigger != null && (bool)trigger.GetValue(component, null)) continue;
+                if (enabled != null && !(bool)enabled.GetValue(component, null)) continue;
+                var boundsProp = component.GetType().GetProperty("bounds");
+                if (boundsProp == null) continue;
+                bounds = (Bounds)boundsProp.GetValue(component, null);
+                return true;
+            }
+            return false;
+        }
+    }
+}

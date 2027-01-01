@@ -18,6 +18,7 @@ namespace CompletionistsCompass
             var path = new List<string>();
             if (scene == "Tutorial_01" && step == 1)
             {
+                path.Add("nav-graph");
                 path.Add("walk-right");
                 if (breakables == null || breakables.Count == 0) path.Add("break-wall");
                 else
