@@ -706,6 +706,20 @@ namespace CompletionistsCompass
             return best ?? FindNamed(new[] { "Shiny Item" });
         }
 
+        private static Transform FindChest(Transform shiny)
+        {
+            if (shiny != null)
+            {
+                var walk = shiny.parent;
+                while (walk != null)
+                {
+                    if ((walk.name ?? "").IndexOf("Chest", System.StringComparison.OrdinalIgnoreCase) >= 0) return walk;
+                    walk = walk.parent;
+                }
+            }
+            return FindNamed(new[] { "Chest" });
+        }
+
         private static bool IsFuryPickup(GameObject go)
         {
             string name = go.name ?? "";

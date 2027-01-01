@@ -42,6 +42,27 @@ namespace CompletionistsCompass
             _scene = "";
         }
 
+        public static float Physics2DGravity()
+        {
+            try
+            {
+                var physics = Type.GetType("UnityEngine.Physics2D, UnityEngine.Physics2DModule");
+                if (physics != null)
+                {
+                    var prop = physics.GetProperty("gravity");
+                    if (prop != null)
+                    {
+                        var gravity = (Vector2)prop.GetValue(null, null);
+                        if (Math.Abs(gravity.y) > 1f) return Math.Abs(gravity.y);
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return 60f;
+        }
+
         public static NavPhysics ReadPhysics()
         {
             var physics = NavPhysics.Default();
@@ -53,7 +74,7 @@ namespace CompletionistsCompass
             if (hero.BOUNCE_VELOCITY > 0.1f) physics.BounceVelocity = hero.BOUNCE_VELOCITY;
             if (hero.BOUNCE_TIME > 0.01f) physics.BounceTime = hero.BOUNCE_TIME;
             float gravityScale = hero.DEFAULT_GRAVITY > 0.05f ? hero.DEFAULT_GRAVITY : 0.79f;
-            physics.Gravity = 9.81f * gravityScale;
+            physics.Gravity = Physics2DGravity() * gravityScale;
             physics.Dt = Time.fixedDeltaTime > 0.001f ? Time.fixedDeltaTime : 0.02f;
             physics.KnightHeight = 1.45f;
             return physics;
