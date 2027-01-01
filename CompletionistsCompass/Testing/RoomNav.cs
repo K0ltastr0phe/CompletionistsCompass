@@ -850,10 +850,11 @@ namespace CompletionistsCompass
                 Hold(actions.attack, false);
                 return;
             }
-            Hold(actions.jump, Time.realtimeSinceStartup < _jumpHoldUntil);
-            bool slash = !hero.cState.bouncing && vy < 1.2f && (HazardInDownslash(pos.x, feet) || HazardBelow(pos.x, feet));
-            Hold(actions.down, slash || vy < 0f);
-            Hold(actions.attack, slash && (Time.frameCount / 3) % 2 == 0);
+            Hold(actions.jump, false);
+            bool overHazard = HazardInDownslash(pos.x, feet) || HazardBelow(pos.x, feet);
+            bool slash = !hero.cState.bouncing && vy <= 0.4f && overHazard;
+            Hold(actions.down, slash || (vy < 0f && overHazard));
+            Hold(actions.attack, slash);
             if (slash && EdgeLog != null && Time.frameCount % 12 == 0)
             {
                 EdgeLog("pogo slash at " + pos.x.ToString("0.00") + "," + feet.ToString("0.00") + " vy=" + vy.ToString("0.00"));

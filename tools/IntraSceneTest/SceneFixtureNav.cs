@@ -11,7 +11,8 @@ static class SceneFixtureNav
     const float HeroH = 1.28f;
     const float Run = 8.3f;
     const float Jump = 16.65f;
-    const int JumpSteps = 9;
+    const int JumpSteps = 10;
+    const int TapSteps = 4;
     const float Gravity = 47.4f;
     const float Dt = 0.02f;
     const float MaxFall = 20f;
@@ -29,8 +30,11 @@ static class SceneFixtureNav
             if (scene.BodyHits(node.X, node.Y, true))
                 throw new Exception("node inside terrain at " + node.X + "," + node.Y);
         }
+        ValidateArcs();
         var route = scene.FindRoute(34.5f, 10.02f, 176.6f, 16.05f);
         scene.WriteMapData(MapDataPath(), route);
+        var reach = scene.ReachableCounts(34.5f, 10.02f);
+        Console.WriteLine("offline reach " + reach.Item1 + "/" + reach.Item2 + " connected " + (route.Count >= 2));
         if (route.Count < 2)
         {
             Console.WriteLine("KNOWN FAILURE: offline A* did not reach the Fury chest from spawn");
@@ -62,6 +66,57 @@ static class SceneFixtureNav
         var end = route[route.Count - 1];
         if (Math.Abs(end.X - 179.44f) > 4f || Math.Abs(end.Y - 16.5f) > 2.5f)
             throw new Exception("path did not finish beside the Fury chest");
+    }
+
+    static void ValidateArcs()
+    {
+        float full = MeasureJump(10, false, out float fullApex, out float fullLand, out float fullX);
+        float tap = MeasureJump(4, true, out float tapApex, out float tapLand, out float tapX);
+        float run = MeasureJump(10, false, out float runApex, out float runLand, out float runX);
+        float maxErr = 0f;
+        maxErr = Math.Max(maxErr, Math.Abs(full - 5.59f));
+        maxErr = Math.Max(maxErr, Math.Abs(fullApex - 0.52f));
+        maxErr = Math.Max(maxErr, Math.Abs(fullLand - 1.02f));
+        maxErr = Math.Max(maxErr, Math.Abs(tap - 1.25f));
+        maxErr = Math.Max(maxErr, Math.Abs(tapApex - 0.08f));
+        maxErr = Math.Max(maxErr, Math.Abs(runX - 8.47f));
+        maxErr = Math.Max(maxErr, Math.Abs(runLand - 1.02f));
+        Console.WriteLine("arc full " + full.ToString("0.00") + "u apex " + fullApex.ToString("0.00") + "s land " + fullLand.ToString("0.00") + "s");
+        Console.WriteLine("arc tap " + tap.ToString("0.00") + "u apex " + tapApex.ToString("0.00") + "s");
+        Console.WriteLine("arc run " + run.ToString("0.00") + "u x " + runX.ToString("0.00") + "u land " + runLand.ToString("0.00") + "s");
+        Console.WriteLine("arc max error " + maxErr.ToString("0.000"));
+        if (maxErr > 0.08f) throw new Exception("offline jump arcs miss the live calibration by " + maxErr.ToString("0.000"));
+    }
+
+    static float MeasureJump(int hold, bool cutOnRelease, out float apexTime, out float landTime, out float x)
+    {
+        float y = 0f;
+        float vy = 0f;
+        float apex = 0f;
+        apexTime = 0f;
+        landTime = 0f;
+        x = 0f;
+        for (int i = 0; i < 80; i++)
+        {
+            if (i < hold) vy = Jump;
+            else if (cutOnRelease && i == hold) vy = 0f;
+            vy = Math.Max(-MaxFall, vy - Gravity * Dt);
+            y += vy * Dt;
+            x += Run * Dt;
+            float t = (i + 1) * Dt;
+            if (y > apex)
+            {
+                apex = y;
+                apexTime = t;
+            }
+            if (i > hold && y <= 0f)
+            {
+                landTime = t;
+                return apex;
+            }
+        }
+        landTime = 80 * Dt;
+        return apex;
     }
 
     static string MapDataPath()
@@ -108,6 +163,7 @@ static class SceneFixtureNav
             bool door = pathName.IndexOf("Hero_Solid", StringComparison.Ordinal) >= 0;
             bool spike = pathName.IndexOf("Cave Spikes", StringComparison.Ordinal) >= 0 && layer == 17;
             if (spike) scene.Hazards.Add(shape);
+            else if (layer == 11) scene.Enemies.Add(shape);
             else if (layer == 8 && !trigger) scene.Solids.Add(shape);
             if (door) scene.Doors.Add(shape);
         }
@@ -197,6 +253,7 @@ static class SceneFixtureNav
         public readonly List<Shape> Solids = new List<Shape>();
         public readonly List<Shape> Doors = new List<Shape>();
         public readonly List<Shape> Hazards = new List<Shape>();
+        public readonly List<Shape> Enemies = new List<Shape>();
         public readonly List<Node> Nodes = new List<Node>();
         public readonly List<List<int>> Edges = new List<List<int>>();
         public readonly List<List<string>> Actions = new List<List<string>>();
@@ -224,6 +281,11 @@ static class SceneFixtureNav
 
         public bool HazardAt(float x, float y)
         {
+            return Hits(Hazards, x, y) || Hits(Enemies, x, y);
+        }
+
+        public bool SpikeAt(float x, float y)
+        {
             return Hits(Hazards, x, y);
         }
 
@@ -244,7 +306,7 @@ static class SceneFixtureNav
                 {
                     if (y <= 0.35f || y >= SceneH - 0.35f) continue;
                     if (!FloorAt(x, y) || BodyHits(x, y, false)) continue;
-                    if (HazardAt(x, y + 0.2f)) continue;
+                    if (SpikeAt(x, y + 0.2f)) continue;
                     Nodes.Add(new Node { X = x, Y = y });
                     Edges.Add(new List<int>());
                     Actions.Add(new List<string>());
@@ -284,7 +346,7 @@ static class SceneFixtureNav
                 }
                 for (int dir = -1; dir <= 1; dir += 2)
                 {
-                    foreach (int hold in new[] { 4, 6, 9 })
+                    foreach (int hold in new[] { TapSteps, JumpSteps })
                     {
                         var land = Simulate(a.X, a.Y, dir, hold, false);
                         if (land == null) continue;
@@ -324,16 +386,24 @@ static class SceneFixtureNav
             for (int i = 0; i < 110; i++)
             {
                 if (!dropping && steps < hold) { vy = Jump; steps++; }
-                else vy = Math.Max(-MaxFall, vy - Gravity * Dt);
+                else if (!dropping && hold == TapSteps && steps == hold) { vy = 0f; steps++; }
+                vy = Math.Max(-MaxFall, vy - Gravity * Dt);
                 float nx = x + dir * Run * Dt;
                 float ny = y + vy * Dt;
                 if (nx < 0.4f || nx > SceneW - 0.4f || ny < 0.4f || ny > SceneH - 0.4f) return null;
-                if (vy < 0f && HazardAt(nx, ny - 0.05f))
+                if (vy < 0f && (HazardAt(nx, ny - 0.05f) || HazardAt(nx, ny + 0.2f)))
                 {
-                    vy = Bounce;
                     bounced = true;
-                    y = ny;
                     x = nx;
+                    y = ny;
+                    int bounceSteps = Math.Max(1, (int)Math.Round(BounceTime / Dt));
+                    for (int b = 0; b < bounceSteps; b++)
+                    {
+                        vy = Bounce;
+                        vy = Math.Max(-MaxFall, vy - Gravity * Dt);
+                        x += dir * Run * Dt;
+                        y += vy * Dt;
+                    }
                     steps = hold;
                     continue;
                 }
@@ -427,6 +497,11 @@ static class SceneFixtureNav
             };
             File.WriteAllText(path, JsonSerializer.Serialize(root));
             Console.WriteLine("map data " + path + " nodes " + Nodes.Count + " reachable " + reachable.Count + " connected " + (route.Count >= 2));
+        }
+
+        public Tuple<int, int> ReachableCounts(float sx, float sy)
+        {
+            return Tuple.Create(Reachable(sx, sy).Count, Nodes.Count);
         }
 
         HashSet<int> Reachable(float sx, float sy)
