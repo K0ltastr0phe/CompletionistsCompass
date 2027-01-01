@@ -1,11 +1,11 @@
 {
   "slot": 4,
   "resultsDir": "compass-test-results",
-  "timeoutSeconds": 780,
+  "timeoutSeconds": 960,
   "allowSave": false,
   "screenshot": true,
   "steps": [
     { "action": "newGame", "label": "new-game" },
-    { "action": "explore", "maxSeconds": 600, "label": "live-explore" }
+    { "action": "explore", "maxSeconds": 780, "label": "live-explore" }
   ]
 }

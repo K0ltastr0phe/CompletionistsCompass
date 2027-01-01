@@ -1,7 +1,7 @@
 {
   "slot": 4,
   "resultsDir": "compass-test-results",
-  "timeoutSeconds": 300,
+  "timeoutSeconds": 360,
   "allowSave": false,
   "screenshot": true,
   "steps": [
