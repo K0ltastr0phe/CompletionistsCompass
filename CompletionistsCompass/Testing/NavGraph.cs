@@ -33,6 +33,16 @@ namespace CompletionistsCompass
             };
         }
 
+        public float FullJumpHold()
+        {
+            float dt = Dt > 0.001f ? Dt : 0.02f;
+            int steps = JumpSteps > 0 ? JumpSteps : 15;
+            float hold = steps * dt;
+            if (hold < 0.35f) hold = 0.35f;
+            if (hold > 0.45f) hold = 0.45f;
+            return hold;
+        }
+
         public float JumpHeight()
         {
             float dt = Dt > 0.001f ? Dt : 0.02f;

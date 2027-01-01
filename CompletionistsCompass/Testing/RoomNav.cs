@@ -10,7 +10,7 @@ namespace CompletionistsCompass
     /// </summary>
     internal static class RoomNav
     {
-        private const int TerrainMask = 1 << 8;
+        private const int TerrainMask = (1 << 8) | (1 << 18);
         private static NavWorld _world;
         private static string _scene = "";
         private static float _builtAt = -999f;
@@ -236,7 +236,7 @@ namespace CompletionistsCompass
             bool any = false;
             foreach (var item in all)
             {
-                if (item == null || item.gameObject.layer != 8 || !item.gameObject.activeInHierarchy) continue;
+                if (item == null || !item.gameObject.activeInHierarchy || !IsTerrainObject(item.gameObject)) continue;
                 Bounds bounds;
                 if (!TryBounds(item.gameObject, out bounds)) continue;
                 any = true;
@@ -376,6 +376,12 @@ namespace CompletionistsCompass
                 var method = physics.GetMethod("Raycast", new[] { typeof(Vector2), typeof(Vector2), typeof(float), typeof(int) });
                 if (method == null) return false;
                 hit = method.Invoke(null, new object[] { origin, direction, distance, TerrainMask });
+                Vector2 ignored;
+                string ignoredName;
+                if (ReadHit(hit, out ignored, out ignoredName)) return true;
+                var any = physics.GetMethod("Raycast", new[] { typeof(Vector2), typeof(Vector2), typeof(float) });
+                if (any == null) return hit != null;
+                hit = any.Invoke(null, new object[] { origin, direction, distance });
                 return hit != null;
             }
             catch
@@ -395,16 +401,38 @@ namespace CompletionistsCompass
             if (collider == null) return false;
             var trigger = collider.GetType().GetProperty("isTrigger");
             if (trigger != null && (bool)trigger.GetValue(collider, null)) return false;
-            point = (Vector2)hit.GetType().GetProperty("point").GetValue(hit, null);
+            GameObject go = null;
             try
             {
-                var go = collider.GetType().GetProperty("gameObject").GetValue(collider, null) as GameObject;
-                if (go != null) name = go.name;
+                go = collider.GetType().GetProperty("gameObject").GetValue(collider, null) as GameObject;
             }
             catch
             {
             }
+            if (go != null && !IsTerrainObject(go) && !IsTerrainCollider(collider)) return false;
+            point = (Vector2)hit.GetType().GetProperty("point").GetValue(hit, null);
+            if (go != null) name = go.name;
             return true;
+        }
+
+        public static bool IsTerrainObject(GameObject go)
+        {
+            if (go == null) return false;
+            if (go.layer == 8 || go.layer == 18) return true;
+            foreach (var component in go.GetComponents<Component>())
+            {
+                if (IsTerrainCollider(component)) return true;
+            }
+            return false;
+        }
+
+        private static bool IsTerrainCollider(object component)
+        {
+            if (component == null) return false;
+            string type = component.GetType().Name;
+            return type.IndexOf("TilemapCollider2D", StringComparison.Ordinal) >= 0
+                || type.IndexOf("CompositeCollider2D", StringComparison.Ordinal) >= 0
+                || type.IndexOf("EdgeCollider2D", StringComparison.Ordinal) >= 0;
         }
 
         private static bool TryBounds(GameObject go, out Bounds bounds)

@@ -471,6 +471,7 @@ namespace CompletionistsCompass
             var passed = new HashSet<int>();
             int lastHealth = PlayerData.instance != null ? PlayerData.instance.health : 5;
             var fightMoves = new HashSet<string>();
+            int failedJumps = 0;
             while (Time.realtimeSinceStartup < deadline)
             {
                 var hero = HeroController.instance;
@@ -577,22 +578,47 @@ namespace CompletionistsCompass
                     yield return null;
                     continue;
                 }
-                if ((pos - lastPos).sqrMagnitude > 0.04f)
+                bool xProgress = Mathf.Abs(pos.x - lastPos.x) > 0.25f;
+                bool landedHigher = hero.cState.onGround && pos.y > lastPos.y + 1.2f;
+                if (xProgress || landedHigher)
                 {
                     lastProgress = Time.realtimeSinceStartup;
                     lastPos = pos;
+                    failedJumps = 0;
                 }
-                else if (Time.realtimeSinceStartup - lastProgress > 8f)
+                else if (Time.realtimeSinceStartup - lastProgress > 4f)
                 {
                     bool towardRight = goal.x >= pos.x;
                     bool introPause = Time.realtimeSinceStartup - walkStarted < 10f || !hero.acceptingInput || hero.controlReqlinquished;
                     bool terrain = RoomNav.HasTerrainEvidence(pos, towardRight);
-                    if (introPause || !terrain)
+                    bool bouncing = Mathf.Abs(pos.x - lastPos.x) < 0.35f;
+                    if ((introPause || !terrain) && !bouncing)
                     {
                         Log("Stopped without terrain evidence at " + pos.x.ToString("0.00") + "," + pos.y.ToString("0.00") + ". Walking on.");
                         lastProgress = Time.realtimeSinceStartup;
                         SteerKingsPass(hero, shiny);
                         yield return null;
+                        continue;
+                    }
+                    if (bouncing)
+                    {
+                        failedJumps++;
+                        replans++;
+                        string jumpRetry = failedJumps >= 3 ? "running-jump" : "full-jump";
+                        replanLog.Add(jumpRetry);
+                        Log("Replan " + replans + " action " + jumpRetry + " from x=" + pos.x.ToString("0.00"));
+                        yield return FullJumpAttempt(hero, goal.x >= pos.x, failedJumps >= 3);
+                        lastProgress = Time.realtimeSinceStartup;
+                        lastPos = hero.transform.position;
+                        action = "";
+                        if (replans > 8)
+                        {
+                            WriteFailureDump(scene, hero.transform.position, stuck, "stuck in room");
+                            var failedJump = RoomResult(scene, false, true, path, stuck, diverged, "stuck in room");
+                            failedJump["replans"] = replanLog;
+                            rooms.Add(failedJump);
+                            yield break;
+                        }
                         continue;
                     }
                     var dump = DumpNearby(pos, 4f);
@@ -1016,8 +1042,9 @@ namespace CompletionistsCompass
             Transform heroRoot = HeroController.instance != null ? HeroController.instance.transform : null;
             foreach (var item in all)
             {
-                if (item == null || Vector3.Distance(from, item.position) > range) continue;
+                if (item == null) continue;
                 if (heroRoot != null && (item == heroRoot || item.IsChildOf(heroRoot))) continue;
+                if (Vector3.Distance(from, item.position) > range && !ColliderNear(item.gameObject, from, range)) continue;
                 var components = new JArray();
                 foreach (var component in item.GetComponents<Component>())
                 {
@@ -1346,6 +1373,9 @@ namespace CompletionistsCompass
                 if (hit == null) return false;
                 var collider = hit.GetType().GetProperty("collider");
                 if (collider == null || collider.GetValue(hit, null) == null) return false;
+                var hitCollider = collider.GetValue(hit, null);
+                var hitGo = hitCollider.GetType().GetProperty("gameObject").GetValue(hitCollider, null) as GameObject;
+                if (hitGo != null && !RoomNav.IsTerrainObject(hitGo)) return false;
                 var point = (Vector2)hit.GetType().GetProperty("point").GetValue(hit, null);
                 wallX = point.x;
                 return true;
@@ -1415,8 +1445,15 @@ namespace CompletionistsCompass
             Hold(actions.right, right);
             Hold(actions.left, left);
             Hold(actions.down, down);
-            bool jump = up || BlockedAhead(hero.transform.position, right);
+            bool jump = up || BlockedAhead(hero.transform.position, right || (!left && goal.x >= hero.transform.position.x));
             if (jump && RoomNav.CeilingAbove(hero.transform.position)) jump = false;
+            if (jump && hero.cState.onGround) BeginFullJump(right || goal.x >= hero.transform.position.x);
+            if (FullJumpHeld() && !RoomNav.CeilingAbove(hero.transform.position))
+            {
+                jump = true;
+                Hold(actions.right, _jumpRight);
+                Hold(actions.left, !_jumpRight);
+            }
             Hold(actions.jump, jump);
             if (up && PlayerData.instance != null && PlayerData.instance.hasWalljump)
             {
@@ -1438,6 +1475,64 @@ namespace CompletionistsCompass
             {
                 Hold(actions.superDash, true);
             }
+        }
+
+        private static bool ColliderNear(GameObject go, Vector3 from, float range)
+        {
+            if (go == null) return false;
+            foreach (var component in go.GetComponents<Component>())
+            {
+                if (component == null) continue;
+                if (component.GetType().Name.IndexOf("Collider2D", System.StringComparison.Ordinal) < 0) continue;
+                var boundsProp = component.GetType().GetProperty("bounds");
+                if (boundsProp == null) continue;
+                var bounds = (Bounds)boundsProp.GetValue(component, null);
+                Vector3 closest = bounds.ClosestPoint(from);
+                if (Vector3.Distance(from, closest) <= range) return true;
+            }
+            return false;
+        }
+
+        private IEnumerator FullJumpAttempt(HeroController hero, bool right, bool runningStart)
+        {
+            var handler = InputHandler.Instance;
+            if (hero == null || handler == null || handler.inputActions == null) yield break;
+            if (runningStart)
+            {
+                float backUntil = Time.realtimeSinceStartup + 0.35f;
+                while (Time.realtimeSinceStartup < backUntil && hero != null)
+                {
+                    Hold(handler.inputActions.jump, false);
+                    Hold(handler.inputActions.right, !right);
+                    Hold(handler.inputActions.left, right);
+                    yield return null;
+                }
+            }
+            BeginFullJump(right);
+            float hold = RoomNav.ReadPhysics().FullJumpHold();
+            float until = Time.realtimeSinceStartup + hold + 0.25f;
+            while (Time.realtimeSinceStartup < until && hero != null)
+            {
+                Hold(handler.inputActions.right, right);
+                Hold(handler.inputActions.left, !right);
+                Hold(handler.inputActions.jump, Time.realtimeSinceStartup < _jumpHoldUntil);
+                yield return null;
+            }
+        }
+
+        private static float _jumpHoldUntil;
+        private static bool _jumpRight;
+
+        private static void BeginFullJump(bool right)
+        {
+            var physics = RoomNav.ReadPhysics();
+            _jumpHoldUntil = Time.realtimeSinceStartup + physics.FullJumpHold();
+            _jumpRight = right;
+        }
+
+        private static bool FullJumpHeld()
+        {
+            return Time.realtimeSinceStartup < _jumpHoldUntil;
         }
 
         private static bool BlockedAhead(Vector3 pos, bool right)
