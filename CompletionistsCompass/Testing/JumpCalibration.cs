@@ -290,14 +290,14 @@ namespace CompletionistsCompass
                     if (slashFrames == 0 && handler != null && handler.inputActions != null)
                         Hold(handler.inputActions.attack, false);
                 }
-                if (slashes > 0 && vy > 8f)
+                if (!bounced && slashes > 0 && vy > 8f)
                 {
                     bounced = true;
                     contacted = true;
                     bounceVy = vy;
                     bounceStartY = hero.transform.position.y;
-                    events.Add("bounce vy " + vy.ToString("0.00") + " height pending");
-                    Log("pogo bounce " + vy.ToString("0.00"));
+                    events.Add("bounce vy " + vy.ToString("0.00") + " from y " + bounceStartY.ToString("0.00"));
+                    Log("pogo bounce " + vy.ToString("0.00") + " from " + bounceStartY.ToString("0.00"));
                     if (handler != null && handler.inputActions != null)
                     {
                         Hold(handler.inputActions.attack, false);
@@ -312,7 +312,7 @@ namespace CompletionistsCompass
                     contacted = true;
                     events.Add("contact at " + hero.transform.position.x.ToString("0.00") + "," + feet.ToString("0.00"));
                 }
-                if (bounced && hero.transform.position.y - bounceStartY > bounceHeight)
+                if (bounced && hero.transform.position.y > bounceStartY + bounceHeight)
                     bounceHeight = hero.transform.position.y - bounceStartY;
                 var sample = Sample(hero, "pogo");
                 sample["feetY"] = feet;
@@ -346,12 +346,16 @@ namespace CompletionistsCompass
                 ["bounced"] = bounced,
                 ["contacted"] = contacted,
                 ["bounceVelocity"] = bounceVy,
+                ["bounceStartY"] = bounceStartY,
+                ["bounceApexY"] = bounceStartY + bounceHeight,
                 ["bounceHeight"] = bounceHeight,
+                ["bounceCeilingLimited"] = bounced && bounceHeight < 1.6f,
                 ["events"] = events,
                 ["samples"] = samples
             });
             Log("pogo result bounced=" + bounced + " contacted=" + contacted + " slashes=" + slashes
-                + " bounceVy=" + bounceVy.ToString("0.00") + " bounceHeight=" + bounceHeight.ToString("0.00"));
+                + " bounceVy=" + bounceVy.ToString("0.00") + " bounceHeight=" + bounceHeight.ToString("0.00")
+                + " from " + bounceStartY.ToString("0.00") + " to " + (bounceStartY + bounceHeight).ToString("0.00"));
         }
 
         private IEnumerator WalkToPogoTarget(HeroController hero)
@@ -427,8 +431,10 @@ namespace CompletionistsCompass
         private static Component FindPogoCollider(Vector3 from)
         {
             Component bestStatic = null;
+            Component bestOpen = null;
             Component bestCrawler = null;
             float staticDist = 40f;
+            float openDist = 40f;
             float crawlerDist = 3f;
             var colliderType = System.Type.GetType("UnityEngine.Collider2D, UnityEngine.Physics2DModule")
                 ?? System.Type.GetType("UnityEngine.Collider2D, UnityEngine");
@@ -453,6 +459,11 @@ namespace CompletionistsCompass
                         staticDist = dist;
                         bestStatic = collider;
                     }
+                    if (CeilingClearance(midX, top) >= 2.4f && dist < openDist)
+                    {
+                        openDist = dist;
+                        bestOpen = collider;
+                    }
                     continue;
                 }
                 if (IsSpikeTarget(collider))
@@ -474,8 +485,39 @@ namespace CompletionistsCompass
                     bestCrawler = collider;
                 }
             }
+            if (bestOpen != null) return bestOpen;
             if (bestStatic != null) return bestStatic;
             return bestCrawler;
+        }
+
+        private static float CeilingClearance(float x, float top)
+        {
+            try
+            {
+                var physics = System.Type.GetType("UnityEngine.Physics2D, UnityEngine.Physics2DModule");
+                if (physics == null) return 8f;
+                var method = physics.GetMethod("RaycastAll", new[] { typeof(Vector2), typeof(Vector2), typeof(float) });
+                if (method == null) return 8f;
+                object hits = method.Invoke(null, new object[] { new Vector2(x, top + 0.15f), Vector2.up, 6f });
+                var array = hits as System.Array;
+                if (array == null) return 8f;
+                float best = 8f;
+                foreach (var hit in array)
+                {
+                    if (hit == null) continue;
+                    var collider = hit.GetType().GetProperty("collider").GetValue(hit, null) as Component;
+                    if (collider == null || collider.gameObject.layer != 8) continue;
+                    var trigger = collider.GetType().GetProperty("isTrigger");
+                    if (trigger != null && (bool)trigger.GetValue(collider, null)) continue;
+                    float dist = (float)hit.GetType().GetProperty("distance").GetValue(hit, null);
+                    if (dist < best) best = dist;
+                }
+                return best;
+            }
+            catch
+            {
+                return 8f;
+            }
         }
 
         private static bool IsStaticPogoTarget(Component collider)
@@ -535,11 +577,12 @@ namespace CompletionistsCompass
         {
             try
             {
-                var collider = hero != null ? hero.gameObject.GetComponent("BoxCollider2D") : null;
+                var collider = hero != null ? hero.gameObject.GetComponent("BoxCollider2D") as Component : null;
+                if (collider == null && hero != null) collider = hero.gameObject.GetComponent("Collider2D") as Component;
                 if (collider != null)
                 {
                     var bounds = (Bounds)collider.GetType().GetProperty("bounds").GetValue(collider, null);
-                    return bounds.min.y;
+                    if (bounds.size.y > 0.2f) return bounds.min.y;
                 }
             }
             catch

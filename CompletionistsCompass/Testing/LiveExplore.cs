@@ -37,6 +37,7 @@ namespace CompletionistsCompass
         {
             public bool Landed;
             public string Blocker = "";
+            public JArray Trace = new JArray();
         }
 
         private IEnumerator Explore(TestStep step)
@@ -62,6 +63,7 @@ namespace CompletionistsCompass
             var seen = new HashSet<string>();
             var jumped = new HashSet<string>();
             var platformTried = new HashSet<string>();
+            int platformTraces = 0;
             var frontier = new List<ExploreSpot>();
             bool pocketDead = false;
             Vector2 start = hero.transform.position;
@@ -142,9 +144,10 @@ namespace CompletionistsCompass
                         action = "platform " + surface.Name;
                         Vector2 from = hero.transform.position;
                         var attempt = new PlatformAttempt();
-                        yield return JumpToPlatform(hero, surface, peaks, attempt);
-                        bool success = attempt.Landed && hero.cState != null && hero.cState.onGround
-                            && Mathf.Abs(FeetY(hero) - surface.Top) < 0.55f;
+                        bool trace = platformTraces < 4;
+                        if (trace) platformTraces++;
+                        yield return JumpToPlatform(hero, surface, peaks, attempt, trace);
+                        bool success = attempt.Landed;
                         string blocker = attempt.Blocker ?? "";
                         platforms.Add(new JObject
                         {
@@ -158,7 +161,8 @@ namespace CompletionistsCompass
                             ["resultX"] = hero.transform.position.x,
                             ["resultY"] = hero.transform.position.y,
                             ["feetY"] = FeetY(hero),
-                            ["blocker"] = blocker
+                            ["blocker"] = blocker,
+                            ["trace"] = attempt.Trace
                         });
                         Log("platform from " + from.x.ToString("0.00") + "," + from.y.ToString("0.00")
                             + " target " + surface.Name + " top=" + surface.Top.ToString("0.00")
@@ -166,8 +170,11 @@ namespace CompletionistsCompass
                             + " landed=" + success
                             + " feet=" + FeetY(hero).ToString("0.00")
                             + " blocker=" + blocker);
-                        if (success) RememberSpot(frontier, seen, reached, hero.transform.position);
-                        if (success && hero.transform.position.y > spot.Pos.y + 1.2f) break;
+                        if (success)
+                        {
+                            RememberSpot(frontier, seen, reached, hero.transform.position);
+                            break;
+                        }
                         yield return NavigateExplore(hero, spot.Pos, blocked);
                     }
                     if (spot.Pos.x >= 158f && spot.Pos.y < 9f && surfaces.Count == 0)
@@ -536,7 +543,7 @@ namespace CompletionistsCompass
             return surfaces;
         }
 
-        private IEnumerator JumpToPlatform(HeroController hero, PlatformSurface surface, JArray peaks, PlatformAttempt attempt)
+        private IEnumerator JumpToPlatform(HeroController hero, PlatformSurface surface, JArray peaks, PlatformAttempt attempt, bool trace)
         {
             var handler = InputHandler.Instance;
             if (handler == null || handler.inputActions == null) yield break;
@@ -572,8 +579,31 @@ namespace CompletionistsCompass
                     apexPos = hero.transform.position;
                 }
                 float vy = BodyVelocity(hero).y;
+                float feet = FeetY(hero);
+                bool grounded = hero.cState != null && hero.cState.onGround;
                 float dx = surface.CenterX - hero.transform.position.x;
-                bool over = hero.transform.position.x >= surface.MinX - 0.15f && hero.transform.position.x <= surface.MaxX + 0.15f;
+                bool over = hero.transform.position.x >= surface.MinX - 0.35f && hero.transform.position.x <= surface.MaxX + 0.35f;
+                if (trace)
+                {
+                    attempt.Trace.Add(new JObject
+                    {
+                        ["x"] = hero.transform.position.x,
+                        ["y"] = hero.transform.position.y,
+                        ["vy"] = vy,
+                        ["onGround"] = grounded,
+                        ["feetY"] = feet
+                    });
+                }
+                if (grounded && i > 6 && Mathf.Abs(feet - surface.Top) <= 0.15f)
+                {
+                    Hold(handler.inputActions.right, false);
+                    Hold(handler.inputActions.left, false);
+                    Hold(handler.inputActions.jump, false);
+                    attempt.Landed = true;
+                    Log("platform land feet=" + feet.ToString("0.00") + " top=" + surface.Top.ToString("0.00")
+                        + " x=" + hero.transform.position.x.ToString("0.00"));
+                    break;
+                }
                 if (vy < 0f) Hold(handler.inputActions.jump, false);
                 Hold(handler.inputActions.right, !over && dx > 0.12f);
                 Hold(handler.inputActions.left, !over && dx < -0.12f);
@@ -582,16 +612,39 @@ namespace CompletionistsCompass
                     Hold(handler.inputActions.right, false);
                     Hold(handler.inputActions.left, false);
                 }
-                if (i > 8 && hero.cState != null && hero.cState.onGround) break;
+                if (i > 8 && grounded) break;
             }
             peaks.Add(new JObject { ["move"] = "platform", ["x"] = apexPos.x, ["y"] = apexPos.y });
+            Hold(handler.inputActions.right, false);
+            Hold(handler.inputActions.left, false);
             TestInput.Clear();
-            float landUntil = Time.realtimeSinceStartup + 1.0f;
-            while (Time.realtimeSinceStartup < landUntil && hero != null && (hero.cState == null || !hero.cState.onGround))
-                yield return new WaitForFixedUpdate();
-            float feet = FeetY(hero);
-            attempt.Landed = hero.cState != null && hero.cState.onGround && Mathf.Abs(feet - surface.Top) < 0.55f
-                && hero.transform.position.x >= surface.MinX - 0.35f && hero.transform.position.x <= surface.MaxX + 0.35f;
+            if (!attempt.Landed)
+            {
+                float landUntil = Time.realtimeSinceStartup + 0.8f;
+                while (Time.realtimeSinceStartup < landUntil && hero != null)
+                {
+                    yield return new WaitForFixedUpdate();
+                    float feet = FeetY(hero);
+                    bool grounded = hero.cState != null && hero.cState.onGround;
+                    if (trace)
+                    {
+                        attempt.Trace.Add(new JObject
+                        {
+                            ["x"] = hero.transform.position.x,
+                            ["y"] = hero.transform.position.y,
+                            ["vy"] = BodyVelocity(hero).y,
+                            ["onGround"] = grounded,
+                            ["feetY"] = feet
+                        });
+                    }
+                    if (grounded && Mathf.Abs(feet - surface.Top) <= 0.15f)
+                    {
+                        attempt.Landed = true;
+                        break;
+                    }
+                    if (grounded) break;
+                }
+            }
             if (!attempt.Landed)
                 attempt.Blocker = SolidHit(hero.transform.position, surface.CenterX >= startX ? 1f : -1f);
         }
@@ -683,9 +736,9 @@ namespace CompletionistsCompass
             string lower = name.ToLowerInvariant();
             if (lower.Contains("grass") || lower.Contains("decor") || lower.Contains("reminder") || lower.Contains("cameralock") || lower.Contains("camera lock"))
                 return false;
-            int layer = collider.gameObject.layer;
-            if (layer == 8 || layer == 11 || layer == 17) return true;
-            return HasSolidCollider(collider.gameObject);
+            if (lower.Contains("piece") || lower.Contains("debris") || lower.Contains("tutedoor"))
+                return false;
+            return collider.gameObject.layer == 8;
         }
 
         private static string SolidName(Component collider)
