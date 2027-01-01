@@ -35,6 +35,12 @@ static class Program
         AssertTutorialGeometry();
         SceneFixtureNav.AssertRoute();
         LaunchSearch.AssertLaunches();
+        Assert(!MapRouteFallback.HasSceneNav("Deepnest_East_09"), "Outside Colosseum has no in-room scene path");
+        var line = new List<float[]>();
+        Assert(MapRouteFallback.ShouldFallback("Deepnest_East_09", 0, 0), "a room without scene data falls back to the exit line");
+        MapRouteFallback.AppendExitLine(line, 10f, 4f, 18f, 7f);
+        Assert(line.Count >= 2, "a room without scene data still produces a drawable map line");
+        Assert(!MapRouteFallback.ShouldFallback("Tutorial_01", 0, 0), "Tutorial_01 keeps its scene path behavior");
 
         var physics = NavPhysics.Default();
         Assert(NavGraph.IsBoundarySample(50.4f, 0f, 0f, 200f, 0f, 40f), "a sample on the scene bottom boundary is rejected");
