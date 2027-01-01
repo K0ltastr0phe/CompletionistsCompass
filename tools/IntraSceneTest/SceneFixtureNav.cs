@@ -8,7 +8,7 @@ static class SceneFixtureNav
     const float SceneW = 201f;
     const float SceneH = 80f;
     const float HalfW = 0.25f;
-    const float HeroH = 1.28125f;
+    const float HeroH = 1.28f;
     const float Run = 8.3f;
     const float Jump = 16.65f;
     const int JumpSteps = 9;

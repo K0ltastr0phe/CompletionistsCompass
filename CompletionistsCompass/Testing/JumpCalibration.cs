@@ -105,7 +105,8 @@ namespace CompletionistsCompass
             yield return WaitGrounded(hero, 2f);
             var samples = new JArray();
             float startY = hero.transform.position.y;
-            int holdSteps = fullHold ? Mathf.Max(1, hero.JUMP_STEPS) : Mathf.Max(1, hero.JUMP_STEPS_MIN);
+            int holdSteps = fullHold ? 40 : Mathf.Max(1, hero.JUMP_STEPS_MIN);
+            if (fullHold) TestInput.BeginFullJump(handler.inputActions.jump, 0.55f);
             if (running)
             {
                 Hold(handler.inputActions.right, true);
@@ -123,7 +124,8 @@ namespace CompletionistsCompass
             {
                 yield return new WaitForFixedUpdate();
                 held++;
-                if (!released && held >= holdSteps)
+                bool apexReached = fullHold && held > 2 && BodyVelocity(hero).y <= 0f;
+                if (!released && (apexReached || (!fullHold && held >= holdSteps)))
                 {
                     Hold(handler.inputActions.jump, false);
                     released = true;
@@ -148,6 +150,7 @@ namespace CompletionistsCompass
 
         private IEnumerator RecordPogo(HeroController hero, JArray trials)
         {
+            yield return WalkToPogoTarget(hero);
             Transform target = FindPogoTarget(hero.transform.position);
             if (target == null)
             {
@@ -155,7 +158,7 @@ namespace CompletionistsCompass
                 {
                     ["name"] = "pogo",
                     ["skipped"] = true,
-                    ["reason"] = "no enemy or spikes in the open area after spawn"
+                    ["reason"] = "no crawler or spike group reached for the pogo"
                 });
                 Log("calibrate pogo skipped");
                 yield break;
@@ -215,10 +218,36 @@ namespace CompletionistsCompass
             });
         }
 
+        private IEnumerator WalkToPogoTarget(HeroController hero)
+        {
+            var handler = InputHandler.Instance;
+            float until = Time.realtimeSinceStartup + 35f;
+            while (Time.realtimeSinceStartup < until && hero != null)
+            {
+                if (FindPogoTarget(hero.transform.position) != null && Mathf.Abs(hero.transform.position.x - FindPogoTarget(hero.transform.position).position.x) < 2.2f)
+                    yield break;
+                Breakable door = NextBreakable(hero.transform.position, hero.transform.position.x + 8f, null);
+                if (handler != null && handler.inputActions != null)
+                {
+                    Hold(handler.inputActions.right, true);
+                    Hold(handler.inputActions.left, false);
+                    bool strike = door != null && InNailReach(hero.transform.position, door);
+                    Hold(handler.inputActions.attack, strike && (Time.frameCount / 4) % 2 == 0);
+                    if (strike) Face(hero, 1f);
+                }
+                yield return new WaitForFixedUpdate();
+            }
+            if (handler != null && handler.inputActions != null)
+            {
+                Hold(handler.inputActions.right, false);
+                Hold(handler.inputActions.attack, false);
+            }
+        }
+
         private static Transform FindPogoTarget(Vector3 from)
         {
             Transform best = null;
-            float bestDist = 12f;
+            float bestDist = 40f;
             var colliderType = System.Type.GetType("UnityEngine.Collider2D, UnityEngine.Physics2DModule")
                 ?? System.Type.GetType("UnityEngine.Collider2D, UnityEngine");
             if (colliderType == null) return null;
@@ -232,7 +261,7 @@ namespace CompletionistsCompass
                 bool spike = name.IndexOf("Spike", System.StringComparison.OrdinalIgnoreCase) >= 0;
                 bool enemy = collider.gameObject.layer == 11;
                 if (!spike && !enemy) continue;
-                if (collider.transform.position.x > 58f) continue;
+                if (collider.transform.position.x > 140f) continue;
                 float dist = Vector2.Distance(from, collider.transform.position);
                 if (dist < bestDist)
                 {

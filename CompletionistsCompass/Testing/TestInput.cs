@@ -13,6 +13,10 @@ namespace CompletionistsCompass
         private static readonly HashSet<PlayerAction> Held = new HashSet<PlayerAction>();
         private static readonly Dictionary<PlayerAction, ulong> AppliedTick = new Dictionary<PlayerAction, ulong>();
         private static bool _hooked;
+        private static bool _fullJump;
+        private static bool _leftGround;
+        private static float _fullJumpUntil;
+        private static PlayerAction _jump;
 
         public static void Install()
         {
@@ -26,12 +30,67 @@ namespace CompletionistsCompass
         {
             if (action == null) return;
             if (pressed) Held.Add(action);
-            else Held.Remove(action);
+            else if (!KeepFullJump(action)) Held.Remove(action);
+        }
+
+        public static void BeginFullJump(PlayerAction jump, float minimumHold)
+        {
+            _jump = jump;
+            _fullJump = true;
+            _leftGround = false;
+            float hold = minimumHold > 0.2f ? minimumHold : 0.55f;
+            _fullJumpUntil = Time.realtimeSinceStartup + Mathf.Max(hold, 0.55f);
+            if (jump != null) Held.Add(jump);
+        }
+
+        public static void MaintainFullJump()
+        {
+            if (!_fullJump || _jump == null) return;
+            if (FullJumpFinished())
+            {
+                _fullJump = false;
+                Held.Remove(_jump);
+                return;
+            }
+            Held.Add(_jump);
         }
 
         public static void Clear()
         {
+            _fullJump = false;
             Held.Clear();
+        }
+
+        private static bool KeepFullJump(PlayerAction action)
+        {
+            if (!_fullJump || action == null || action != _jump) return false;
+            return !FullJumpFinished();
+        }
+
+        private static bool FullJumpFinished()
+        {
+            if (Time.realtimeSinceStartup >= _fullJumpUntil) return true;
+            var hero = HeroController.instance;
+            if (hero == null || hero.cState == null) return false;
+            if (!hero.cState.onGround) _leftGround = true;
+            if (_leftGround && hero.cState.onGround) return true;
+            if (!_leftGround) return false;
+            return HeroVelocityY(hero) <= 0f;
+        }
+
+        private static float HeroVelocityY(HeroController hero)
+        {
+            try
+            {
+                var body = hero.gameObject.GetComponent("Rigidbody2D");
+                if (body == null) return 0f;
+                var velocity = (Vector2)body.GetType().GetProperty("velocity").GetValue(body, null);
+                return velocity.y;
+            }
+            catch
+            {
+                return 0f;
+            }
         }
 
         private static void OnActionUpdate(On.InControl.PlayerAction.orig_Update orig, PlayerAction self, ulong updateTick, float deltaTime, InputDevice device)

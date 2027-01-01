@@ -761,6 +761,9 @@ namespace CompletionistsCompass
         private static void BeginHoldJump()
         {
             _jumpHoldUntil = Time.realtimeSinceStartup + ReadPhysics().FullJumpHold();
+            var handler = InputHandler.Instance;
+            if (handler != null && handler.inputActions != null)
+                TestInput.BeginFullJump(handler.inputActions.jump, ReadPhysics().FullJumpHold());
         }
 
         private static void LogEdge(string phase, HeroController hero, Vector3 waypoint, string action)
