@@ -73,7 +73,7 @@ namespace CompletionistsCompass
                     rejectBelow++;
                     continue;
                 }
-                if (SolidAt(mid, y + 0.12f))
+                if (SolidAt(mid, y + 0.45f) && SolidAt(mid, y + 0.95f))
                 {
                     rejectAbove++;
                     continue;
@@ -124,7 +124,7 @@ namespace CompletionistsCompass
             {
                 float edge = side < 0 ? top.MinX : top.MaxX;
                 int toward = -side;
-                for (float gap = 0.8f; gap <= 6.01f; gap += 0.4f)
+                for (float gap = 2.2f; gap <= 6.01f; gap += 0.4f)
                 {
                     float x = edge + side * gap;
                     float floor;
@@ -138,7 +138,7 @@ namespace CompletionistsCompass
                         if (reject.Length < 160) reject += " x=" + x.ToString("0.00") + " headroom;";
                         continue;
                     }
-                    if (!ArcBeside(x, feet, toward, top))
+                    if (!DriftClears(top, x, feet, toward))
                     {
                         if (reject.Length < 160) reject += " x=" + x.ToString("0.00") + " arc under or short;";
                         continue;
@@ -166,14 +166,39 @@ namespace CompletionistsCompass
                 float t = i * 0.02f;
                 float x = launch + dir * 8.3f * t;
                 float y = feet + JumpFeet(t);
-                bool under = x > top.MinX && x < top.MaxX && y < top.Y + 0.05f;
-                if (under) return false;
-                bool past = dir > 0 ? x >= near : x <= near;
-                if (past && y < top.Y + 0.25f && t < 0.52f) return false;
+                if (BoxHitsPlatformSide(x, y, top)) return false;
+                bool past = dir > 0 ? x + 0.3f >= near : x - 0.3f <= near;
+                if (past && y < top.Y + 0.5f) return false;
                 if (t > 1.05f) break;
             }
             float reach = launch + dir * 8.3f * 0.7f;
             return dir > 0 ? reach >= near - 0.1f : reach <= near + 0.1f;
+        }
+
+        bool BoxHitsPlatformSide(float x, float feet, TopGeom top)
+        {
+            float half = 0.25f;
+            float head = feet + 1.28f;
+            bool overlapX = x + half > top.MinX && x - half < top.MaxX;
+            if (!overlapX) return false;
+            if (feet >= top.Y - 0.08f) return false;
+            return head > top.Y - 1.9f && feet < top.Y - 0.08f;
+        }
+
+        public bool DriftClears(TopGeom top, float launch, float feet, int dir)
+        {
+            float x = launch;
+            for (int i = 1; i <= 70; i++)
+            {
+                float t = i * 0.02f;
+                float y = feet + JumpFeet(t);
+                if (y > top.Y + 0.5f) x += dir * 8.3f * 0.02f;
+                if (BoxHitsPlatformSide(x, y, top)) return false;
+                bool over = x > top.MinX - 0.05f && x < top.MaxX + 0.05f;
+                if (over && y <= top.Y + 0.35f && y >= top.Y - 0.05f && t > 0.35f) return true;
+                if (t > 1.2f) break;
+            }
+            return false;
         }
 
         static float JumpFeet(float t)

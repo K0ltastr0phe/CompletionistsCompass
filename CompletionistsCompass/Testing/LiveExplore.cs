@@ -518,7 +518,7 @@ namespace CompletionistsCompass
             int reachDrop = 0;
             foreach (var top in tops)
             {
-                if (top.Y < feet + 0.85f || top.Y > feet + 5.59f)
+                if (top.Y < feet + 0.4f || top.Y > feet + 5.59f)
                 {
                     heightDrop++;
                     continue;
@@ -730,13 +730,11 @@ namespace CompletionistsCompass
                 + " from " + hero.transform.position.x.ToString("0.00")
                 + " toward " + surface.CenterX.ToString("0.00")
                 + " top=" + surface.Top.ToString("0.00"));
-            Hold(handler.inputActions.right, dir > 0);
-            Hold(handler.inputActions.left, dir < 0);
-            for (int run = 0; run < 4; run++) yield return new WaitForFixedUpdate();
+            Hold(handler.inputActions.right, false);
+            Hold(handler.inputActions.left, false);
             TestInput.BeginFullJump(handler.inputActions.jump, 0.55f);
             Hold(handler.inputActions.jump, true);
-            Hold(handler.inputActions.right, dir > 0);
-            Hold(handler.inputActions.left, dir < 0);
+            Log("platform jump-then-drift " + surface.Name + " until feet>" + (surface.Top + 0.5f).ToString("0.00"));
             float apex = hero.transform.position.y;
             Vector2 apexPos = hero.transform.position;
             for (int i = 0; i < 80; i++)
@@ -774,16 +772,18 @@ namespace CompletionistsCompass
                     break;
                 }
                 if (vy < 0f) Hold(handler.inputActions.jump, false);
-                if (vy >= 0f || !over)
+                if (feet < surface.Top + 0.5f && vy > 0f)
                 {
-                    Hold(handler.inputActions.right, dir > 0 && (!over || dx > 0.08f));
-                    Hold(handler.inputActions.left, dir < 0 && (!over || dx < -0.08f));
+                    Hold(handler.inputActions.right, false);
+                    Hold(handler.inputActions.left, false);
                 }
-                else
+                else if (!over || vy < 0f)
                 {
-                    Hold(handler.inputActions.right, dx > 0.18f);
-                    Hold(handler.inputActions.left, dx < -0.18f);
+                    Hold(handler.inputActions.right, dx > 0.12f);
+                    Hold(handler.inputActions.left, dx < -0.12f);
                 }
+                if (i > 4 && !grounded && vy < 1f && feet < surface.Top - 0.2f && string.IsNullOrEmpty(attempt.Blocker))
+                    attempt.Blocker = ContactName(hero);
                 if (i > 8 && grounded) break;
             }
             peaks.Add(new JObject { ["move"] = "platform", ["x"] = apexPos.x, ["y"] = apexPos.y });
@@ -817,7 +817,9 @@ namespace CompletionistsCompass
                     if (grounded) break;
                 }
             }
-            if (!attempt.Landed)
+            if (!attempt.Landed && string.IsNullOrEmpty(attempt.Blocker))
+                attempt.Blocker = ContactName(hero);
+            if (!attempt.Landed && string.IsNullOrEmpty(attempt.Blocker))
                 attempt.Blocker = SolidHit(hero.transform.position, dir);
         }
 
@@ -1030,6 +1032,17 @@ namespace CompletionistsCompass
                 attempt.Blocker = "fallback jumps missed " + surface.Name + " after " + jumps;
         }
 
+        private static string ContactName(HeroController hero)
+        {
+            string up = "";
+            float hit;
+            RaycastSolid(new Vector2(hero.transform.position.x, FeetY(hero) + 1.2f), Vector2.up, 0.8f, out hit, out up);
+            if (!string.IsNullOrEmpty(up)) return up;
+            string side = SolidHit(hero.transform.position, 1f);
+            if (!string.IsNullOrEmpty(side)) return side;
+            return SolidHit(hero.transform.position, -1f);
+        }
+
         private static string BonkKey(PlatformAttempt attempt)
         {
             float peak = 0f;
@@ -1046,7 +1059,7 @@ namespace CompletionistsCompass
         private IEnumerator WalkLaunch(HeroController hero, float launchX)
         {
             var handler = InputHandler.Instance;
-            float until = Time.realtimeSinceStartup + 2.5f;
+            float until = Time.realtimeSinceStartup + 8f;
             while (Time.realtimeSinceStartup < until && hero != null && Mathf.Abs(hero.transform.position.x - launchX) > 0.18f)
             {
                 if (handler != null && handler.inputActions != null)
@@ -1307,15 +1320,35 @@ namespace CompletionistsCompass
             }
             float deadline = Time.realtimeSinceStartup + Mathf.Max(60f, step.MaxSeconds);
             int broken = 0;
-            while (Time.realtimeSinceStartup < deadline && broken < 5)
+            float nextLog = Time.realtimeSinceStartup;
+            float walkStarted = Time.realtimeSinceStartup;
+            Log("platform-test start doors");
+            while (Time.realtimeSinceStartup < deadline && broken < 5 && hero.transform.position.x < 140f)
             {
-                Breakable door = NextBreakable(hero.transform.position, hero.transform.position.x + 8f, null);
-                if (door != null && StillBlocking(door))
+                if (Time.realtimeSinceStartup >= nextLog)
                 {
-                    Log("platform-test break " + door.name);
+                    Log("platform-test walk x=" + hero.transform.position.x.ToString("0.00")
+                        + " broken=" + broken);
+                    nextLog = Time.realtimeSinceStartup + 2f;
+                }
+                Breakable door = NextBreakable(hero.transform.position, hero.transform.position.x + 16f, null);
+                if (door != null && StillBlocking(door) && Mathf.Abs(FacingDelta(hero.transform.position, door)) < 4f)
+                {
+                    Log("platform-test break " + door.name + " at " + hero.transform.position.x.ToString("0.00"));
+                    float breakUntil = Time.realtimeSinceStartup + 12f;
                     yield return BreakExploreDoor(hero, door);
+                    if (Time.realtimeSinceStartup > breakUntil)
+                        Log("platform-test break timeout " + door.name);
                     if (!StillBlocking(door)) broken++;
+                    else Log("platform-test door still blocking " + door.name);
+                    walkStarted = Time.realtimeSinceStartup;
                     continue;
+                }
+                if (Time.realtimeSinceStartup - walkStarted > 8f)
+                {
+                    Log("platform-test walk timeout at " + hero.transform.position.x.ToString("0.00")
+                        + " contact=" + ContactName(hero));
+                    walkStarted = Time.realtimeSinceStartup;
                 }
                 var handler = InputHandler.Instance;
                 if (handler != null && handler.inputActions != null)
@@ -1324,11 +1357,13 @@ namespace CompletionistsCompass
                     Hold(handler.inputActions.left, false);
                 }
                 yield return new WaitForFixedUpdate();
-                if (hero.transform.position.x > 130f) break;
             }
             TestInput.Clear();
+            Log("platform-test doors done broken=" + broken + " x=" + hero.transform.position.x.ToString("0.00"));
             FindPlatforms(hero);
+            Log("platform-test goto launch 142.63");
             yield return WalkLaunch(hero, 142.63f);
+            Log("platform-test launch walk finished x=" + hero.transform.position.x.ToString("0.00"));
             Log("platform-test at launch " + hero.transform.position.x.ToString("0.00") + "," + hero.transform.position.y.ToString("0.00")
                 + " feet=" + FeetY(hero).ToString("0.00"));
             var peaks = new JArray();
