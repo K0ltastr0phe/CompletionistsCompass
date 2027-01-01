@@ -7,11 +7,68 @@ static class LaunchSearch
 {
     public static void AssertLaunches()
     {
-        var scene = Dump.Load(FindFixture());
-        scene.AssertTops();
-        Check(scene, "plat_float_09", 146.13f, 147.98f, 12.96f, 141.0f, 10.80f);
-        Check(scene, "plat_float_18", 149.65f, 152.16f, 16.96f, 147.05f, 12.96f);
+        var shared = LoadShared(FindFixture());
+        int edges, shortReject, below, above, head;
+        var tops = shared.Classify(out edges, out shortReject, out below, out above, out head);
+        Console.WriteLine("walkable tops " + tops.Count + " edges " + edges
+            + " reject short " + shortReject + " below " + below + " above " + above + " head " + head);
+        if (!HasSharedTop(tops, "plat_float_09", 12.96f))
+            throw new Exception("plat_float_09 top y=12.96 was not classified as a walkable top");
+        if (HasSharedTop(tops, "Chunk 0 1", 14.0f) || HasSharedTop(tops, "Chunk 0 2", 14.0f))
+            throw new Exception("Chunk 0 1 or Chunk 0 2 y=14 was classified as a walkable top");
+        float launch;
+        int dir;
+        string reject;
+        var plat = FindTop(tops, "plat_float_09", 12.96f);
+        if (!shared.FindLaunch(plat, 10.80f, out launch, out dir, out reject))
+            throw new Exception("plat_float_09 has no launch: " + reject);
+        Console.WriteLine("launch plat_float_09 from " + launch.ToString("0.00") + " dir " + dir);
+        Console.WriteLine(shared.Connect(34.5f, 10.02f, 179.44f, 16.97f));
         Console.WriteLine("launch search ok");
+    }
+
+    static bool HasSharedTop(System.Collections.Generic.List<CompletionistsCompass.TopGeom> tops, string name, float y)
+    {
+        return FindTop(tops, name, y) != null;
+    }
+
+    static CompletionistsCompass.TopGeom FindTop(System.Collections.Generic.List<CompletionistsCompass.TopGeom> tops, string name, float y)
+    {
+        foreach (var top in tops)
+        {
+            if (top.Name.IndexOf(name, StringComparison.Ordinal) >= 0 && Math.Abs(top.Y - y) < 0.08f) return top;
+        }
+        return null;
+    }
+
+    static CompletionistsCompass.TopScene LoadShared(string path)
+    {
+        var scene = new CompletionistsCompass.TopScene();
+        using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(path));
+        foreach (var collider in doc.RootElement.GetProperty("colliders").EnumerateArray())
+        {
+            if (!collider.GetProperty("active").GetBoolean() || !collider.GetProperty("enabled").GetBoolean()) continue;
+            if (collider.GetProperty("isTrigger").GetBoolean() || collider.GetProperty("layer").GetInt32() != 8) continue;
+            string name = collider.GetProperty("path").GetString() ?? "";
+            var bounds = collider.GetProperty("bounds");
+            string type = collider.GetProperty("type").GetString() ?? "";
+            if (type == "BoxCollider2D")
+            {
+                scene.AddBox(name, bounds.GetProperty("minX").GetSingle(), bounds.GetProperty("maxX").GetSingle(),
+                    bounds.GetProperty("minY").GetSingle(), bounds.GetProperty("maxY").GetSingle());
+                continue;
+            }
+            if (!collider.TryGetProperty("points", out var points) || points.GetArrayLength() < 2) continue;
+            var xy = new float[points.GetArrayLength() * 2];
+            int i = 0;
+            foreach (var point in points.EnumerateArray())
+            {
+                xy[i++] = point[0].GetSingle();
+                xy[i++] = point[1].GetSingle();
+            }
+            scene.AddPoly(name, xy);
+        }
+        return scene;
     }
 
     static void Check(Dump scene, string name, float minX, float maxX, float top, float fromX, float feet)

@@ -71,6 +71,7 @@ namespace CompletionistsCompass
             RememberSpot(frontier, seen, reached, start);
             float deadline = Time.realtimeSinceStartup + Mathf.Max(60f, step.MaxSeconds);
             float nextLog = Time.realtimeSinceStartup;
+            float nextTopLog = Time.realtimeSinceStartup;
             float nextShot = Time.realtimeSinceStartup + 30f;
             int shot = 0;
             string action = "start";
@@ -86,6 +87,11 @@ namespace CompletionistsCompass
                         + " action=" + action);
                     WriteExplore(resultsDir, reached, blocked, peaks, doors, platforms);
                     nextLog = Time.realtimeSinceStartup + 4f;
+                }
+                if (Time.realtimeSinceStartup >= nextTopLog)
+                {
+                    FindPlatforms(hero);
+                    nextTopLog = Time.realtimeSinceStartup + 30f;
                 }
                 if (Time.realtimeSinceStartup >= nextShot)
                 {
@@ -505,14 +511,80 @@ namespace CompletionistsCompass
             var surfaces = new List<PlatformSurface>();
             float feet = FeetY(hero);
             float originX = hero.transform.position.x;
-            foreach (var edge in WalkableEdges())
+            var scene = ReadLiveTops();
+            int edges, shortReject, below, above, head;
+            var tops = scene.Classify(out edges, out shortReject, out below, out above, out head);
+            int heightDrop = 0;
+            int reachDrop = 0;
+            foreach (var top in tops)
             {
-                if (edge.Top < feet + 0.85f || edge.Top > feet + 5.59f) continue;
-                if (edge.MaxX < originX - 8.5f || edge.MinX > originX + 8.5f) continue;
-                if (!WalkableTop((edge.MinX + edge.MaxX) * 0.5f, edge.Top)) continue;
-                surfaces.Add(edge);
+                if (top.Y < feet + 0.85f || top.Y > feet + 5.59f)
+                {
+                    heightDrop++;
+                    continue;
+                }
+                if (top.MaxX < originX - 8.5f || top.MinX > originX + 8.5f)
+                {
+                    reachDrop++;
+                    continue;
+                }
+                surfaces.Add(new PlatformSurface
+                {
+                    Name = top.Name,
+                    Top = top.Y,
+                    MinX = top.MinX,
+                    MaxX = top.MaxX,
+                    CenterX = (top.MinX + top.MaxX) * 0.5f
+                });
             }
+            Log("tops live=" + tops.Count + " edges=" + edges
+                + " reject short=" + shortReject + " below=" + below + " above=" + above + " head=" + head
+                + " height=" + heightDrop + " reach=" + reachDrop
+                + " candidates=" + surfaces.Count
+                + " feet=" + feet.ToString("0.00")
+                + " posY=" + hero.transform.position.y.ToString("0.00")
+                + (surfaces.Count > 0 ? " chosen=" + surfaces[0].Name + " top=" + surfaces[0].Top.ToString("0.00") : " chosen=none"));
             return surfaces;
+        }
+
+        private static TopScene ReadLiveTops()
+        {
+            var scene = new TopScene();
+            var colliderType = System.Type.GetType("UnityEngine.Collider2D, UnityEngine.Physics2DModule")
+                ?? System.Type.GetType("UnityEngine.Collider2D, UnityEngine");
+            if (colliderType == null) return scene;
+            var found = Object.FindObjectsOfType(colliderType);
+            if (found == null) return scene;
+            foreach (var item in found)
+            {
+                var collider = item as Component;
+                if (collider == null || !IsSolidBlocker(collider)) continue;
+                string name = SolidName(collider);
+                if (collider.GetType().Name.IndexOf("BoxCollider2D", System.StringComparison.Ordinal) >= 0)
+                {
+                    float top, minX, maxX, midX;
+                    if (!ReadBounds(collider, out top, out minX, out maxX, out midX)) continue;
+                    float bottom = top;
+                    try
+                    {
+                        var bounds = (Bounds)collider.GetType().GetProperty("bounds").GetValue(collider, null);
+                        bottom = bounds.min.y;
+                    }
+                    catch { }
+                    scene.AddBox(name, minX, maxX, bottom, top);
+                    continue;
+                }
+                var edges = EdgesOf(collider);
+                if (edges.Count < 2) continue;
+                var xy = new float[edges.Count * 2];
+                for (int i = 0; i < edges.Count; i++)
+                {
+                    xy[i * 2] = edges[i].x;
+                    xy[i * 2 + 1] = edges[i].y;
+                }
+                scene.AddPoly(name, xy);
+            }
+            return scene;
         }
 
         private static List<PlatformSurface> WalkableEdges()
@@ -629,7 +701,9 @@ namespace CompletionistsCompass
             float launchX;
             int dir;
             string reject = "";
-            if (!PickLaunch(hero, surface, floorFeet, out launchX, out dir, out reject))
+            var launchScene = ReadLiveTops();
+            var launchTop = new TopGeom { Name = surface.Name, Y = surface.Top, MinX = surface.MinX, MaxX = surface.MaxX };
+            if (!launchScene.FindLaunch(launchTop, floorFeet, out launchX, out dir, out reject))
             {
                 Log("platform validator " + surface.Name + " found no launch: " + reject);
                 yield return FallbackJumps(hero, surface, peaks, attempt, floorFeet, trace);
@@ -1215,6 +1289,92 @@ namespace CompletionistsCompass
                 return door.name + "/Hero_Solid";
             }
             return name;
+        }
+
+        private IEnumerator PlatformTest(TestStep step)
+        {
+            if (!HeroReady())
+            {
+                string sceneName = GameManager.instance != null ? GameManager.instance.sceneName : "";
+                yield return WaitForHero("platform-test", 30f, sceneName);
+            }
+            var hero = HeroController.instance;
+            if (!HeroReady() || hero == null)
+            {
+                Log("platform-test needs the Knight ready.");
+                _runFailed = true;
+                yield break;
+            }
+            float deadline = Time.realtimeSinceStartup + Mathf.Max(60f, step.MaxSeconds);
+            int broken = 0;
+            while (Time.realtimeSinceStartup < deadline && broken < 5)
+            {
+                Breakable door = NextBreakable(hero.transform.position, hero.transform.position.x + 8f, null);
+                if (door != null && StillBlocking(door))
+                {
+                    Log("platform-test break " + door.name);
+                    yield return BreakExploreDoor(hero, door);
+                    if (!StillBlocking(door)) broken++;
+                    continue;
+                }
+                var handler = InputHandler.Instance;
+                if (handler != null && handler.inputActions != null)
+                {
+                    Hold(handler.inputActions.right, true);
+                    Hold(handler.inputActions.left, false);
+                }
+                yield return new WaitForFixedUpdate();
+                if (hero.transform.position.x > 130f) break;
+            }
+            TestInput.Clear();
+            FindPlatforms(hero);
+            yield return WalkLaunch(hero, 142.63f);
+            Log("platform-test at launch " + hero.transform.position.x.ToString("0.00") + "," + hero.transform.position.y.ToString("0.00")
+                + " feet=" + FeetY(hero).ToString("0.00"));
+            var peaks = new JArray();
+            var target = new PlatformSurface
+            {
+                Name = "plat_float_09",
+                Top = 12.96f,
+                MinX = 146.13f,
+                MaxX = 147.98f,
+                CenterX = 147.05f
+            };
+            var attempt = new PlatformAttempt();
+            yield return JumpToPlatform(hero, target, peaks, attempt, true);
+            Log("platform-test plat_float_09 landed=" + attempt.Landed + " feet=" + FeetY(hero).ToString("0.00")
+                + " blocker=" + attempt.Blocker);
+            var resultsDir = _plan.ResultsDir ?? ".";
+            Directory.CreateDirectory(resultsDir);
+            File.WriteAllText(Path.Combine(resultsDir, "platform-test.json"), new JObject
+            {
+                ["landed"] = attempt.Landed,
+                ["launchX"] = attempt.LaunchX,
+                ["feetY"] = FeetY(hero),
+                ["x"] = hero.transform.position.x,
+                ["y"] = hero.transform.position.y,
+                ["trace"] = attempt.Trace
+            }.ToString(Formatting.Indented));
+            if (attempt.Landed)
+            {
+                for (int hop = 0; hop < 6 && Time.realtimeSinceStartup < deadline; hop++)
+                {
+                    var next = FindPlatforms(hero);
+                    next.Sort(ComparePlatforms);
+                    if (next.Count == 0) break;
+                    var chosen = next[0];
+                    Log("platform-test chain " + chosen.Name + " top=" + chosen.Top.ToString("0.00"));
+                    var hopAttempt = new PlatformAttempt();
+                    yield return JumpToPlatform(hero, chosen, peaks, hopAttempt, true);
+                    if (!hopAttempt.Landed) break;
+                }
+            }
+            _records.Add(new JObject
+            {
+                ["label"] = string.IsNullOrEmpty(step.Label) ? "platform-test" : step.Label,
+                ["landed"] = attempt.Landed,
+                ["ok"] = attempt.Landed
+            });
         }
     }
 }
