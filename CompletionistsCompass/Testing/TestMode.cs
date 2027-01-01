@@ -28,16 +28,20 @@ namespace CompletionistsCompass
         public int Step = 0;
         public int TargetStep = 0;
         public float MaxSeconds = 90f;
+        public int MaxSteps = 10;
+        public float MaxSecondsPerStep = 90f;
+        public float BossStallSeconds = 12f;
         public string Label = "";
     }
 
-    internal sealed class TestMode : MonoBehaviour
+    internal sealed partial class TestMode : MonoBehaviour
     {
         private static TestMode _instance;
         private TestPlan _plan;
         private string _logPath;
         private readonly List<JObject> _records = new List<JObject>();
         private bool _finished;
+        private bool _runFailed;
         private float _started;
 
         public static bool Active
@@ -156,10 +160,15 @@ namespace CompletionistsCompass
             yield return WaitForMenu();
             if (_finished) yield break;
 
-            Log("Loading slot 4.");
-            GameManager.instance.LoadGameFromUI(4);
-            yield return WaitForGameplay();
-            if (_finished) yield break;
+            bool startsNew = _plan.Steps != null && _plan.Steps.Count > 0
+                && string.Equals(_plan.Steps[0].Action, "newGame", StringComparison.OrdinalIgnoreCase);
+            if (!startsNew)
+            {
+                Log("Loading slot 4.");
+                GameManager.instance.LoadGameFromUI(4);
+                yield return WaitForGameplay();
+                if (_finished) yield break;
+            }
 
             if (_plan.Steps == null || _plan.Steps.Count == 0)
             {
@@ -173,8 +182,9 @@ namespace CompletionistsCompass
             {
                 if (_finished) yield break;
                 yield return RunStep(step);
+                if (_runFailed) yield break;
             }
-            Finish(true);
+            Finish(!_runFailed);
         }
 
         private IEnumerator RunStep(TestStep step)
@@ -203,6 +213,14 @@ namespace CompletionistsCompass
             else if (action == "walkroute")
             {
                 yield return WalkRoute(step);
+            }
+            else if (action == "newgame")
+            {
+                yield return StartFreshGame();
+            }
+            else if (action == "playroute")
+            {
+                yield return PlayRoute(step);
             }
 
             if (action == "record" || action == "teleport" || action == "selectstep" || action == "openmap" || action == "walkroute")
@@ -277,7 +295,53 @@ namespace CompletionistsCompass
             Log("Save did not finish loading.");
         }
 
+        private IEnumerator StartFreshGame()
+        {
+            if (_plan.Slot != 4)
+            {
+                Log("newGame refused slot " + _plan.Slot);
+                Finish(false);
+                yield break;
+            }
+            Log("Creating a new Normal save in slot 4.");
+            GameManager.instance.profileID = 4;
+            var ui = UIManager.instance;
+            if (ui != null) ui.StartNewGame(false, false);
+            else GameManager.instance.StartNewGame(false, false);
+            float skipUntil = Time.realtimeSinceStartup + 25f;
+            while (Time.realtimeSinceStartup < skipUntil)
+            {
+                var handler = InputHandler.Instance;
+                if (handler != null && handler.inputActions != null)
+                {
+                    Hold(handler.inputActions.skipCutscene, true);
+                }
+                string live = GameManager.instance != null ? GameManager.instance.sceneName : "";
+                if (live == "Tutorial_01" && HeroController.instance != null) break;
+                yield return null;
+            }
+            yield return WaitForGameplay();
+            string scene = GameManager.instance != null ? GameManager.instance.sceneName : "";
+            if (scene != "Tutorial_01")
+            {
+                Log("Skipping intro from " + scene);
+                yield return Teleport("Tutorial_01", "right1");
+            }
+            _records.Add(new Newtonsoft.Json.Linq.JObject
+            {
+                ["label"] = "newGame",
+                ["scene"] = GameManager.instance != null ? GameManager.instance.sceneName : "",
+                ["slot"] = 4,
+                ["ok"] = GameManager.instance != null && GameManager.instance.profileID == 4
+            });
+        }
+
         private IEnumerator WalkRoute(TestStep step)
+        {
+            yield return WalkRoute(step, true);
+        }
+
+        private IEnumerator WalkRoute(TestStep step, bool allowSkip)
         {
             int target = step.TargetStep > 0 ? step.TargetStep : step.Step;
             if (target >= 1) CompassState.ForceSelect(target);
@@ -296,7 +360,7 @@ namespace CompletionistsCompass
             var machine = new WalkMachine(plan.Scenes, 6);
             string live = GameManager.instance != null ? GameManager.instance.sceneName : "";
             machine.Observe(RouteCatalog.CanonicalScene(live));
-            yield return WalkUntilDone(machine, rooms, started + limit);
+            yield return WalkUntilDone(machine, rooms, started + limit, allowSkip);
             _records.Add(new JObject
             {
                 ["label"] = string.IsNullOrEmpty(step.Label) ? "walkRoute" : step.Label,
@@ -315,7 +379,7 @@ namespace CompletionistsCompass
             return rooms.Count > 0;
         }
 
-        private IEnumerator WalkUntilDone(WalkMachine machine, JArray rooms, float deadline)
+        private IEnumerator WalkUntilDone(WalkMachine machine, JArray rooms, float deadline, bool allowSkip)
         {
             var path = new JArray();
             var stuck = new JArray();
@@ -388,6 +452,11 @@ namespace CompletionistsCompass
                     lastProgress = Time.realtimeSinceStartup;
                     if (!keepTrying)
                     {
+                        if (!allowSkip)
+                        {
+                            rooms.Add(RoomResult(tracked, false, true, path, stuck, diverged, "stuck"));
+                            yield break;
+                        }
                         rooms.Add(RoomResult(tracked, false, true, path, stuck, diverged, "skipped after stuck"));
                         if (machine.Finished || string.IsNullOrEmpty(machine.NextRoom)) yield break;
                         string skipTo = machine.NextRoom;

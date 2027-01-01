@@ -22,7 +22,7 @@ namespace CompletionistsCompass
 
         public override string GetVersion()
         {
-            return "0.1.21";
+            return "0.1.22";
         }
 
         public bool ToggleButtonInsideMenu => false;
@@ -110,6 +110,7 @@ namespace CompletionistsCompass
                 On.GameManager.SaveGame_int_Action1 += OnSaveGameSlot;
                 On.AchievementHandler.AwardAchievementToPlayer += OnAwardAchievement;
                 On.HeroController.TakeDamage += OnTakeDamage;
+                ModHooks.TakeDamageHook += OnTakeDamageHook;
                 TestMode.Boot();
 
                 _holder = new GameObject("CompletionistsCompass");
@@ -127,7 +128,7 @@ namespace CompletionistsCompass
 
         private static void OnSaveGame(On.GameManager.orig_SaveGame orig, GameManager self)
         {
-            if (TestMode.Active && !TestMode.AllowSave)
+            if (TestMode.Active && (!TestMode.AllowSave || self.profileID != 4))
             {
                 Instance.Log("[test] Save blocked.");
                 return;
@@ -137,7 +138,7 @@ namespace CompletionistsCompass
 
         private static void OnSaveGameAction(On.GameManager.orig_SaveGame_Action1 orig, GameManager self, System.Action<bool> callback)
         {
-            if (TestMode.Active && !TestMode.AllowSave)
+            if (TestMode.Active && (!TestMode.AllowSave || self.profileID != 4))
             {
                 Instance.Log("[test] Save blocked.");
                 if (callback != null) callback(false);
@@ -148,7 +149,7 @@ namespace CompletionistsCompass
 
         private static void OnSaveGameSlot(On.GameManager.orig_SaveGame_int_Action1 orig, GameManager self, int saveSlot, System.Action<bool> callback)
         {
-            if (TestMode.Active && !TestMode.AllowSave)
+            if (TestMode.Active && (!TestMode.AllowSave || saveSlot != 4))
             {
                 Instance.Log("[test] Save blocked for slot " + saveSlot + ".");
                 if (callback != null) callback(false);
@@ -165,6 +166,12 @@ namespace CompletionistsCompass
                 return;
             }
             orig(self, go, side, damageAmount, hazardType);
+        }
+
+        private static int OnTakeDamageHook(ref int hazardType, int damage)
+        {
+            if (TestMode.Active) return 0;
+            return damage;
         }
 
         private static void OnAwardAchievement(On.AchievementHandler.orig_AwardAchievementToPlayer orig, AchievementHandler self, string key)

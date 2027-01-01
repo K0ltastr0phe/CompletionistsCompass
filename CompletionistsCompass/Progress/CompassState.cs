@@ -222,6 +222,14 @@ namespace CompletionistsCompass
             MarkViewDirty();
         }
 
+        public static void FollowRoute()
+        {
+            _holdSelection = false;
+            if (CompassMod.LS != null) CompassMod.LS.SelectedStep = FirstNotDone();
+            _planKey = "";
+            MarkViewDirty();
+        }
+
         public static void ShowNotice(string text)
         {
             Notice = text ?? "";

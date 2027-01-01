@@ -1,0 +1,11 @@
+{
+  "slot": 4,
+  "resultsDir": "compass-test-results",
+  "timeoutSeconds": 1200,
+  "allowSave": true,
+  "screenshot": true,
+  "steps": [
+    { "action": "waitLoad", "waitSeconds": 4 },
+    { "action": "playRoute", "maxSteps": 15, "maxSecondsPerStep": 90, "bossStallSeconds": 12, "label": "continue" }
+  ]
+}
