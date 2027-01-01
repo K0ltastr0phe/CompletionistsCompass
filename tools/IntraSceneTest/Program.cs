@@ -34,6 +34,7 @@ static class Program
         ReplayTutorial01();
         AssertTutorialGeometry();
         SceneFixtureNav.AssertRoute();
+        LaunchSearch.AssertLaunches();
 
         var physics = NavPhysics.Default();
         Assert(NavGraph.IsBoundarySample(50.4f, 0f, 0f, 200f, 0f, 40f), "a sample on the scene bottom boundary is rejected");
