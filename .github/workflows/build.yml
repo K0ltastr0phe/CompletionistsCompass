@@ -62,6 +62,9 @@ jobs:
       - name: Build
         run: dotnet build CompletionistsCompass/CompletionistsCompass.csproj -c Release -p:HollowKnightRefs=${{ github.workspace }}/HKManaged -p:ExportDir=${{ github.workspace }}/dist
 
+      - name: Check assembly references
+        run: python3 tools/check_assembly_refs.py CompletionistsCompass/bin/Release/CompletionistsCompass.dll
+
       - name: Upload package
         uses: actions/upload-artifact@v4
         with:

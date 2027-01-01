@@ -1,6 +1,4 @@
 using System.Collections.Generic;
-using MapChanger;
-using MapChanger.Map;
 using UnityEngine;
 
 namespace CompletionistsCompass
@@ -745,46 +743,9 @@ namespace CompletionistsCompass
         private static Transform FindRoomTransform(string scene)
         {
             if (string.IsNullOrEmpty(scene)) return null;
-            string mapped = null;
-            try { mapped = Finder.GetMappedScene(scene); } catch { }
-            if (string.IsNullOrEmpty(mapped)) mapped = RouteCatalog.CanonicalScene(scene);
-
-            Transform found = FindMappedRoom(mapped) ?? FindMappedRoom(scene);
-            if (found != null) return found;
-
+            string mapped = RouteCatalog.CanonicalScene(scene);
             if (_mapRoot == null) return null;
             return FindChildNamed(_mapRoot, mapped) ?? FindChildNamed(_mapRoot, scene);
-        }
-
-        private static Transform FindMappedRoom(string scene)
-        {
-            if (string.IsNullOrEmpty(scene)) return null;
-            try
-            {
-                if (BuiltInObjects.SelectableRooms != null)
-                {
-                    SelectableGroup<MapChanger.MonoBehaviours.RoomSprite> group;
-                    if (BuiltInObjects.SelectableRooms.TryGetValue(scene, out group) && group != null)
-                    {
-                        foreach (var room in group.Selectables)
-                        {
-                            if (room != null) return room.transform;
-                        }
-                    }
-                }
-                if (BuiltInObjects.MappedRooms != null)
-                {
-                    MapChanger.MonoBehaviours.RoomSprite room;
-                    if (BuiltInObjects.MappedRooms.TryGetValue(scene, out room) && room != null)
-                    {
-                        return room.transform;
-                    }
-                }
-            }
-            catch
-            {
-            }
-            return null;
         }
 
         private static Transform FindChildNamed(Transform parent, string name)

@@ -11,21 +11,14 @@ The checklist, auto check-off, and map route all run inside the game. There is n
 - Keybinds to toggle the panel, mark Done, Undo, jump to the next or previous not-done step, and hide completed steps.
 - Next/Prev only land on not-done steps and will not skip ahead of the earliest unfinished step.
 - Auto check-off from PlayerData (charms, abilities, bosses, grubs, masks, vessels, and related flags). Auto-check only marks steps done; it never unchecks them.
-- Vanilla map overlay via MapChanger: a pin on the current step and a room-by-room route from your current room, using transitions your current abilities can take.
+- Vanilla map overlay: a pin on the current step and a room-by-room route from your current room, using transitions your current abilities can take. The line is drawn on the game's own map.
 - If the target is only partly reachable, the overlay shows the reachable prefix and names the missing ability when it can.
 - Player start uses the current room, then the interior entrance, then the last entrance, then the bench. The game's Knight compass marker stays the player position.
 - Per-save progress through Modding API local settings. Global settings cover keybinds, the panel, and the map route.
 
 ## Dependencies
 
-Install these first (Lumafly will pull them in once this mod is listed):
-
-- MapChanger
-- MagicUI
-- Satchel
-- Vasi
-
-Optional: AdditionalMaps, if you want White Palace and Godhome map coverage.
+The only dependency is the Hollow Knight Modding API. MapChanger, MagicUI, Satchel, and Vasi are not required. If those map mods are installed, this mod still draws on the vanilla map and does not load them.
 
 ## Install with Lumafly
 
@@ -65,11 +58,11 @@ Defaults, remappable in **Options → Mods → Completionist's Compass**:
 
 Page Up replaces the old F9 default, because DebugMod uses F9 for the enemy panel. Existing saves that still have next step on F9 are moved to Page Up. The same menu has toggles for the checklist panel, checklist side, checklist height, checklist opacity, background opacity, the map route, showing the checklist on the map, keeping the checklist matched to the save, auto check-off, and hiding done steps. **Resync checklist from save** rechecks every step that the save can confirm and unchecks ones the save does not support. Pickup steps use the world pickup flag, so a spent Pale Ore or Simple Key still counts as collected. If **Keep checklist matched to save** is on and the save disagrees, press the done key twice to keep that step as a manual check. While the map is open, the full checklist stays hidden unless **Show checklist on map** is on, and a one-line current-step banner is shown instead. The route pin and line appear only while the map is open. The line starts at the Knight's live map position and, inside each room, follows the room's drawn shape from the entry to the exit that leads to the next route room. The last room ends at the pin.
 
-MapChanger must be enabled for the pin and route highlight. If Vanilla Map Mod is also installed, switch MapChanger's mode to **Compass** (or disable Vanilla Map Mod) so this mod's room highlight is active.
+The pin and route line are drawn on the vanilla map. MapChanger is not required.
 
 ## Building
 
-You need the .NET SDK and a Hollow Knight `Managed` folder that already contains the Modding API plus the dependency mods.
+You need the .NET SDK and a Hollow Knight `Managed` folder that already contains the Modding API.
 
 ```bash
 dotnet build CompletionistsCompass/CompletionistsCompass.csproj -c Release -p:HollowKnightRefs=/path/to/Managed
@@ -83,8 +76,7 @@ GitHub Actions downloads the pinned Modding API release, dependency mod releases
 
 - Hollow Knight is by **Team Cherry**.
 - Modding API and ModLinks are maintained by **hk-modding**.
-- Map overlay support uses **MapChanger** by syyePhenomenol, following the same in-game map approach as **Vanilla Map Mod**.
-- MapChanger depends on **MagicUI** (BadMagic100), **Satchel**, and **Vasi**.
+- The route line and pin are drawn on the vanilla `GameMap`. Room shapes come from that map's own room sprites. Transition requirements and travel costs are embedded in the mod.
 - Room-to-room logic is adapted from the Hollow Knight Randomizer transition graph (RandomizerMod / community logic data).
 - Route text and step order come from Travis Koltermann's 112% checklist.
 

@@ -29,15 +29,7 @@ The script strips the 22-byte header, reads the varint length, base64-decodes th
 
 ## Layer 2: windowed game
 
-The test install needs Hollow Knight 1.5.78.11833, Modding API v77, and these mods:
-
-- Completionist's Compass
-- MapChanger 1.5.9820
-- MagicUI
-- Satchel
-- Vasi
-
-MapChanger 1.5.9820 references MagicUI, Satchel, Vasi, and DebugMod. The menu `TypeLoadException` from the first runs happens when one of those assemblies is missing. ItemChanger and ConnectionMetadataInjector are not MapChanger dependencies.
+The test install needs Hollow Knight 1.5.78.11833, the Modding API, and `CompletionistsCompass.dll`. No other mod is required. MapChanger, MagicUI, Satchel, and Vasi are not dependencies. If MapChanger, VanillaMapMod, or AdditionalMaps are installed in a normal game, the compass still draws on the vanilla map and does not load those mods.
 
 Put `steam_appid.txt` containing `367520` next to `hollow_knight.exe`, and set `SteamAppId=367520` and `SteamGameId=367520`. Without those, the game prints `Application was not launched through Steam! Shutting down`. `Run-CompassTest.ps1` writes the file and sets the variables.
 
