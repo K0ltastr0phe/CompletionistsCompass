@@ -19,6 +19,8 @@ namespace CompletionistsCompass
         public float Gravity;
         public float Dt;
         public float KnightHeight;
+        public float BounceVelocity;
+        public float BounceTime;
 
         public static NavPhysics Default()
         {
@@ -29,7 +31,9 @@ namespace CompletionistsCompass
                 JumpSteps = 15,
                 Gravity = 9.81f * 0.79f,
                 Dt = 0.02f,
-                KnightHeight = 1.45f
+                KnightHeight = 1.45f,
+                BounceVelocity = 12f,
+                BounceTime = 0.25f
             };
         }
 
@@ -55,6 +59,32 @@ namespace CompletionistsCompass
             if (rise > 5.5f) rise = 5.5f;
             if (rise < 2.2f) rise = 2.2f;
             return rise;
+        }
+
+        public float BounceHeight()
+        {
+            float g = Gravity > 0.1f ? Gravity : 7.75f;
+            float velocity = BounceVelocity > 0.1f ? BounceVelocity : 12f;
+            float hold = BounceTime > 0.01f ? BounceTime : 0.25f;
+            // HeroController holds vertical velocity at BOUNCE_VELOCITY for BOUNCE_TIME,
+            // then gravity takes over. The rise is about a short jump.
+            float rise = velocity * hold + (velocity * velocity) / (2f * g);
+            if (rise > 4.6f) rise = 4.6f;
+            if (rise < 1.6f) rise = 1.6f;
+            return rise;
+        }
+
+        public float PogoReach()
+        {
+            float g = Gravity > 0.1f ? Gravity : 7.75f;
+            float velocity = BounceVelocity > 0.1f ? BounceVelocity : 12f;
+            float hold = BounceTime > 0.01f ? BounceTime : 0.25f;
+            float height = BounceHeight();
+            float air = hold + velocity / g + (float)Math.Sqrt(2f * height / g);
+            float reach = RunSpeed * air + 0.35f;
+            if (reach > 9f) reach = 9f;
+            if (reach < 2.4f) reach = 2.4f;
+            return reach;
         }
 
         public float AirTime(float rise)
@@ -84,6 +114,15 @@ namespace CompletionistsCompass
         public float X1;
         public float Y1;
         public bool Box;
+    }
+
+    internal struct NavHazard
+    {
+        public float X0;
+        public float Y0;
+        public float X1;
+        public float Y1;
+        public bool Pogo;
     }
 
     internal sealed class NavPlatform
@@ -304,6 +343,162 @@ namespace CompletionistsCompass
         {
             var buckets = HashSolids(solids);
             return !BoxHits(x, surfaceY, 0.28f, 1.35f, solids, buckets);
+        }
+
+        public static bool OverlapsHazard(float x, float surfaceY, IList<NavHazard> hazards)
+        {
+            if (hazards == null) return false;
+            float left = x - 0.28f;
+            float right = x + 0.28f;
+            float bottom = surfaceY + 0.02f;
+            float top = surfaceY + 1.35f;
+            for (int i = 0; i < hazards.Count; i++)
+            {
+                var hazard = hazards[i];
+                float x0 = Math.Min(hazard.X0, hazard.X1);
+                float x1 = Math.Max(hazard.X0, hazard.X1);
+                float y0 = Math.Min(hazard.Y0, hazard.Y1);
+                float y1 = Math.Max(hazard.Y0, hazard.Y1);
+                if (right > x0 && left < x1 && top > y0 && bottom < y1) return true;
+            }
+            return false;
+        }
+
+        public static void DropHazardSamples(List<NavSample> samples, IList<NavHazard> hazards)
+        {
+            if (samples == null || hazards == null) return;
+            for (int i = samples.Count - 1; i >= 0; i--)
+            {
+                if (OverlapsHazard(samples[i].X, samples[i].Y, hazards)) samples.RemoveAt(i);
+            }
+        }
+
+        public static void AddPogos(NavWorld world, IList<NavHazard> hazards, NavPhysics physics)
+        {
+            if (world == null || hazards == null || hazards.Count == 0) return;
+            float jumpReach = physics.RunSpeed * physics.AirTime(0.4f) + 0.4f;
+            if (jumpReach > 8f) jumpReach = 8f;
+            float chainReach = physics.PogoReach() * 4f;
+            for (int h = 0; h < hazards.Count; h++)
+            {
+                var hazard = hazards[h];
+                if (!hazard.Pogo) continue;
+                float x0 = Math.Min(hazard.X0, hazard.X1);
+                float x1 = Math.Max(hazard.X0, hazard.X1);
+                float top = Math.Max(hazard.Y0, hazard.Y1);
+                for (int i = 0; i < world.Nodes.Count; i++)
+                {
+                    var a = world.Nodes[i];
+                    if (a.Y > 20f || a.LowCeiling) continue;
+                    bool nearLeft = a.X <= x0 + 0.8f && a.X >= x0 - jumpReach - 1.2f;
+                    bool nearRight = a.X >= x1 - 0.8f && a.X <= x1 + jumpReach + 1.2f;
+                    if (!nearLeft && !nearRight) continue;
+                    if (a.Y + physics.JumpHeight() < top - 0.6f) continue;
+                    if (a.Y - top > 5.5f) continue;
+                    for (int j = 0; j < world.Nodes.Count; j++)
+                    {
+                        if (i == j) continue;
+                        var b = world.Nodes[j];
+                        if (b.Y > 20f) continue;
+                        bool crosses = (a.X < x0 + 0.2f && b.X > x1 - 0.2f) || (a.X > x1 - 0.2f && b.X < x0 + 0.2f);
+                        if (!crosses) continue;
+                        float adx = Math.Abs(b.X - a.X);
+                        if (adx < 0.8f || adx > chainReach) continue;
+                        if (b.Y - a.Y > 5.5f) continue;
+                        if (a.Y - b.Y > 8f) continue;
+                        AddEdge(world, i, j, "pogo", adx + 1.4f);
+                    }
+                }
+            }
+        }
+
+        public static void PruneHazardArcs(NavWorld world, IList<NavHazard> hazards, NavPhysics physics)
+        {
+            if (world == null || hazards == null || hazards.Count == 0) return;
+            for (int i = 0; i < world.Edges.Count; i++)
+            {
+                var edges = world.Edges[i];
+                for (int e = edges.Count - 1; e >= 0; e--)
+                {
+                    string action = edges[e].Action;
+                    if (action != "jump" && action != "drop" && action != "walk") continue;
+                    var a = world.Nodes[i];
+                    var b = world.Nodes[edges[e].To];
+                    if (ArcHitsHazard(a.X, a.Y, b.X, b.Y, action, hazards, physics)) edges.RemoveAt(e);
+                }
+            }
+        }
+
+        public static bool ArcHitsHazard(float x0, float y0, float x1, float y1, string action, IList<NavHazard> hazards, NavPhysics physics)
+        {
+            if (hazards == null || hazards.Count == 0) return false;
+            float dir = x1 >= x0 ? 1f : -1f;
+            float x = x0;
+            float y = y0;
+            float vx = dir * physics.RunSpeed;
+            float vy = action == "jump" ? physics.JumpSpeed : 0f;
+            int steps = 0;
+            while (steps < 28)
+            {
+                if (action == "jump" && steps < physics.JumpSteps) vy = physics.JumpSpeed;
+                else if (action != "walk") vy -= physics.Gravity * physics.Dt;
+                float nx = action == "walk" ? x + dir * Math.Min(0.35f, Math.Abs(x1 - x)) : x + vx * physics.Dt;
+                float ny = action == "walk" ? y0 : y + vy * physics.Dt;
+                if (OverlapsHazard(nx, ny, hazards)) return true;
+                x = nx;
+                y = ny;
+                steps++;
+                if (action == "walk" && Math.Abs(x - x1) < 0.2f) break;
+                if (action == "drop" && y <= y1 + 0.05f) break;
+                if (action == "jump" && vy < 0f && y <= y1 + 0.08f && Math.Abs(x - x1) < 0.9f) break;
+                if (y < Math.Min(y0, y1) - 2f) break;
+            }
+            return OverlapsHazard(x1, y1, hazards);
+        }
+
+        public static List<int> FindPathOrNearest(NavWorld world, float startX, float startY, float goalX, float goalY, HashSet<string> blocked, out bool disconnected)
+        {
+            disconnected = false;
+            var path = FindPath(world, startX, startY, goalX, goalY, blocked);
+            if (path.Count > 0) return path;
+            disconnected = true;
+            if (world == null || world.Nodes.Count == 0) return path;
+            int start = Nearest(world, startX, startY);
+            int nearest = NearestReachable(world, start, goalX, goalY, blocked);
+            if (nearest < 0) return path;
+            var node = world.Nodes[nearest];
+            return FindPath(world, startX, startY, node.X, node.Y, blocked);
+        }
+
+        private static int NearestReachable(NavWorld world, int start, float goalX, float goalY, HashSet<string> blocked)
+        {
+            if (start < 0) return -1;
+            var seen = new bool[world.Nodes.Count];
+            var q = new Queue<int>();
+            q.Enqueue(start);
+            seen[start] = true;
+            int best = start;
+            float bestDist = float.PositiveInfinity;
+            while (q.Count > 0)
+            {
+                int cur = q.Dequeue();
+                float dx = world.Nodes[cur].X - goalX;
+                float dy = world.Nodes[cur].Y - goalY;
+                float dist = dx * dx + dy * dy;
+                if (dist < bestDist)
+                {
+                    bestDist = dist;
+                    best = cur;
+                }
+                foreach (var edge in world.Edges[cur])
+                {
+                    if (blocked != null && blocked.Contains(EdgeKey(cur, edge.To))) continue;
+                    if (seen[edge.To]) continue;
+                    seen[edge.To] = true;
+                    q.Enqueue(edge.To);
+                }
+            }
+            return best;
         }
 
         public static void AddBreaks(NavWorld world, IList<float> doorXs)

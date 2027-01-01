@@ -492,6 +492,24 @@ namespace CompletionistsCompass
                 }
                 Vector3 pos = hero.transform.position;
                 path.Add(new JObject { ["x"] = pos.x, ["y"] = pos.y, ["scene"] = scene });
+                if (hero.cState != null && (hero.cState.hazardRespawning || hero.cState.hazardDeath))
+                {
+                    Log("Hazard respawn at " + pos.x.ToString("0.00") + "," + pos.y.ToString("0.00"));
+                    RoomNav.Repath();
+                    lastProgress = Time.realtimeSinceStartup;
+                    lastPos = pos;
+                    yield return null;
+                    continue;
+                }
+                if (lastPos.sqrMagnitude > 0.01f && (pos - lastPos).sqrMagnitude > 36f)
+                {
+                    Log("Hazard respawn jump from " + lastPos.x.ToString("0.00") + "," + lastPos.y.ToString("0.00") + " to " + pos.x.ToString("0.00") + "," + pos.y.ToString("0.00"));
+                    RoomNav.Repath();
+                    lastProgress = Time.realtimeSinceStartup;
+                    lastPos = pos;
+                    yield return null;
+                    continue;
+                }
                 if (Time.realtimeSinceStartup >= nextShot)
                 {
                     Capture(Path.Combine(_plan.ResultsDir, "walk-" + scene + "-" + ((int)Time.realtimeSinceStartup) + ".png"));
@@ -690,12 +708,7 @@ namespace CompletionistsCompass
                     }
                     continue;
                 }
-                Transform spike = FindNamed(new[] { "Spike" });
-                if (spike != null && spike.position.x > pos.x - 0.4f && spike.position.x < pos.x + 3f)
-                {
-                    SteerKingsPass(hero, shiny);
-                }
-                else if (RoomNav.FloorAheadLower(pos, goal.x >= pos.x))
+                if (RoomNav.FloorAheadLower(pos, goal.x >= pos.x) && !RoomNav.HazardAhead(pos, goal.x >= pos.x))
                 {
                     Steer(hero, new Vector3(pos.x + (goal.x >= pos.x ? 1.6f : -1.6f), pos.y - 2f, 0f));
                 }
