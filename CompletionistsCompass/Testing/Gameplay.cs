@@ -92,8 +92,14 @@ namespace CompletionistsCompass
             float perStep = step.MaxSecondsPerStep > 1f ? step.MaxSecondsPerStep : 90f;
             float stall = step.BossStallSeconds > 1f ? step.BossStallSeconds : 12f;
             int played = 0;
+            float nextShot = Time.realtimeSinceStartup + 5f;
             while (played < maxSteps)
             {
+                if (Time.realtimeSinceStartup >= nextShot)
+                {
+                    Capture(System.IO.Path.Combine(_plan.ResultsDir, "play-" + ((int)Time.realtimeSinceStartup) + ".png"));
+                    nextShot = Time.realtimeSinceStartup + 5f;
+                }
                 int current = CompassState.FirstNotDone();
                 if (current < 1 || current > RouteCatalog.Steps.Count) break;
                 var routeStep = RouteCatalog.Get(current);

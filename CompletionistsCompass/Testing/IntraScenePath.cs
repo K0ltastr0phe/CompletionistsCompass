@@ -22,13 +22,25 @@ namespace CompletionistsCompass
                 if (breakables == null || breakables.Count == 0) path.Add("break-wall");
                 else
                 {
-                    foreach (var name in breakables) path.Add("break:" + name);
+                    foreach (var name in breakables)
+                    {
+                        if (IsPathBlockerName(name)) path.Add("break:" + name);
+                    }
+                    if (path.Count == 1) path.Add("break-wall");
                 }
                 path.Add("jump");
                 path.Add("pogo-spikes");
                 path.Add("interact-shiny");
             }
             return path;
+        }
+
+        public static bool IsPathBlockerName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            string lower = name.ToLowerInvariant();
+            if (lower.Contains("health plant") || lower.Contains("statue") || lower.Contains("pole") || lower.Contains("grass")) return false;
+            return lower.Contains("breakable wall") || lower.Contains("break_wall") || lower.Contains("tute door");
         }
     }
 }
