@@ -1,0 +1,145 @@
+# Testing Completionist's Compass
+
+Two layers. Layer 1 runs in CI and does not need the game. Layer 2 launches a real windowed copy of Hollow Knight 1.5.78.11833.
+
+## Layer 1: save replay
+
+Fixtures live in `tests/fixtures/saves/<name>/`:
+
+- `save.json` — decrypted save
+- `user2.modded.json` — matching mod save, when one exists
+- `expectations.json` — steps done and not done, selected step, manual overrides that still disagree with the save, and route assertions
+
+Run:
+
+```bash
+dotnet build tools/RouteReachability/RouteReachability.csproj -c Release
+python3 tools/run_layer1.py
+```
+
+Each route assertion names a start scene and a target step, then checks the scene sequence. Named corridors also check that the drawn line stays inside the room shape and that a straight line would leave that shape.
+
+### Add a bug-report save
+
+```bash
+tools/add-fixture path/to/user2.dat --name user2-report --modded path/to/user2.modded.json
+```
+
+The script strips the 22-byte header, reads the varint length, base64-decodes the rest, and decrypts AES-256-ECB with key `UKu52ePUBwetZ9wNX88o54dnfKRu0T1l`. It writes a fixture skeleton under `tests/fixtures/saves/`. Build the route tool first if you want the selected-step route filled in.
+
+## Layer 2: windowed game
+
+The test install needs Hollow Knight 1.5.78.11833, the Modding API, and `CompletionistsCompass.dll`. No other mod is required. MapChanger, MagicUI, Satchel, and Vasi are not dependencies. If MapChanger, VanillaMapMod, or AdditionalMaps are installed in a normal game, the compass still draws on the vanilla map and does not load those mods.
+
+Put `steam_appid.txt` containing `367520` next to `hollow_knight.exe`, and set `SteamAppId=367520` and `SteamGameId=367520`. Without those, the game prints `Application was not launched through Steam! Shutting down`. `Run-CompassTest.ps1` writes the file and sets the variables.
+
+If mod init fails in test mode, the game writes `results.json` with `ok: false` and the error, then quits.
+
+Test mode stays off unless the game is launched with `-ccTest <planfile>` or `CompassTest.json` sits next to `CompletionistsCompass.dll`.
+
+When it is on, the mod:
+
+1. Loads slot 4 only. Slots 1 to 3 are refused.
+2. Waits for the load, optionally teleports with the game's own `BeginSceneTransition`, waits, and records done steps, the selected step, route scenes, the route polyline, and whether a segment leaves room bounds.
+3. Can write a `ScreenCapture` PNG per record.
+4. Writes `results.json` and `compass-test.log` to the plan's results folder.
+5. Quits, or quits anyway when the hard timeout expires.
+
+It does not save unless the plan sets `"allowSave": true`. It blocks achievement awards while test mode is active.
+
+### Window
+
+Use a normal window:
+
+```text
+-screen-fullscreen 0 -screen-width 960 -screen-height 540
+```
+
+Do not pass `-popupwindow`.
+
+### Runner
+
+On the Windows machine that has the test install:
+
+```powershell
+powershell -File tools/Run-CompassTest.ps1 `
+  -InstallPath "D:\HK-test" `
+  -PlanFile "D:\HK-test\plan.json" `
+  -SaveFile "D:\saves\user4.dat" `
+  -ResultsDir "D:\compass-results" `
+  -MonitorX -1080 `
+  -MonitorY -480
+```
+
+The runner refuses to start if `hollow_knight.exe` is already running. It zips `%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight` first, copies the given save to `user4.dat`, launches the test install at 960x540, and moves the window to the portrait monitor. After the game exits, or after the timeout, it restores every `*.GlobalSettings.json` and the user1 through user3 files from that zip.
+
+Compare a clean run with a modded run:
+
+```bash
+python3 tools/compare_compass_results.py clean/results.json modded/results.json
+```
+
+### walkRoute
+
+`walkRoute` selects `targetStep`, plans the route, and moves the Knight with the abilities that save has. In test mode only, damage is ignored. Each room records `ok` or `stuck`, the Knight's path, stuck points, and places where that path left the drawn line. A stuck point is logged after 4 seconds without progress.
+
+Kingdom's Edge camp to the Colosseum:
+
+```json
+{
+  "slot": 4,
+  "resultsDir": "D:/compass-results",
+  "timeoutSeconds": 240,
+  "allowSave": false,
+  "screenshot": true,
+  "steps": [
+    { "action": "waitLoad", "waitSeconds": 4 },
+    { "action": "teleport", "scene": "Deepnest_East_11", "gate": "left1", "waitSeconds": 3 },
+    { "action": "walkRoute", "targetStep": 178, "maxSeconds": 120, "label": "ke-camp-to-colosseum" }
+  ]
+}
+```
+
+Crossroads well to Resting Grounds, step 71:
+
+```json
+{
+  "slot": 4,
+  "resultsDir": "D:/compass-results",
+  "timeoutSeconds": 240,
+  "allowSave": false,
+  "screenshot": true,
+  "steps": [
+    { "action": "waitLoad", "waitSeconds": 4 },
+    { "action": "teleport", "scene": "Crossroads_01", "gate": "top1", "waitSeconds": 3 },
+    { "action": "walkRoute", "targetStep": 71, "maxSeconds": 120, "label": "crossroads-well-to-resting-grounds" }
+  ]
+}
+```
+
+### Plan file
+
+```json
+{
+  "slot": 4,
+  "resultsDir": "D:/compass-results",
+  "timeoutSeconds": 180,
+  "allowSave": false,
+  "screenshot": true,
+  "steps": [
+    { "action": "waitLoad", "waitSeconds": 3 },
+    { "action": "teleport", "scene": "Deepnest_East_11", "gate": "left1", "waitSeconds": 3, "label": "camp" },
+    { "action": "selectStep", "step": 178, "waitSeconds": 1 },
+    { "action": "openMap", "waitSeconds": 2 },
+    { "action": "record", "label": "colosseum", "waitSeconds": 1 }
+  ]
+}
+```
+
+### Limits
+
+Scene teleport uses `GameManager.BeginSceneTransition`. That is the game's own load, and it does not need keyboard input. It has not been run against a live 1.5 install from this environment, so a closed gate, a missing entry gate, or a scene the save has not unlocked may still fail to place the Knight. The log records the scene the game actually entered.
+
+Opening the map from test mode only refreshes the overlay if MapChanger has already created the map object. If the map was never opened, the polyline can be empty even when the route scene list is present.
+
+Room-bounds checks use each route room's map sprite rectangle, with a small margin. They catch a line drawn across empty map space. They do not replace the in-room silhouette path.

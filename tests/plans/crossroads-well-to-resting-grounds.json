@@ -1,0 +1,12 @@
+{
+  "slot": 4,
+  "resultsDir": "compass-test-results",
+  "timeoutSeconds": 240,
+  "allowSave": false,
+  "screenshot": true,
+  "steps": [
+    { "action": "waitLoad", "waitSeconds": 4 },
+    { "action": "teleport", "scene": "Crossroads_01", "gate": "top1", "waitSeconds": 3 },
+    { "action": "walkRoute", "targetStep": 71, "maxSeconds": 120, "label": "crossroads-well-to-resting-grounds" }
+  ]
+}

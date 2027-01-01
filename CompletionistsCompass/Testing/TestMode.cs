@@ -1,0 +1,726 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+namespace CompletionistsCompass
+{
+    internal sealed class TestPlan
+    {
+        public int Slot = 4;
+        public string ResultsDir = "";
+        public float TimeoutSeconds = 180f;
+        public bool AllowSave = false;
+        public bool Screenshot = true;
+        public List<TestStep> Steps = new List<TestStep>();
+    }
+
+    internal sealed class TestStep
+    {
+        public string Action = "";
+        public string Scene = "";
+        public string Gate = "";
+        public float WaitSeconds = 2f;
+        public int Step = 0;
+        public int TargetStep = 0;
+        public float MaxSeconds = 90f;
+        public string Label = "";
+    }
+
+    internal sealed class TestMode : MonoBehaviour
+    {
+        private static TestMode _instance;
+        private TestPlan _plan;
+        private string _logPath;
+        private readonly List<JObject> _records = new List<JObject>();
+        private bool _finished;
+        private float _started;
+
+        public static bool Active
+        {
+            get { return _instance != null; }
+        }
+
+        public static bool AllowSave
+        {
+            get { return _instance != null && _instance._plan != null && _instance._plan.AllowSave; }
+        }
+
+        public static bool Requested
+        {
+            get { return !string.IsNullOrEmpty(FindPlanPath()); }
+        }
+
+        public static void FailInit(string error)
+        {
+            string planPath = FindPlanPath();
+            if (string.IsNullOrEmpty(planPath)) return;
+            string resultsDir = "compass-test-results";
+            try
+            {
+                if (File.Exists(planPath))
+                {
+                    var plan = JsonConvert.DeserializeObject<TestPlan>(File.ReadAllText(planPath));
+                    if (plan != null && !string.IsNullOrEmpty(plan.ResultsDir)) resultsDir = plan.ResultsDir;
+                }
+                Directory.CreateDirectory(resultsDir);
+                var results = new JObject
+                {
+                    ["ok"] = false,
+                    ["error"] = error ?? "init failed",
+                    ["records"] = new JArray()
+                };
+                File.WriteAllText(Path.Combine(resultsDir, "results.json"), results.ToString(Formatting.Indented));
+                File.AppendAllText(Path.Combine(resultsDir, "compass-test.log"), "Init failed: " + error + "\n");
+            }
+            catch
+            {
+            }
+            Application.Quit();
+        }
+
+        public static void Boot()
+        {
+            string planPath = FindPlanPath();
+            if (string.IsNullOrEmpty(planPath) || !File.Exists(planPath)) return;
+
+            var host = new GameObject("CompletionistsCompass TestMode");
+            DontDestroyOnLoad(host);
+            _instance = host.AddComponent<TestMode>();
+            _instance.Begin(planPath);
+        }
+
+        private static string FindPlanPath()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (args[i] == "-ccTest") return args[i + 1];
+            }
+            try
+            {
+                string dll = Assembly.GetExecutingAssembly().Location;
+                string beside = Path.Combine(Path.GetDirectoryName(dll) ?? "", "CompassTest.json");
+                if (File.Exists(beside)) return beside;
+            }
+            catch
+            {
+            }
+            return null;
+        }
+
+        private void Begin(string planPath)
+        {
+            _started = Time.realtimeSinceStartup;
+            try
+            {
+                _plan = JsonConvert.DeserializeObject<TestPlan>(File.ReadAllText(planPath)) ?? new TestPlan();
+            }
+            catch (Exception e)
+            {
+                _plan = new TestPlan();
+                Log("Plan could not be read: " + e.Message);
+            }
+            if (_plan.Slot != 4)
+            {
+                Log("Refusing slot " + _plan.Slot + ". Test mode only loads slot 4.");
+                Finish(false);
+                return;
+            }
+            if (string.IsNullOrEmpty(_plan.ResultsDir))
+            {
+                _plan.ResultsDir = Path.Combine(Path.GetDirectoryName(planPath) ?? ".", "compass-test-results");
+            }
+            Directory.CreateDirectory(_plan.ResultsDir);
+            _logPath = Path.Combine(_plan.ResultsDir, "compass-test.log");
+            Log("Test mode started with " + planPath);
+            StartCoroutine(Run());
+        }
+
+        private void Update()
+        {
+            if (_finished || _plan == null) return;
+            if (Time.realtimeSinceStartup - _started > _plan.TimeoutSeconds)
+            {
+                Log("Hard timeout.");
+                Finish(false);
+            }
+        }
+
+        private IEnumerator Run()
+        {
+            yield return WaitForMenu();
+            if (_finished) yield break;
+
+            Log("Loading slot 4.");
+            GameManager.instance.LoadGameFromUI(4);
+            yield return WaitForGameplay();
+            if (_finished) yield break;
+
+            if (_plan.Steps == null || _plan.Steps.Count == 0)
+            {
+                _plan.Steps = new List<TestStep>
+                {
+                    new TestStep { Action = "record", Label = "after-load", WaitSeconds = 2f }
+                };
+            }
+
+            foreach (var step in _plan.Steps)
+            {
+                if (_finished) yield break;
+                yield return RunStep(step);
+            }
+            Finish(true);
+        }
+
+        private IEnumerator RunStep(TestStep step)
+        {
+            string action = (step.Action ?? "").Trim().ToLowerInvariant();
+            Log("Step " + action + " " + step.Label);
+            if (action == "waitload" || action == "wait")
+            {
+                yield return new WaitForSecondsRealtime(Mathf.Max(0.1f, step.WaitSeconds));
+            }
+            else if (action == "teleport")
+            {
+                yield return Teleport(step.Scene, step.Gate);
+                yield return new WaitForSecondsRealtime(Mathf.Max(0.1f, step.WaitSeconds));
+            }
+            else if (action == "selectstep")
+            {
+                if (step.Step >= 1) CompassState.ForceSelect(step.Step);
+                yield return new WaitForSecondsRealtime(Mathf.Max(0.1f, step.WaitSeconds));
+            }
+            else if (action == "openmap")
+            {
+                TryOpenMap();
+                yield return new WaitForSecondsRealtime(Mathf.Max(0.5f, step.WaitSeconds));
+            }
+            else if (action == "walkroute")
+            {
+                yield return WalkRoute(step);
+            }
+
+            if (action == "record" || action == "teleport" || action == "selectstep" || action == "openmap" || action == "walkroute")
+            {
+                if (step.WaitSeconds > 0f && action == "record")
+                {
+                    yield return new WaitForSecondsRealtime(step.WaitSeconds);
+                }
+                Record(string.IsNullOrEmpty(step.Label) ? action : step.Label);
+            }
+        }
+
+        private IEnumerator Teleport(string scene, string gate)
+        {
+            if (string.IsNullOrEmpty(scene) || GameManager.instance == null)
+            {
+                Log("Teleport skipped: no scene.");
+                yield break;
+            }
+            var info = new GameManager.SceneLoadInfo
+            {
+                SceneName = scene,
+                EntryGateName = gate ?? "",
+                EntryDelay = 0f,
+                Visualization = GameManager.SceneLoadVisualizations.Default,
+                PreventCameraFadeOut = false,
+                WaitForSceneTransitionCameraFade = true
+            };
+            Log("Teleport to " + scene + " gate " + gate);
+            GameManager.instance.BeginSceneTransition(info);
+            float until = Time.realtimeSinceStartup + 20f;
+            while (Time.realtimeSinceStartup < until)
+            {
+                if (GameManager.instance != null && GameManager.instance.sceneName == scene && !GameManager.instance.IsInSceneTransition)
+                {
+                    yield break;
+                }
+                yield return null;
+            }
+            Log("Teleport timed out in " + (GameManager.instance != null ? GameManager.instance.sceneName : "?"));
+        }
+
+        private IEnumerator WaitForMenu()
+        {
+            float until = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < until)
+            {
+                if (GameManager.instance != null && GameManager.instance.sceneName == "Menu_Title") yield break;
+                yield return null;
+            }
+            Log("Menu did not appear.");
+        }
+
+        private IEnumerator WaitForGameplay()
+        {
+            float until = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < until)
+            {
+                if (GameManager.instance != null
+                    && !string.IsNullOrEmpty(GameManager.instance.sceneName)
+                    && GameManager.instance.sceneName != "Menu_Title"
+                    && GameManager.instance.sceneName != "Pre_Menu_Intro"
+                    && PlayerData.instance != null
+                    && HeroController.instance != null)
+                {
+                    CompassState.TryLoadSync();
+                    CompassState.RefreshIfNeeded(true);
+                    yield break;
+                }
+                yield return null;
+            }
+            Log("Save did not finish loading.");
+        }
+
+        private IEnumerator WalkRoute(TestStep step)
+        {
+            int target = step.TargetStep > 0 ? step.TargetStep : step.Step;
+            if (target >= 1) CompassState.ForceSelect(target);
+            CompassState.RefreshIfNeeded(true);
+            var plan = CompassState.CurrentPlan;
+            if (plan == null || !plan.Found || plan.Scenes == null || plan.Scenes.Count == 0)
+            {
+                Log("walkRoute has no path.");
+                _records.Add(new JObject { ["label"] = step.Label ?? "walk", ["ok"] = false, ["stuck"] = true, ["detail"] = "no known path" });
+                yield break;
+            }
+
+            float limit = step.MaxSeconds > 1f ? step.MaxSeconds : 90f;
+            float started = Time.realtimeSinceStartup;
+            var rooms = new JArray();
+            var machine = new WalkMachine(plan.Scenes, 6);
+            string live = GameManager.instance != null ? GameManager.instance.sceneName : "";
+            machine.Observe(RouteCatalog.CanonicalScene(live));
+            yield return WalkUntilDone(machine, rooms, started + limit);
+            _records.Add(new JObject
+            {
+                ["label"] = string.IsNullOrEmpty(step.Label) ? "walkRoute" : step.Label,
+                ["targetStep"] = target,
+                ["rooms"] = rooms,
+                ["ok"] = AllRoomsOk(rooms)
+            });
+        }
+
+        private static bool AllRoomsOk(JArray rooms)
+        {
+            foreach (var room in rooms)
+            {
+                if (room.Value<bool?>("ok") != true) return false;
+            }
+            return rooms.Count > 0;
+        }
+
+        private IEnumerator WalkUntilDone(WalkMachine machine, JArray rooms, float deadline)
+        {
+            var path = new JArray();
+            var stuck = new JArray();
+            var diverged = new JArray();
+            string tracked = machine.CurrentRoom;
+            string enteredShot = "";
+            float lastProgress = Time.realtimeSinceStartup;
+            Vector3 lastPos = Vector3.zero;
+            int recovery = 0;
+            float recoveryUntil = 0f;
+
+            while (Time.realtimeSinceStartup < deadline)
+            {
+                if (PlayerData.instance != null) PlayerData.instance.isInvincible = true;
+                string current = GameManager.instance != null ? GameManager.instance.sceneName : "";
+                string canonical = RouteCatalog.CanonicalScene(current);
+                machine.Observe(canonical);
+
+                if (canonical != tracked)
+                {
+                    rooms.Add(RoomResult(tracked, true, false, path, stuck, diverged));
+                    path = new JArray();
+                    stuck = new JArray();
+                    diverged = new JArray();
+                    tracked = canonical;
+                    recovery = 0;
+                    lastProgress = Time.realtimeSinceStartup;
+                }
+
+                if (!string.IsNullOrEmpty(current) && enteredShot != current)
+                {
+                    enteredShot = current;
+                    Capture(Path.Combine(_plan.ResultsDir, "walk-" + current + "-enter.png"));
+                }
+
+                if (machine.Finished && canonical == machine.CurrentRoom)
+                {
+                    rooms.Add(RoomResult(tracked, true, false, path, stuck, diverged));
+                    yield break;
+                }
+
+                var hero = HeroController.instance;
+                if (hero == null)
+                {
+                    yield return null;
+                    continue;
+                }
+
+                Vector3 pos = hero.transform.position;
+                path.Add(new JObject { ["x"] = pos.x, ["y"] = pos.y, ["scene"] = current });
+                if ((pos - lastPos).sqrMagnitude > 0.04f)
+                {
+                    lastProgress = Time.realtimeSinceStartup;
+                    lastPos = pos;
+                    recovery = 0;
+                }
+                else if (Time.realtimeSinceStartup - lastProgress > 4f)
+                {
+                    stuck.Add(new JObject
+                    {
+                        ["scene"] = current,
+                        ["x"] = pos.x,
+                        ["y"] = pos.y,
+                        ["segment"] = machine.NextRoom,
+                        ["recovery"] = machine.Recoveries + 1
+                    });
+                    Log("Stuck in " + current + " at " + pos.x.ToString("0.0") + "," + pos.y.ToString("0.0") + " toward " + machine.NextRoom);
+                    Capture(Path.Combine(_plan.ResultsDir, "walk-" + current + "-stuck.png"));
+                    bool keepTrying = machine.NoteStuck();
+                    lastProgress = Time.realtimeSinceStartup;
+                    if (!keepTrying)
+                    {
+                        rooms.Add(RoomResult(tracked, false, true, path, stuck, diverged, "skipped after stuck"));
+                        if (machine.Finished || string.IsNullOrEmpty(machine.NextRoom)) yield break;
+                        string skipTo = machine.NextRoom;
+                        machine.SkipToNext();
+                        yield return Teleport(skipTo, "");
+                        tracked = RouteCatalog.CanonicalScene(GameManager.instance != null ? GameManager.instance.sceneName : skipTo);
+                        path = new JArray();
+                        stuck = new JArray();
+                        diverged = new JArray();
+                        continue;
+                    }
+                    recovery = machine.Recoveries;
+                    recoveryUntil = Time.realtimeSinceStartup + 1.2f;
+                }
+
+                Vector3 goal;
+                if (!TryDoorWorld(machine.NextRoom, out goal)) goal = pos + Vector3.right;
+                goal = VerticalWaypoint(pos, goal);
+                if (Time.realtimeSinceStartup < recoveryUntil) SteerRecovery(hero, goal, recovery);
+                else Steer(hero, goal);
+
+                if (MapOverlay.RoutePoints().Count > 1)
+                {
+                    float gap = DistanceToPolyline(pos);
+                    if (gap > 8f)
+                    {
+                        diverged.Add(new JObject { ["scene"] = current, ["x"] = pos.x, ["y"] = pos.y, ["gap"] = gap });
+                    }
+                }
+                yield return null;
+            }
+            rooms.Add(RoomResult(tracked, false, true, path, stuck, diverged));
+        }
+
+        private static JObject RoomResult(string scene, bool ok, bool stuck, JArray path, JArray stuckPoints, JArray diverged, string detail = "")
+        {
+            return new JObject
+            {
+                ["scene"] = scene,
+                ["ok"] = ok,
+                ["stuck"] = stuck,
+                ["detail"] = detail,
+                ["path"] = path,
+                ["stuckPoints"] = stuckPoints,
+                ["diverged"] = diverged
+            };
+        }
+
+        private static bool TryDoorWorld(string nextScene, out Vector3 goal)
+        {
+            goal = Vector3.zero;
+            if (string.IsNullOrEmpty(nextScene)) return false;
+            var points = UnityEngine.Object.FindObjectsOfType<TransitionPoint>();
+            if (points == null) return false;
+            foreach (var point in points)
+            {
+                if (point == null) continue;
+                if (point.targetScene == nextScene || RouteCatalog.CanonicalScene(point.targetScene) == RouteCatalog.CanonicalScene(nextScene))
+                {
+                    goal = point.transform.position;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static Vector3 VerticalWaypoint(Vector3 pos, Vector3 door)
+        {
+            // A door above or below is not reached by running sideways into the floor.
+            if (door.y > pos.y + 1.5f)
+            {
+                float wallX;
+                if (TryWall(pos, true, out wallX) || TryWall(pos, false, out wallX))
+                {
+                    return new Vector3(wallX, door.y, 0f);
+                }
+            }
+            if (door.y < pos.y - 2f)
+            {
+                return new Vector3(door.x, pos.y, 0f);
+            }
+            return door;
+        }
+
+        private static bool TryWall(Vector3 pos, bool right, out float wallX)
+        {
+            wallX = pos.x;
+            try
+            {
+                var physics = System.Type.GetType("UnityEngine.Physics2D, UnityEngine.Physics2DModule");
+                if (physics == null) return false;
+                var method = physics.GetMethod("Raycast", new[] { typeof(Vector2), typeof(Vector2), typeof(float) });
+                if (method == null) return false;
+                Vector2 dir = right ? Vector2.right : Vector2.left;
+                object hit = method.Invoke(null, new object[] { (Vector2)pos, dir, 3f });
+                if (hit == null) return false;
+                var collider = hit.GetType().GetProperty("collider");
+                if (collider == null || collider.GetValue(hit, null) == null) return false;
+                var point = (Vector2)hit.GetType().GetProperty("point").GetValue(hit, null);
+                wallX = point.x;
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static void SteerRecovery(HeroController hero, Vector3 goal, int recovery)
+        {
+            var handler = InputHandler.Instance;
+            if (handler == null || handler.inputActions == null) return;
+            var actions = handler.inputActions;
+            int phase = ((recovery - 1) % 6) + 1;
+            bool towardRight = goal.x >= hero.transform.position.x;
+            Hold(actions.left, false);
+            Hold(actions.right, false);
+            Hold(actions.jump, false);
+            Hold(actions.dash, false);
+            Hold(actions.down, false);
+            Hold(actions.attack, false);
+            if (phase == 1)
+            {
+                Hold(actions.left, towardRight);
+                Hold(actions.right, !towardRight);
+            }
+            else if (phase == 2)
+            {
+                Hold(actions.right, towardRight);
+                Hold(actions.left, !towardRight);
+                Hold(actions.jump, true);
+            }
+            else if (phase == 3 && PlayerData.instance != null && PlayerData.instance.hasWalljump)
+            {
+                Hold(actions.right, towardRight);
+                Hold(actions.left, !towardRight);
+                Hold(actions.jump, (Time.frameCount / 8) % 2 == 0);
+            }
+            else if (phase == 4 && PlayerData.instance != null && PlayerData.instance.hasDash)
+            {
+                Hold(actions.right, towardRight);
+                Hold(actions.left, !towardRight);
+                Hold(actions.dash, true);
+            }
+            else if (phase == 5 && PlayerData.instance != null && PlayerData.instance.hasDoubleJump)
+            {
+                Hold(actions.jump, (Time.frameCount / 10) % 2 == 0);
+            }
+            else
+            {
+                Hold(actions.down, true);
+                Hold(actions.attack, (Time.frameCount / 6) % 2 == 0);
+            }
+        }
+
+        private static void Steer(HeroController hero, Vector3 goal)
+        {
+            var handler = InputHandler.Instance;
+            if (handler == null || handler.inputActions == null) return;
+            var actions = handler.inputActions;
+            bool right = goal.x > hero.transform.position.x + 0.3f;
+            bool left = goal.x < hero.transform.position.x - 0.3f;
+            bool up = goal.y > hero.transform.position.y + 1.2f;
+            bool down = goal.y < hero.transform.position.y - 2f;
+            Hold(actions.right, right);
+            Hold(actions.left, left);
+            Hold(actions.down, down);
+            Hold(actions.jump, up || BlockedAhead(hero.transform.position, right));
+            if (up && PlayerData.instance != null && PlayerData.instance.hasWalljump)
+            {
+                Hold(actions.jump, (Time.frameCount / 8) % 2 == 0);
+            }
+            if (up && PlayerData.instance != null && PlayerData.instance.hasDoubleJump && (Time.frameCount / 12) % 2 == 0)
+            {
+                Hold(actions.jump, true);
+            }
+            if (up && PlayerData.instance != null && PlayerData.instance.hasDash && Mathf.Abs(goal.x - hero.transform.position.x) > 2f)
+            {
+                Hold(actions.dash, true);
+            }
+            if (PlayerData.instance != null && PlayerData.instance.hasShadowDash && up && hero.transform.position.y + 0.2f < goal.y)
+            {
+                Hold(actions.dash, true);
+            }
+            if (PlayerData.instance != null && PlayerData.instance.hasSuperDash && Mathf.Abs(goal.x - hero.transform.position.x) > 12f && Mathf.Abs(goal.y - hero.transform.position.y) < 1.5f)
+            {
+                Hold(actions.superDash, true);
+            }
+        }
+
+        private static bool BlockedAhead(Vector3 pos, bool right)
+        {
+            float wallX;
+            return TryWall(pos, right, out wallX) && Mathf.Abs(wallX - pos.x) < 1.2f;
+        }
+
+        private static void Hold(InControl.PlayerAction action, bool pressed)
+        {
+            if (action == null) return;
+            action.CommitWithState(pressed, (ulong)Time.frameCount, Time.deltaTime);
+        }
+
+        private static float DistanceToPolyline(Vector3 world)
+        {
+            var points = MapOverlay.RoutePoints();
+            if (points.Count < 2) return 0f;
+            Vector3 local;
+            if (!MapOverlay.TryWorldOnMap(world, out local)) return 0f;
+            float best = float.MaxValue;
+            for (int i = 1; i < points.Count; i++)
+            {
+                float gap = DistanceToSegment(local, points[i - 1], points[i]);
+                if (gap < best) best = gap;
+            }
+            return best == float.MaxValue ? 0f : best;
+        }
+
+        private static float DistanceToSegment(Vector3 point, Vector3 a, Vector3 b)
+        {
+            Vector3 ab = b - a;
+            float len = ab.sqrMagnitude;
+            if (len < 0.0001f) return Vector3.Distance(point, a);
+            float t = Mathf.Clamp01(Vector3.Dot(point - a, ab) / len);
+            return Vector3.Distance(point, a + ab * t);
+        }
+
+        private void TryOpenMap()
+        {
+            try
+            {
+                MapOverlay.EnsureMap();
+                MapOverlay.SetMapOpen(true);
+                MapOverlay.Refresh(true);
+            }
+            catch (Exception e)
+            {
+                Log("Map open failed: " + e.Message);
+            }
+        }
+
+        private void Record(string label)
+        {
+            CompassState.RefreshIfNeeded(true);
+            MapOverlay.EnsureMap();
+            MapOverlay.CaptureRoute();
+            var done = new JArray();
+            var undone = new JArray();
+            foreach (var step in RouteCatalog.Steps)
+            {
+                if (CompassState.IsDone(step.Step)) done.Add(step.Step);
+                else undone.Add(step.Step);
+            }
+            var plan = CompassState.CurrentPlan;
+            var scenes = new JArray();
+            if (plan != null && plan.Scenes != null)
+            {
+                foreach (var scene in plan.Scenes) scenes.Add(scene);
+            }
+            var points = new JArray();
+            foreach (var point in MapOverlay.RoutePoints())
+            {
+                points.Add(new JObject { ["x"] = point.x, ["y"] = point.y });
+            }
+            bool leaves = MapOverlay.RouteLeavesRooms(plan);
+            var record = new JObject
+            {
+                ["label"] = label,
+                ["scene"] = GameManager.instance != null ? GameManager.instance.sceneName : "",
+                ["selectedStep"] = CompassState.SelectedStep,
+                ["done"] = done,
+                ["undone"] = undone,
+                ["routeStatus"] = plan != null ? plan.Status : "",
+                ["routeMessage"] = plan != null ? plan.Message : "",
+                ["routeScenes"] = scenes,
+                ["polyline"] = points,
+                ["leavesRoomBounds"] = points.Count < 2 ? null : (JToken)leaves,
+                ["straightLineFallback"] = points.Count < 2 ? null : (JToken)(points.Count == 3 && leaves)
+            };
+            _records.Add(record);
+            Log("Recorded " + label + " selected " + CompassState.SelectedStep + " leavesBounds " + leaves);
+
+            if (_plan.Screenshot)
+            {
+                string shot = Path.Combine(_plan.ResultsDir, label + ".png");
+                Capture(shot);
+            }
+        }
+
+        private static void Capture(string path)
+        {
+            var type = Type.GetType("UnityEngine.ScreenCapture, UnityEngine.ScreenCaptureModule")
+                ?? Type.GetType("UnityEngine.ScreenCapture, UnityEngine");
+            var method = type != null ? type.GetMethod("CaptureScreenshot", new[] { typeof(string) }) : null;
+            if (method != null) method.Invoke(null, new object[] { path });
+        }
+
+        private void Finish(bool ok)
+        {
+            if (_finished) return;
+            _finished = true;
+            try
+            {
+                var results = new JObject
+                {
+                    ["ok"] = ok,
+                    ["slot"] = 4,
+                    ["records"] = new JArray(_records.ToArray())
+                };
+                if (_plan != null && !string.IsNullOrEmpty(_plan.ResultsDir))
+                {
+                    Directory.CreateDirectory(_plan.ResultsDir);
+                    File.WriteAllText(Path.Combine(_plan.ResultsDir, "results.json"), results.ToString(Formatting.Indented));
+                }
+                Log(ok ? "Test finished." : "Test failed.");
+            }
+            catch (Exception e)
+            {
+                Log("Could not write results: " + e.Message);
+            }
+            Application.Quit();
+        }
+
+        private void Log(string message)
+        {
+            string line = DateTime.Now.ToString("HH:mm:ss") + " " + message;
+            if (CompassMod.Instance != null) CompassMod.Instance.Log("[test] " + message);
+            try
+            {
+                if (!string.IsNullOrEmpty(_logPath)) File.AppendAllText(_logPath, line + "\n");
+            }
+            catch
+            {
+            }
+        }
+    }
+}

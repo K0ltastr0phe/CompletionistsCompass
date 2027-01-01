@@ -1,0 +1,3761 @@
+{
+  "version": 2,
+  "targetPercent": 112,
+  "steps": [
+    {
+      "step": 1,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "King's Pass",
+      "category": "Charm",
+      "item": "Fury of the Fallen",
+      "value": 1.0,
+      "location": "Eastern spike pit in King's Pass (tutorial area). Nail-pogo across spikes or return with Mothwing Cloak.",
+      "notes": "Grab right away by pogoing spikes, or loop back in 30s after Greenpath.",
+      "scene": "Tutorial_01",
+      "map": "kings-pass",
+      "markerKind": "item",
+      "source": "Fury_of_the_Fallen",
+      "point": [
+        -4.2805,
+        7.0429
+      ],
+      "id": "r001"
+    },
+    {
+      "id": "stag-crossroads",
+      "step": 2,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Forgotten Crossroads",
+      "category": "Stag",
+      "item": "Stag Station — Forgotten Crossroads",
+      "value": 0.0,
+      "location": "Forgotten Crossroads Stag Station. Pay the toll to open it.",
+      "notes": "Needed later for the Stag Nest.",
+      "scene": "Crossroads_47",
+      "map": "forgotten-crossroads",
+      "markerKind": "item",
+      "source": "stag-crossroads",
+      "point": null
+    },
+    {
+      "step": 3,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Forgotten Crossroads",
+      "category": "Grub",
+      "item": "Grub #1 — Crossroads (Breakable Wall Right of Stag)",
+      "value": 0.0,
+      "location": "Tall vertical shaft just right of the Crossroads Stag Station: climb up and smash the breakable left wall.",
+      "notes": "No abilities needed (1/46 Grubs).",
+      "scene": "Crossroads_03",
+      "map": "forgotten-crossroads",
+      "markerKind": "item",
+      "source": "Grub-Crossroads_Stag",
+      "point": [
+        1.8144,
+        5.0619
+      ],
+      "id": "r002"
+    },
+    {
+      "step": 4,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Forgotten Crossroads",
+      "category": "Grub",
+      "item": "Grub #2 — Crossroads (Husk Guard Dead End)",
+      "value": 0.0,
+      "location": "Dead end in far-northeast Forgotten Crossroads, past the Black Egg Temple.",
+      "notes": "Guarded by a Husk Guard—kill or slip past it (2/46 Grubs).",
+      "scene": "Crossroads_48",
+      "map": "forgotten-crossroads",
+      "markerKind": "item",
+      "source": "Grub-Crossroads_Guarded",
+      "point": [
+        3.6619,
+        6.4066
+      ],
+      "id": "r003"
+    },
+    {
+      "step": 5,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Forgotten Crossroads",
+      "category": "Boss",
+      "item": "Gruz Mother",
+      "value": 1.0,
+      "location": "Forgotten Crossroads, blocking the path down to the abandoned village. Strike her while she sleeps, then defeat the Gruzzers.",
+      "notes": "Unlocks Sly in the hut just past her room—talk to him so he moves to Dirtmouth!",
+      "scene": "Crossroads_04",
+      "map": "forgotten-crossroads",
+      "markerKind": "item",
+      "source": "Boss_Geo-Gruz_Mother",
+      "point": [
+        3.9173,
+        3.457
+      ],
+      "id": "r004"
+    },
+    {
+      "id": "stag-dirtmouth",
+      "step": 6,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Dirtmouth",
+      "category": "Stag",
+      "item": "Stag Station — Dirtmouth",
+      "value": 0.0,
+      "location": "Dirtmouth Stag Station, west of the well. Talk to the Last Stag to open it.",
+      "notes": "Needed later for the Stag Nest.",
+      "scene": "Room_Town_Stag_Station",
+      "map": "dirtmouth",
+      "markerKind": "item",
+      "source": "stag-dirtmouth",
+      "point": null
+    },
+    {
+      "step": 7,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Dirtmouth",
+      "category": "Charm",
+      "item": "Wayward Compass",
+      "value": 1.0,
+      "location": "Buy from Iselda in Dirtmouth (220 Geo) after meeting Cornifer in Crossroads.",
+      "notes": "Essential navigation charm for casual play; also buy the Quill (120 Geo).",
+      "scene": "Room_mapper",
+      "map": "dirtmouth",
+      "markerKind": "entrance",
+      "source": "Wayward_Compass",
+      "point": [
+        -1.5616,
+        6.9065
+      ],
+      "id": "r005"
+    },
+    {
+      "step": 8,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Dirtmouth",
+      "category": "Charm",
+      "item": "Gathering Swarm",
+      "value": 1.0,
+      "location": "Buy from Sly in Dirtmouth (300 Geo) after rescuing him past Gruz Mother.",
+      "notes": "Huge Geo saver early on—equip whenever exploring so no Geo falls into spikes.",
+      "scene": "Room_shop",
+      "map": "dirtmouth",
+      "markerKind": "entrance",
+      "source": "Gathering_Swarm",
+      "point": [
+        -2.0881,
+        6.9044
+      ],
+      "id": "r006"
+    },
+    {
+      "step": 9,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Forgotten Crossroads",
+      "category": "Grub",
+      "item": "Grub #3 — Crossroads (SW Acid & Goam Room)",
+      "value": 0.0,
+      "location": "Southwest corner of Forgotten Crossroads, left of where Cornifer sits (above acid/Goams).",
+      "notes": "No abilities needed (3/46 Grubs).",
+      "scene": "Crossroads_35",
+      "map": "forgotten-crossroads",
+      "markerKind": "item",
+      "source": "Grub-Crossroads_Acid",
+      "point": [
+        -4.8489,
+        4.0218
+      ],
+      "id": "r007"
+    },
+    {
+      "step": 10,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Forgotten Crossroads",
+      "category": "Boss",
+      "item": "False Knight",
+      "value": 1.0,
+      "location": "Central Crossroads arena. Defeat him to claim the City Crest.",
+      "notes": "Drops City Crest (needed to enter City of Tears). Breakable wall on left lets you skip/return easily.",
+      "scene": "Crossroads_10",
+      "map": "forgotten-crossroads",
+      "markerKind": "item",
+      "source": "City_Crest",
+      "point": [
+        -0.5676,
+        4.697
+      ],
+      "id": "r008"
+    },
+    {
+      "step": 11,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Forgotten Crossroads",
+      "category": "Spell",
+      "item": "Vengeful Spirit",
+      "value": 1.0,
+      "location": "Ancestral Mound (just west of False Knight). Talk to Snail Shaman and clear the mound.",
+      "notes": "Core ranged spell—lets you kill the Elder Baldur blocking Greenpath.",
+      "scene": "Crossroads_ShamanTemple",
+      "map": "forgotten-crossroads",
+      "markerKind": "entrance",
+      "source": "Vengeful_Spirit",
+      "point": [
+        -1.5255,
+        5.1
+      ],
+      "id": "r009"
+    },
+    {
+      "step": 12,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Forgotten Crossroads",
+      "category": "Charm",
+      "item": "Soul Catcher",
+      "value": 1.0,
+      "location": "End of Ancestral Mound, right after defeating the Elder Baldur.",
+      "notes": "Picked up automatically on the way out of Ancestral Mound.",
+      "scene": "Crossroads_ShamanTemple",
+      "map": "forgotten-crossroads",
+      "markerKind": "entrance",
+      "source": "Soul_Catcher",
+      "point": [
+        -1.5255,
+        5.1
+      ],
+      "id": "r010"
+    },
+    {
+      "step": 13,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Greenpath",
+      "category": "Grub",
+      "item": "Grub #4 — Greenpath (Above Cornifer)",
+      "value": 0.0,
+      "location": "East Greenpath, on a ledge above Cornifer (up and left of the Hunter). Cut the vine to drop the moss block as a step.",
+      "notes": "No abilities needed (4/46 Grubs).",
+      "scene": "Fungus1_06",
+      "map": "greenpath",
+      "markerKind": "item",
+      "source": "Grub-Greenpath_Cornifer",
+      "point": [
+        -5.8184,
+        4.8155
+      ],
+      "id": "r011"
+    },
+    {
+      "step": 14,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Greenpath",
+      "category": "Grub",
+      "item": "Grub #5 — Greenpath (Left of Hunter / Above Stone Sanctuary)",
+      "value": 0.0,
+      "location": "Next room left of the Hunter, just above the Stone Sanctuary bench. Drop hanging moss blocks to cross spikes/acid.",
+      "notes": "5/46 Grubs! Enough for Grubfather's Mask Shard on your next Crossroads stop.",
+      "scene": "Fungus1_07",
+      "map": "greenpath",
+      "markerKind": "room",
+      "source": "Grub-Fungus1_07",
+      "point": [
+        -6.518,
+        4.035
+      ],
+      "id": "r012"
+    },
+    {
+      "id": "stag-greenpath",
+      "step": 15,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Greenpath",
+      "category": "Stag",
+      "item": "Stag Station — Greenpath",
+      "value": 0.0,
+      "location": "Greenpath Stag Station. Pay the toll to open it.",
+      "notes": "Needed later for the Stag Nest.",
+      "scene": "Fungus1_16_alt",
+      "map": "greenpath",
+      "markerKind": "item",
+      "source": "stag-greenpath",
+      "point": null
+    },
+    {
+      "step": 16,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Greenpath",
+      "category": "Grub",
+      "item": "Grub #6 — Greenpath (Moss Knight Above Stag)",
+      "value": 0.0,
+      "location": "Room directly up and right of the Greenpath Stag Station, guarded by a Moss Knight.",
+      "notes": "Defeat the Moss Knight to unlock the gate (6/46 Grubs).",
+      "scene": "Fungus1_21",
+      "map": "greenpath",
+      "markerKind": "item",
+      "source": "Grub-Greenpath_Stag",
+      "point": [
+        -11.6346,
+        6.4017
+      ],
+      "id": "r013"
+    },
+    {
+      "step": 17,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Greenpath",
+      "category": "Boss",
+      "item": "Hornet Protector",
+      "value": 1.0,
+      "location": "Northwestern Greenpath arena. Defeat Hornet.",
+      "notes": "Stay patient, punish her needle throw and dash. Unlocks Mothwing Cloak immediately.",
+      "scene": "Fungus1_04",
+      "map": "greenpath",
+      "markerKind": "room",
+      "source": "@Fungus1_04",
+      "point": [
+        -13.653,
+        6.135
+      ],
+      "id": "r014"
+    },
+    {
+      "step": 18,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Greenpath",
+      "category": "Equipment",
+      "item": "Mothwing Cloak",
+      "value": 2.0,
+      "location": "Picked up right after defeating Hornet Protector in Greenpath.",
+      "notes": "Unlocks Dash! Opens up Greenpath charms, Fungal Wastes, and faster traversal.",
+      "scene": "Fungus1_04",
+      "map": "greenpath",
+      "markerKind": "item",
+      "source": "Mothwing_Cloak",
+      "point": [
+        -14.0134,
+        6.1805
+      ],
+      "id": "r015"
+    },
+    {
+      "step": 19,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Greenpath",
+      "category": "Charm",
+      "item": "Thorns of Agony",
+      "value": 1.0,
+      "location": "Thorny alcove west of Greenpath's central vertical shaft (dash through thorns).",
+      "notes": "Quick pickup while heading south from Hornet toward Fog Canyon / Fungal Wastes.",
+      "scene": "Fungus1_14",
+      "map": "greenpath",
+      "markerKind": "item",
+      "source": "Thorns_of_Agony",
+      "point": [
+        -8.9999,
+        4.1552
+      ],
+      "id": "r016"
+    },
+    {
+      "step": 20,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Greenpath",
+      "category": "Charm",
+      "item": "Baldur Shell",
+      "value": 1.0,
+      "location": "Southwest Howling Cliffs. Jump into the chest that drops only 1 Geo, defeat the Elder Baldur on the right, and follow the tunnel of Baldur corpses.",
+      "notes": "Kill the two Elder Baldurs with Vengeful Spirit; grab Baldur Shell behind them.",
+      "scene": "Fungus1_28",
+      "map": "howling-cliffs",
+      "markerKind": "item",
+      "source": "Baldur_Shell",
+      "point": [
+        -8.2812,
+        6.7237
+      ],
+      "id": "r017"
+    },
+    {
+      "step": 21,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Forgotten Crossroads",
+      "category": "Grub",
+      "item": "Grub #7 — Crossroads (High Ledge Above Ancestral Mound)",
+      "value": 0.0,
+      "location": "Room directly above Ancestral Mound—dash across the wide gap with Mothwing Cloak.",
+      "notes": "Easy grab now that you have Mothwing Cloak (7/46 Grubs).",
+      "scene": "Crossroads_05",
+      "map": "forgotten-crossroads",
+      "markerKind": "item",
+      "source": "Grub-Crossroads_Center",
+      "point": [
+        -0.9538,
+        5.9423
+      ],
+      "id": "r018"
+    },
+    {
+      "step": 22,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Forgotten Crossroads",
+      "category": "Grub",
+      "item": "Grub #8 — Crossroads (Spike Room Between Stag & Tram)",
+      "value": 0.0,
+      "location": "Spike corridor between Crossroads Stag Station and the Tram—dash/pogo across the spikes.",
+      "notes": "All 5 Forgotten Crossroads Grubs complete! (8/46 Grubs).",
+      "scene": "Crossroads_31",
+      "map": "forgotten-crossroads",
+      "markerKind": "item",
+      "source": "Grub-Crossroads_Spike",
+      "point": [
+        2.6047,
+        4.4703
+      ],
+      "id": "r019"
+    },
+    {
+      "step": 23,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Dirtmouth",
+      "category": "Mask Shard",
+      "item": "Mask Shard #1 (Sly — 150 Geo)",
+      "value": 0.25,
+      "location": "Buy from Sly's Shop in Dirtmouth for 150 Geo.",
+      "notes": "Save Geo for Lumafly Lantern (1,800 Geo) soon, but this cheap shard is worth grabbing early.",
+      "scene": "Room_shop",
+      "map": "dirtmouth",
+      "markerKind": "entrance",
+      "source": "Mask_Shard-Sly1",
+      "point": [
+        -2.0881,
+        6.9044
+      ],
+      "id": "r020"
+    },
+    {
+      "step": 24,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Forgotten Crossroads",
+      "category": "Mask Shard",
+      "item": "Mask Shard #2 (Grubfather — 5 Grubs)",
+      "value": 0.25,
+      "location": "Visit Grubfather in northwest Forgotten Crossroads after rescuing 5 Grubs.",
+      "notes": "Collects Mask Shard + pile of early Geo from Grubs 1–8!",
+      "scene": "Crossroads_38",
+      "map": "forgotten-crossroads",
+      "markerKind": "item",
+      "source": "Mask_Shard-5_Grubs",
+      "point": [
+        -2.7994,
+        6.3248
+      ],
+      "id": "r021"
+    },
+    {
+      "step": 25,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Forgotten Crossroads",
+      "category": "Charm",
+      "item": "Shaman Stone",
+      "value": 1.0,
+      "location": "Buy from Salubra in SE Forgotten Crossroads for 220 Geo (dash across gap to reach her).",
+      "notes": "Arguably the best spell charm in the game—carry this through bosses and Pantheons.",
+      "scene": "Room_Charm_Shop",
+      "map": "forgotten-crossroads",
+      "markerKind": "entrance",
+      "source": "Shaman_Stone",
+      "point": [
+        4.6939,
+        3.3523
+      ],
+      "id": "r022"
+    },
+    {
+      "step": 26,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Forgotten Crossroads",
+      "category": "Charm",
+      "item": "Longnail",
+      "value": 1.0,
+      "location": "Buy from Salubra in SE Forgotten Crossroads for 300 Geo.",
+      "notes": "Also buy Salubra's first Charm Notch (120 Geo) once you have 5 charms.",
+      "scene": "Room_Charm_Shop",
+      "map": "forgotten-crossroads",
+      "markerKind": "entrance",
+      "source": "Longnail",
+      "point": [
+        4.6939,
+        3.3523
+      ],
+      "id": "r023"
+    },
+    {
+      "id": "stag-queens-station",
+      "step": 27,
+      "phase": "Phase 2: Fungal Wastes & City",
+      "area": "Fungal Wastes",
+      "category": "Stag",
+      "item": "Stag Station — Queen's Station",
+      "value": 0.0,
+      "location": "Queen's Station bench room. Pay the 120 Geo toll to open the station.",
+      "notes": "Needed later for the Stag Nest.",
+      "scene": "Fungus2_02",
+      "map": "fungal-wastes",
+      "markerKind": "item",
+      "source": "stag-queens-station",
+      "point": null
+    },
+    {
+      "step": 28,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Fungal Wastes",
+      "category": "Charm",
+      "item": "Fragile Heart",
+      "value": 1.0,
+      "location": "Buy from Leg Eater in north Fungal Wastes (350 Geo; 280 Geo with Defender's Crest later).",
+      "notes": "Note: Fragile charms count for 112% even if not upgraded to Unbreakable.",
+      "scene": "Fungus2_26",
+      "map": "fungal-wastes",
+      "markerKind": "item",
+      "source": "Fragile_Heart",
+      "point": [
+        -1.7127,
+        1.538
+      ],
+      "id": "r024"
+    },
+    {
+      "step": 29,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Fungal Wastes",
+      "category": "Charm",
+      "item": "Fragile Greed",
+      "value": 1.0,
+      "location": "Buy from Leg Eater in north Fungal Wastes (250 Geo).",
+      "notes": "Great for Geo farming early—just avoid dying with it equipped until Unbreakable.",
+      "scene": "Fungus2_26",
+      "map": "fungal-wastes",
+      "markerKind": "item",
+      "source": "Fragile_Greed",
+      "point": [
+        -1.7127,
+        1.538
+      ],
+      "id": "r025"
+    },
+    {
+      "step": 30,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Fungal Wastes",
+      "category": "Charm",
+      "item": "Fragile Strength",
+      "value": 1.0,
+      "location": "Buy from Leg Eater in north Fungal Wastes (600 Geo).",
+      "notes": "50% more nail damage! Huge for bosses and Dream fights (doesn't break in Dream Bosses or Godhome!).",
+      "scene": "Fungus2_26",
+      "map": "fungal-wastes",
+      "markerKind": "item",
+      "source": "Fragile_Strength",
+      "point": [
+        -1.7127,
+        1.538
+      ],
+      "id": "r026"
+    },
+    {
+      "step": 31,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Fungal Wastes",
+      "category": "Grub",
+      "item": "Grub #9 — Fungal Wastes (Bouncy Mushroom Tunnel)",
+      "value": 0.0,
+      "location": "Central Fungal Wastes, at the end of a passage of bouncy purple mushrooms and Funglings.",
+      "notes": "Down-slash purple mushrooms to bounce across (9/46 Grubs).",
+      "scene": "Fungus2_18",
+      "map": "fungal-wastes",
+      "markerKind": "item",
+      "source": "Grub-Fungal_Bouncy",
+      "point": [
+        -3.1754,
+        -0.7721
+      ],
+      "id": "r027"
+    },
+    {
+      "step": 32,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Fungal Wastes",
+      "category": "Equipment",
+      "item": "Mantis Claw",
+      "value": 2.0,
+      "location": "Mantis Village (southern Fungal Wastes), inside the upper-west chamber.",
+      "notes": "Unlocks Wall Jump! Massive mobility spike—opens City of Tears, Crystal Peak, and many shards.",
+      "scene": "Fungus2_14",
+      "map": "fungal-wastes",
+      "markerKind": "item",
+      "source": "Mantis_Claw",
+      "point": [
+        -3.9611,
+        -2.9336
+      ],
+      "id": "r028"
+    },
+    {
+      "step": 33,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Fungal Wastes",
+      "category": "Charm",
+      "item": "Dashmaster",
+      "value": 1.0,
+      "location": "South of Mantis Village, beneath the giant statue near the Royal Waterways border.",
+      "notes": "Easy pickup right after Mantis Claw before leaving Fungal Wastes.",
+      "scene": "Fungus2_23",
+      "map": "fungal-wastes",
+      "markerKind": "item",
+      "source": "Dashmaster",
+      "point": [
+        -1.7491,
+        -4.9279
+      ],
+      "id": "r029"
+    },
+    {
+      "step": 34,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Fungal Wastes",
+      "category": "Mask Shard",
+      "item": "Mask Shard #3 (Queen's Station)",
+      "value": 0.25,
+      "location": "Maze room east of Queen's Station Stagway (use Mantis Claw to climb).",
+      "notes": "Super quick detour using Mantis Claw.",
+      "scene": "Fungus2_01",
+      "map": "fungal-wastes",
+      "markerKind": "item",
+      "source": "Mask_Shard-Queen's_Station",
+      "point": [
+        -6.0718,
+        -0.5477
+      ],
+      "id": "r030"
+    },
+    {
+      "step": 35,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Fungal Wastes",
+      "category": "Prereq",
+      "item": "Rescue Bretta (Fungal Wastes)",
+      "value": 0.0,
+      "location": "Southeastern Fungal Wastes (below Dashmaster area, climb with Mantis Claw + Dash).",
+      "notes": "Sends Bretta to Dirtmouth so you can grab the Mask Shard in her house.",
+      "scene": "Fungus2_23",
+      "map": "fungal-wastes",
+      "markerKind": "room",
+      "source": "@Fungus2_23",
+      "point": [
+        -1.846,
+        -4.471
+      ],
+      "id": "r031"
+    },
+    {
+      "step": 36,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Fungal Wastes",
+      "category": "Charm",
+      "item": "Spore Shroom",
+      "value": 1.0,
+      "location": "Fungal Wastes platforming room directly below Queen's Station / near Fungal Core.",
+      "notes": "Grab Grub #10 in the exact same room!",
+      "scene": "Fungus2_20",
+      "map": "fungal-wastes",
+      "markerKind": "item",
+      "source": "Spore_Shroom",
+      "point": [
+        -6.5843,
+        -1.9625
+      ],
+      "id": "r032"
+    },
+    {
+      "step": 37,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Fungal Wastes",
+      "category": "Grub",
+      "item": "Grub #10 — Fungal Wastes (Spore Shroom Room)",
+      "value": 0.0,
+      "location": "Top-left corner of the Spore Shroom room directly below Queen's Station (use Mantis Claw + mushroom bounces).",
+      "notes": "10/46 Grubs! Both Fungal Wastes Grubs done—unlocks Grubsong at Grubfather!",
+      "scene": "Fungus2_20",
+      "map": "fungal-wastes",
+      "markerKind": "item",
+      "source": "Grub-Fungal_Spore_Shroom",
+      "point": [
+        -7.2442,
+        -1.5896
+      ],
+      "id": "r033"
+    },
+    {
+      "step": 38,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Dirtmouth",
+      "category": "Mask Shard",
+      "item": "Mask Shard #4 (Bretta's House)",
+      "value": 0.25,
+      "location": "Inside Bretta's newly opened house in Dirtmouth (after rescuing her in Fungal Wastes).",
+      "notes": "Completes your 1st full Mask upgrade (6 Masks total)!",
+      "scene": "Room_Bretta",
+      "map": "dirtmouth",
+      "markerKind": "entrance",
+      "source": "Mask_Shard-Bretta",
+      "point": [
+        -1.3937,
+        6.9114
+      ],
+      "id": "r034"
+    },
+    {
+      "step": 39,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Forgotten Crossroads",
+      "category": "Charm",
+      "item": "Grubsong",
+      "value": 1.0,
+      "location": "Reward from Grubfather in NW Forgotten Crossroads (you have 10/46 Grubs now!).",
+      "notes": "One of the best 1-notch charms in the entire game—grab right away!",
+      "scene": "Crossroads_38",
+      "map": "forgotten-crossroads",
+      "markerKind": "item",
+      "source": "Grubsong",
+      "point": [
+        -2.8466,
+        6.3248
+      ],
+      "id": "r035"
+    },
+    {
+      "step": 40,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Forgotten Crossroads",
+      "category": "Mask Shard",
+      "item": "Mask Shard #5 (Goam Cavern)",
+      "value": 0.25,
+      "location": "South of Crossroads Hot Spring—climb/dash through the Goam tunnel with Mantis Claw.",
+      "notes": "Right next to the Stag / Hot Spring.",
+      "scene": "Crossroads_13",
+      "map": "forgotten-crossroads",
+      "markerKind": "item",
+      "source": "Mask_Shard-Crossroads_Goam",
+      "point": [
+        -0.8893,
+        4.0631
+      ],
+      "id": "r036"
+    },
+    {
+      "step": 41,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Forgotten Crossroads",
+      "category": "Boss",
+      "item": "Brooding Mawlek",
+      "value": 1.0,
+      "location": "Far-west Forgotten Crossroads chamber (wall-jump up the tall shaft with Mantis Claw).",
+      "notes": "Dash over it when it spits the big glob. Rewards Mask Shard #6 immediately.",
+      "scene": "Crossroads_09",
+      "map": "forgotten-crossroads",
+      "markerKind": "room",
+      "source": "@Crossroads_09",
+      "point": [
+        -3.128,
+        4.815
+      ],
+      "id": "r037"
+    },
+    {
+      "step": 42,
+      "phase": "Phase 1: Early Mobility & Crossroads",
+      "area": "Forgotten Crossroads",
+      "category": "Mask Shard",
+      "item": "Mask Shard #6 (Brooding Mawlek)",
+      "value": 0.25,
+      "location": "Reward pedestal directly after defeating Brooding Mawlek.",
+      "notes": "Easy with Mantis Claw + Dash.",
+      "scene": "Crossroads_09",
+      "map": "forgotten-crossroads",
+      "markerKind": "item",
+      "source": "Mask_Shard-Brooding_Mawlek",
+      "point": [
+        -2.8664,
+        4.7801
+      ],
+      "id": "r038"
+    },
+    {
+      "step": 43,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "City of Tears",
+      "category": "Nail",
+      "item": "Sharpened Nail (Upgrade 1)",
+      "value": 1.0,
+      "location": "Nailsmith's hut in far-west City of Tears (250 Geo). Enter City via Fungal Wastes with City Crest.",
+      "notes": "Huge DPS boost (5 -> 9 damage). Always get this BEFORE Soul Master and Mantis Lords!",
+      "scene": "Room_nailsmith",
+      "map": "city-of-tears",
+      "markerKind": "entrance",
+      "source": "Nailsmith_Upgrade_1",
+      "point": [
+        0.0091,
+        -3.1712
+      ],
+      "id": "r039"
+    },
+    {
+      "step": 44,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "City of Tears",
+      "category": "Grub",
+      "item": "Grub #11 — City of Tears (Above Lemm's Shop)",
+      "value": 0.0,
+      "location": "One lift down from the Soul Sanctum bench, on an upper ledge above Relic Seeker Lemm's shop (Winged Sentry nearby).",
+      "notes": "Use Mantis Claw to reach the ledge (11/46 Grubs).",
+      "scene": "Ruins1_05",
+      "map": "city-of-tears",
+      "markerKind": "item",
+      "source": "Grub-City_of_Tears_Left",
+      "point": [
+        5.3762,
+        -1.2698
+      ],
+      "id": "r040"
+    },
+    {
+      "id": "stag-city-storerooms",
+      "step": 45,
+      "phase": "Phase 2: Fungal Wastes & City",
+      "area": "City of Tears",
+      "category": "Stag",
+      "item": "Stag Station — City Storerooms",
+      "value": 0.0,
+      "location": "City Storerooms Stag Station. Pay the toll to open it.",
+      "notes": "Needed later for the Stag Nest.",
+      "scene": "Ruins1_29",
+      "map": "city-of-tears",
+      "markerKind": "item",
+      "source": "stag-city-storerooms",
+      "point": null
+    },
+    {
+      "step": 46,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "City of Tears",
+      "category": "Prereq",
+      "item": "Simple Key #1 (City Storerooms)",
+      "value": 0.0,
+      "location": "Alcove above/right of the City Storerooms Stag Station area (jump across platforms).",
+      "notes": "You only need 2 Simple Keys for 112% (Royal Waterways + Godseeker), and 4 exist in game.",
+      "scene": "Ruins1_17",
+      "map": "city-of-tears",
+      "markerKind": "item",
+      "source": "Simple_Key-City",
+      "point": [
+        2.7183,
+        0.2201
+      ],
+      "id": "r041"
+    },
+    {
+      "step": 47,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "City of Tears",
+      "category": "Charm",
+      "item": "Spell Twister",
+      "value": 1.0,
+      "location": "Soul Sanctum—hidden upper room just before the Soul Master arena.",
+      "notes": "Reduces spell Soul cost from 33 to 24. Amazing paired with Shaman Stone.",
+      "scene": "Ruins1_30",
+      "map": "city-of-tears",
+      "markerKind": "item",
+      "source": "Spell_Twister",
+      "point": [
+        6.2951,
+        1.368
+      ],
+      "id": "r042"
+    },
+    {
+      "step": 48,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "City of Tears",
+      "category": "Boss",
+      "item": "Soul Master",
+      "value": 1.0,
+      "location": "Top of Soul Sanctum in City of Tears. Defeat both phases.",
+      "notes": "Use Sharpened Nail + Shaman Stone. Unlocks Desolate Dive!",
+      "scene": "Ruins1_24",
+      "map": "city-of-tears",
+      "markerKind": "room",
+      "source": "@Ruins1_24",
+      "point": [
+        4.524,
+        1.053
+      ],
+      "id": "r043"
+    },
+    {
+      "step": 49,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "City of Tears",
+      "category": "Spell",
+      "item": "Desolate Dive",
+      "value": 1.0,
+      "location": "Picked up immediately after defeating Soul Master.",
+      "notes": "Grants invincibility frames on cast and breaks shaky floors (opens Crystal Peak & Resting Grounds).",
+      "scene": "Ruins1_24",
+      "map": "city-of-tears",
+      "markerKind": "item",
+      "source": "Desolate_Dive",
+      "point": [
+        4.3284,
+        0.7348
+      ],
+      "id": "r044"
+    },
+    {
+      "step": 50,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "City of Tears",
+      "category": "Grub",
+      "item": "Grub #12 — City of Tears (Soul Sanctum Shaky Floor)",
+      "value": 0.0,
+      "location": "Bottom-left of Soul Sanctum, under the breakable glass floors on your way out after Soul Master.",
+      "notes": "Use your brand-new Desolate Dive (12/46 Grubs).",
+      "scene": "Ruins1_32",
+      "map": "city-of-tears",
+      "markerKind": "item",
+      "source": "Grub-Soul_Sanctum",
+      "point": [
+        3.1083,
+        0.2053
+      ],
+      "id": "r045"
+    },
+    {
+      "step": 51,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Fungal Wastes",
+      "category": "Boss",
+      "item": "Mantis Lords",
+      "value": 1.0,
+      "location": "Bottom of Mantis Village (drop down and challenge the three thrones).",
+      "notes": "Much cleaner with Sharpened Nail + Desolate Dive. Unlocks Mark of Pride & safe Mantis Village.",
+      "scene": "Fungus2_15",
+      "map": "fungal-wastes",
+      "markerKind": "room",
+      "source": "@Fungus2_15",
+      "point": [
+        -3.39,
+        -4.208
+      ],
+      "id": "r046"
+    },
+    {
+      "step": 52,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Fungal Wastes",
+      "category": "Charm",
+      "item": "Mark of Pride",
+      "value": 1.0,
+      "location": "Mantis Village treasure room (upper-right), unlocked after defeating Mantis Lords.",
+      "notes": "Best nail-reach charm in the game! Also grab the Geo chest and Hallownest Seal here.",
+      "scene": "Fungus2_31",
+      "map": "fungal-wastes",
+      "markerKind": "item",
+      "source": "Mark_of_Pride",
+      "point": [
+        -2.4049,
+        -3.6235
+      ],
+      "id": "r047"
+    },
+    {
+      "step": 53,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Forgotten Crossroads",
+      "category": "Vessel Fragment",
+      "item": "Vessel Fragment #1 (City Elevator)",
+      "value": 0.3333333333333333,
+      "location": "Left of the City of Tears <-> Forgotten Crossroads elevator (unlock elevator from City side first).",
+      "notes": "Ride the elevator up from City Storerooms, jump off left into the alcove.",
+      "scene": "Crossroads_37",
+      "map": "forgotten-crossroads",
+      "markerKind": "item",
+      "source": "Vessel_Fragment-Crossroads",
+      "point": [
+        -1.1377,
+        3.6131
+      ],
+      "id": "r048"
+    },
+    {
+      "step": 54,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Dirtmouth",
+      "category": "Prereq",
+      "item": "Buy Lumafly Lantern (1,800 Geo)",
+      "value": 0.0,
+      "location": "Buy from Sly in Dirtmouth for 1,800 Geo (sell Relics to Lemm in City of Tears if short).",
+      "notes": "Unlocks dark rooms in Crystal Peak, Stone Sanctuary, and Deepnest comfortably.",
+      "scene": "Room_shop",
+      "map": "dirtmouth",
+      "markerKind": "entrance",
+      "source": "Lumafly_Lantern",
+      "point": [
+        -2.0881,
+        6.9044
+      ],
+      "id": "r049"
+    },
+    {
+      "step": 55,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Dirtmouth",
+      "category": "Mask Shard",
+      "item": "Mask Shard #7 (Sly — 500 Geo)",
+      "value": 0.25,
+      "location": "Buy from Sly's Shop in Dirtmouth for 500 Geo.",
+      "notes": "Buy alongside Lantern or right after selling Relics to Lemm.",
+      "scene": "Room_shop",
+      "map": "dirtmouth",
+      "markerKind": "entrance",
+      "source": "Mask_Shard-Sly2",
+      "point": [
+        -2.0881,
+        6.9044
+      ],
+      "id": "r050"
+    },
+    {
+      "step": 56,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Dirtmouth",
+      "category": "Vessel Fragment",
+      "item": "Vessel Fragment #2 (Sly — 550 Geo)",
+      "value": 0.3333333333333333,
+      "location": "Buy from Sly's Shop in Dirtmouth for 550 Geo.",
+      "notes": "Sly's first Vessel Fragment.",
+      "scene": "Room_shop",
+      "map": "dirtmouth",
+      "markerKind": "entrance",
+      "source": "Vessel_Fragment-Sly1",
+      "point": [
+        -2.0881,
+        6.9044
+      ],
+      "id": "r051"
+    },
+    {
+      "step": 57,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Dirtmouth",
+      "category": "Charm",
+      "item": "Stalwart Shell",
+      "value": 1.0,
+      "location": "Buy from Sly's Shop in Dirtmouth for 200 Geo.",
+      "notes": "Quick shop cleanup.",
+      "scene": "Room_shop",
+      "map": "dirtmouth",
+      "markerKind": "entrance",
+      "source": "Stalwart_Shell",
+      "point": [
+        -2.0881,
+        6.9044
+      ],
+      "id": "r052"
+    },
+    {
+      "step": 58,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Crystal Peak",
+      "category": "Grub",
+      "item": "Grub #13 — Crystal Peak (Conveyor & Spike Shaft)",
+      "value": 0.0,
+      "location": "Shaft of conveyor belts and spikes up-and-left of the southern Crystal Peak bench (flip lever beside jar).",
+      "notes": "Enter Crystal Peak via Crossroads Desolate Dive floor or Lantern toll (13/46 Grubs).",
+      "scene": "Mines_03",
+      "map": "crystal-peak",
+      "markerKind": "item",
+      "source": "Grub-Crystal_Peak_Spike",
+      "point": [
+        5.9093,
+        6.6122
+      ],
+      "id": "r053"
+    },
+    {
+      "step": 59,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Crystal Peak",
+      "category": "Grub",
+      "item": "Grub #14 — Crystal Peak (Above Southern Bench Crushers)",
+      "value": 0.0,
+      "location": "Above the southern Crystal Peak bench—drop in from the crusher rooms and hit lever to open shortcut.",
+      "notes": "Time the crushers carefully (14/46 Grubs).",
+      "scene": "Mines_04",
+      "map": "crystal-peak",
+      "markerKind": "item",
+      "source": "Grub-Crystal_Peak_Below_Chest",
+      "point": [
+        7.415,
+        6.2551
+      ],
+      "id": "r054"
+    },
+    {
+      "step": 60,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Crystal Peak",
+      "category": "Prereq",
+      "item": "Shopkeeper's Key",
+      "value": 0.0,
+      "location": "Upper-west Crystal Peak, in the dark/crystal-hunter room above the crusher halls.",
+      "notes": "Give to Sly in Dirtmouth to unlock Elegant Key, 2 Mask Shards, 1 Vessel Fragment, and 2 Charms.",
+      "scene": "Mines_11",
+      "map": "crystal-peak",
+      "markerKind": "item",
+      "source": "Shopkeeper's_Key",
+      "point": [
+        6.0509,
+        8.5024
+      ],
+      "id": "r055"
+    },
+    {
+      "step": 61,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Crystal Peak",
+      "category": "Grub",
+      "item": "Grub #15 — Crystal Peak (Crusher Room Below Northern Bench)",
+      "value": 0.0,
+      "location": "Crusher room directly below the northern Crystal Peak bench.",
+      "notes": "Time the crushers and dash through (15/46 Grubs).",
+      "scene": "Mines_19",
+      "map": "crystal-peak",
+      "markerKind": "item",
+      "source": "Grub-Crystal_Peak_Crushers",
+      "point": [
+        6.7125,
+        7.5416
+      ],
+      "id": "r056"
+    },
+    {
+      "step": 62,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Crystal Peak",
+      "category": "Equipment",
+      "item": "Crystal Heart",
+      "value": 2.0,
+      "location": "Eastern Crystal Peak mining shaft (platforming gauntlet with flipping platforms).",
+      "notes": "Unlocks Super Dash! Opens Deep Focus, Glowing Womb, Ancient Basin, and Isma's Grove.",
+      "scene": "Mines_31",
+      "map": "crystal-peak",
+      "markerKind": "item",
+      "source": "Crystal_Heart",
+      "point": [
+        12.1409,
+        7.0301
+      ],
+      "id": "r057"
+    },
+    {
+      "step": 63,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Crystal Peak",
+      "category": "Grub",
+      "item": "Grub #16 — Crystal Peak (Crystal Heart Room)",
+      "value": 0.0,
+      "location": "Inside the Crystal Heart room itself (with the giant golem)—climb the left wall and Super Dash right.",
+      "notes": "Grab immediately after unlocking Crystal Heart! (16/46 Grubs).",
+      "scene": "Mines_31",
+      "map": "crystal-peak",
+      "markerKind": "item",
+      "source": "Grub-Crystal_Heart",
+      "point": [
+        8.5828,
+        7.449
+      ],
+      "id": "r058"
+    },
+    {
+      "step": 64,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Crystal Peak",
+      "category": "Charm",
+      "item": "Deep Focus",
+      "value": 1.0,
+      "location": "Hidden breakable wall just east of Cornifer in Crystal Peak (use Crystal Heart across spikes).",
+      "notes": "Great for White Palace later! Grab right after getting Crystal Heart.",
+      "scene": "Mines_36",
+      "map": "crystal-peak",
+      "markerKind": "item",
+      "source": "Deep_Focus",
+      "point": [
+        2.8663,
+        6.9024
+      ],
+      "id": "r059"
+    },
+    {
+      "step": 65,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Crystal Peak",
+      "category": "Grub",
+      "item": "Grub #17 — Crystal Peak (Far-Left Dirtmouth Exit — MIMIC!)",
+      "value": 0.0,
+      "location": "Far-west edge of Crystal Peak by the exit toward Dirtmouth (climb with Mantis Claw + Crystal Heart). Kill the Mimic jar, then break the wall to its right!",
+      "notes": "WATCH OUT: First jar is a Mimic! Real Grub is behind the breakable right wall (17/46 Grubs).",
+      "scene": "Mines_16",
+      "map": "crystal-peak",
+      "markerKind": "item",
+      "source": "Grub-Crystal_Peak_Mimic",
+      "point": [
+        0.9093,
+        7.3425
+      ],
+      "id": "r060"
+    },
+    {
+      "step": 66,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Crystal Peak",
+      "category": "Grub",
+      "item": "Grub #18 — Crystal Peak (Crystallized Mound)",
+      "value": 0.0,
+      "location": "Inside Crystallized Mound (SE Crystal Peak): go right at the fork just before Descending Dark.",
+      "notes": "6 of 7 Crystal Peak Grubs done—last one is on Hallownest's Crown with Wings (18/46 Grubs).",
+      "scene": "Mines_35",
+      "map": "crystal-peak",
+      "markerKind": "entrance",
+      "source": "Grub-Crystallized_Mound",
+      "point": [
+        11.0921,
+        5.6874
+      ],
+      "id": "r061"
+    },
+    {
+      "step": 67,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Crystal Peak",
+      "category": "Spell",
+      "item": "Descending Dark",
+      "value": 1.0,
+      "location": "Crystallized Mound (SE Crystal Peak, drop down near the Resting Grounds pit and break shaky floor).",
+      "notes": "Massive upgrade to Desolate Dive—huge damage + generous invincibility frames.",
+      "scene": "Mines_35",
+      "map": "crystal-peak",
+      "markerKind": "entrance",
+      "source": "Descending_Dark",
+      "point": [
+        11.0921,
+        5.6874
+      ],
+      "id": "r062"
+    },
+    {
+      "id": "stag-resting-grounds",
+      "step": 68,
+      "phase": "Phase 3: Crystal Peak, Resting Grounds & Waterways",
+      "area": "Resting Grounds",
+      "category": "Stag",
+      "item": "Stag Station — Resting Grounds",
+      "value": 0.0,
+      "location": "Resting Grounds Stag Station. Pay the toll to open it.",
+      "notes": "Needed later for the Stag Nest.",
+      "scene": "RestingGrounds_09",
+      "map": "resting-grounds",
+      "markerKind": "item",
+      "source": "stag-resting-grounds",
+      "point": null
+    },
+    {
+      "step": 69,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Resting Grounds",
+      "category": "Dream Nail",
+      "item": "Acquire Dream Nail",
+      "value": 1.0,
+      "location": "Drop from Crystal Peak (below Crystallized Mound) into Resting Grounds and inspect the Dreamers' monument.",
+      "notes": "Unlocks Essence, Warrior Dreams, Dream Bosses, and Seer rewards!",
+      "scene": "RestingGrounds_05",
+      "map": "resting-grounds",
+      "markerKind": "room",
+      "source": "@RestingGrounds_05",
+      "point": [
+        12.435,
+        4.758
+      ],
+      "id": "r063"
+    },
+    {
+      "step": 70,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Resting Grounds",
+      "category": "Charm",
+      "item": "Dreamshield",
+      "value": 1.0,
+      "location": "Room directly below the Seer's room in Resting Grounds.",
+      "notes": "Easy grab right after talking to the Seer.",
+      "scene": "RestingGrounds_17",
+      "map": "resting-grounds",
+      "markerKind": "item",
+      "source": "Dreamshield",
+      "point": [
+        11.187,
+        4.8932
+      ],
+      "id": "r064"
+    },
+    {
+      "step": 71,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Resting Grounds",
+      "category": "Charm",
+      "item": "Soul Eater",
+      "value": 1.0,
+      "location": "Resting Grounds graveyard—break the hidden coffin floor with Desolate Dive/Descending Dark and head east.",
+      "notes": "Grab Grub #19 right next door in the same crypts!",
+      "scene": "RestingGrounds_10",
+      "map": "resting-grounds",
+      "markerKind": "item",
+      "source": "Soul_Eater",
+      "point": [
+        14.073,
+        3.7212
+      ],
+      "id": "r065"
+    },
+    {
+      "step": 72,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Resting Grounds",
+      "category": "Grub",
+      "item": "Grub #19 — Resting Grounds (Crypts Right of Soul Eater)",
+      "value": 0.0,
+      "location": "In the crypts under Resting Grounds, above the hall just right of the Soul Eater charm (breakable ceiling).",
+      "notes": "Only Grub in Resting Grounds! (19/46 Grubs).",
+      "scene": "RestingGrounds_10",
+      "map": "resting-grounds",
+      "markerKind": "item",
+      "source": "Grub-Resting_Grounds",
+      "point": [
+        12.8269,
+        3.7098
+      ],
+      "id": "r066"
+    },
+    {
+      "step": 73,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Resting Grounds",
+      "category": "Dreamer/Warrior",
+      "item": "Xero (Warrior Dream)",
+      "value": 1.0,
+      "location": "Resting Grounds graveyard (just east of Stag Station). Dream Nail his grave.",
+      "notes": "Easy fight; rewards 100 Essence.",
+      "scene": "RestingGrounds_02",
+      "map": "resting-grounds",
+      "markerKind": "item",
+      "source": "Boss_Essence-Xero",
+      "point": [
+        9.542,
+        4.1609
+      ],
+      "id": "r067"
+    },
+    {
+      "step": 74,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Forgotten Crossroads",
+      "category": "Charm",
+      "item": "Glowing Womb",
+      "value": 1.0,
+      "location": "Hidden arena east of False Knight room (use Crystal Heart across the spiked corridor).",
+      "notes": "Quick pickup while passing through Crossroads.",
+      "scene": "Crossroads_22",
+      "map": "forgotten-crossroads",
+      "markerKind": "item",
+      "source": "Glowing_Womb",
+      "point": [
+        1.3325,
+        5.4075
+      ],
+      "id": "r068"
+    },
+    {
+      "step": 75,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Forgotten Crossroads",
+      "category": "Charm",
+      "item": "Steady Body",
+      "value": 1.0,
+      "location": "Buy from Salubra in SE Forgotten Crossroads for 120 Geo.",
+      "notes": "Great for aggressive DPS in late-game bosses and Pantheons.",
+      "scene": "Room_Charm_Shop",
+      "map": "forgotten-crossroads",
+      "markerKind": "entrance",
+      "source": "Steady_Body",
+      "point": [
+        4.6939,
+        3.3523
+      ],
+      "id": "r069"
+    },
+    {
+      "step": 76,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Forgotten Crossroads",
+      "category": "Charm",
+      "item": "Lifeblood Heart",
+      "value": 1.0,
+      "location": "Buy from Salubra in SE Forgotten Crossroads for 250 Geo.",
+      "notes": "Needed later to open the Lifeblood Core door in The Abyss!",
+      "scene": "Room_Charm_Shop",
+      "map": "forgotten-crossroads",
+      "markerKind": "entrance",
+      "source": "Lifeblood_Heart",
+      "point": [
+        4.6939,
+        3.3523
+      ],
+      "id": "r070"
+    },
+    {
+      "step": 77,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Forgotten Crossroads",
+      "category": "Charm",
+      "item": "Quick Focus",
+      "value": 1.0,
+      "location": "Buy from Salubra in SE Forgotten Crossroads for 800 Geo.",
+      "notes": "Lifesaver for tough boss heals; also grab Salubra's Charm Notches as you hit 10/18/25 charms.",
+      "scene": "Room_Charm_Shop",
+      "map": "forgotten-crossroads",
+      "markerKind": "entrance",
+      "source": "Quick_Focus",
+      "point": [
+        4.6939,
+        3.3523
+      ],
+      "id": "r071"
+    },
+    {
+      "step": 78,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Dirtmouth",
+      "category": "Prereq",
+      "item": "Deliver Shopkeeper's Key & Buy Elegant Key (800 Geo)",
+      "value": 0.0,
+      "location": "Give Shopkeeper's Key to Sly in Dirtmouth, then buy Elegant Key (800 Geo).",
+      "notes": "Unlocks Shade Soul in Soul Sanctum! Also unlocks Sly's remaining shards and charms.",
+      "scene": "Room_shop",
+      "map": "dirtmouth",
+      "markerKind": "entrance",
+      "source": "Elegant_Key",
+      "point": [
+        -2.0881,
+        6.9044
+      ],
+      "id": "r072"
+    },
+    {
+      "step": 79,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Dirtmouth",
+      "category": "Charm",
+      "item": "Sprintmaster",
+      "value": 1.0,
+      "location": "Buy from Sly in Dirtmouth (400 Geo, after Shopkeeper's Key).",
+      "notes": "Nice movement speed boost.",
+      "scene": "Room_shop",
+      "map": "dirtmouth",
+      "markerKind": "entrance",
+      "source": "Sprintmaster",
+      "point": [
+        -2.0881,
+        6.9044
+      ],
+      "id": "r073"
+    },
+    {
+      "step": 80,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Dirtmouth",
+      "category": "Charm",
+      "item": "Heavy Blow",
+      "value": 1.0,
+      "location": "Buy from Sly in Dirtmouth (350 Geo, after Shopkeeper's Key).",
+      "notes": "Shop cleanup for 112%.",
+      "scene": "Room_shop",
+      "map": "dirtmouth",
+      "markerKind": "entrance",
+      "source": "Heavy_Blow",
+      "point": [
+        -2.0881,
+        6.9044
+      ],
+      "id": "r074"
+    },
+    {
+      "step": 81,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Dirtmouth",
+      "category": "Mask Shard",
+      "item": "Mask Shard #8 (Sly — 800 Geo)",
+      "value": 0.25,
+      "location": "Buy from Sly in Dirtmouth (800 Geo, after Shopkeeper's Key).",
+      "notes": "Completes your 2nd full Mask upgrade (7 Masks total)!",
+      "scene": "Room_shop",
+      "map": "dirtmouth",
+      "markerKind": "entrance",
+      "source": "Mask_Shard-Sly3",
+      "point": [
+        -2.0881,
+        6.9044
+      ],
+      "id": "r075"
+    },
+    {
+      "step": 82,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Dirtmouth",
+      "category": "Mask Shard",
+      "item": "Mask Shard #9 (Sly — 1,500 Geo)",
+      "value": 0.25,
+      "location": "Buy from Sly in Dirtmouth (1,500 Geo, after Shopkeeper's Key).",
+      "notes": "Can buy now or whenever you have spare Geo from Relics/bosses.",
+      "scene": "Room_shop",
+      "map": "dirtmouth",
+      "markerKind": "entrance",
+      "source": "Mask_Shard-Sly4",
+      "point": [
+        -2.0881,
+        6.9044
+      ],
+      "id": "r076"
+    },
+    {
+      "step": 83,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Dirtmouth",
+      "category": "Vessel Fragment",
+      "item": "Vessel Fragment #3 (Sly — 900 Geo)",
+      "value": 0.3333333333333333,
+      "location": "Buy from Sly in Dirtmouth (900 Geo, after Shopkeeper's Key & buying his 550 Geo fragment).",
+      "notes": "Completes your 1st extra Soul Vessel!",
+      "scene": "Room_shop",
+      "map": "dirtmouth",
+      "markerKind": "entrance",
+      "source": "Vessel_Fragment-Sly2",
+      "point": [
+        -2.0881,
+        6.9044
+      ],
+      "id": "r077"
+    },
+    {
+      "step": 84,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Howling Cliffs",
+      "category": "Grub",
+      "item": "Grub #20 — Howling Cliffs (Hidden Passage Above Baldur Shell)",
+      "value": 0.0,
+      "location": "Bottom of Howling Cliffs (near the Greenpath climb above Baldur Shell): hidden passage on the far right with Mantis Claw.",
+      "notes": "Only Grub in Howling Cliffs! (20/46 Grubs).",
+      "scene": "Fungus1_28",
+      "map": "howling-cliffs",
+      "markerKind": "item",
+      "source": "Grub-Howling_Cliffs",
+      "point": [
+        -8.8755,
+        7.5522
+      ],
+      "id": "r078"
+    },
+    {
+      "step": 85,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Howling Cliffs",
+      "category": "Nail Art",
+      "item": "Cyclone Slash",
+      "value": 1.0,
+      "location": "Climb left from King's Pass with Mantis Claw into Howling Cliffs; visit Nailmaster Mato's hut.",
+      "notes": "1 of 3 Nail Arts needed for Nailmaster's Glory.",
+      "scene": "Room_nailmaster",
+      "map": "howling-cliffs",
+      "markerKind": "entrance",
+      "source": "Cyclone_Slash",
+      "point": [
+        -8.0515,
+        7.8553
+      ],
+      "id": "r079"
+    },
+    {
+      "step": 86,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Howling Cliffs",
+      "category": "Dreamer/Warrior",
+      "item": "Gorb (Warrior Dream)",
+      "value": 1.0,
+      "location": "Top plateau of Howling Cliffs. Dream Nail Gorb's grave.",
+      "notes": "Easy fight; rewards 100 Essence (200 total so far).",
+      "scene": "Cliffs_02",
+      "map": "howling-cliffs",
+      "markerKind": "item",
+      "source": "Boss_Essence-Gorb",
+      "point": [
+        -9.2049,
+        8.9677
+      ],
+      "id": "r080"
+    },
+    {
+      "step": 87,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Howling Cliffs",
+      "category": "Charm",
+      "item": "Joni's Blessing",
+      "value": 1.0,
+      "location": "Joni's Repose, the dark cave east of Cornifer in the Howling Cliffs. Use the Lumafly Lantern.",
+      "notes": "Needed alongside Lifeblood Heart to open the Lifeblood Core door in The Abyss!",
+      "scene": "Cliffs_05",
+      "map": "howling-cliffs",
+      "markerKind": "item",
+      "source": "Joni's_Blessing",
+      "point": [
+        -7.4575,
+        8.397
+      ],
+      "id": "r081"
+    },
+    {
+      "step": 88,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Howling Cliffs",
+      "category": "Prereq",
+      "item": "Summon the Grimm Troupe (Nightmare Lantern)",
+      "value": 0.0,
+      "location": "Below Cornifer in the Howling Cliffs, break the wall into the Nightmare Lantern chamber. Dream Nail the large bug corpse, then strike the lantern.",
+      "notes": "Summons Grimm's tents to Dirtmouth! Do NOT do flame hunting yet—wait until Phase 5 so you don't waste 2 charm notches.",
+      "scene": "Cliffs_06",
+      "map": "howling-cliffs",
+      "markerKind": "item",
+      "source": "Bench-Nightmare_Lantern",
+      "point": [
+        -10.0095,
+        8.0391
+      ],
+      "id": "r082"
+    },
+    {
+      "step": 89,
+      "phase": "Phase 2: City, Crystal Peak & Dream Nail",
+      "area": "Dirtmouth",
+      "category": "Charm",
+      "item": "Grimmchild (or Carefree Melody later)",
+      "value": 1.0,
+      "location": "Enter Grimm's big tent in Dirtmouth and talk to Troupe Master Grimm.",
+      "notes": "Counts as 1% immediately (swaps to Carefree Melody if you Banish in Phase 5—still 1%).",
+      "scene": "Grimm_Main_Tent",
+      "map": "dirtmouth",
+      "markerKind": "entrance",
+      "source": "Grimmchild",
+      "point": [
+        -2.6792,
+        6.91
+      ],
+      "id": "r083"
+    },
+    {
+      "step": 90,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "City of Tears",
+      "category": "Spell",
+      "item": "Shade Soul",
+      "value": 1.0,
+      "location": "Soul Sanctum locked door (use Elegant Key from Sly), defeat the Soul Warrior guarding it.",
+      "notes": "Upgrades Vengeful Spirit to Shade Soul—huge damage with Shaman Stone!",
+      "scene": "Ruins1_31b",
+      "map": "city-of-tears",
+      "markerKind": "item",
+      "source": "Shade_Soul",
+      "point": [
+        4.814,
+        0.2189
+      ],
+      "id": "r084"
+    },
+    {
+      "step": 91,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Royal Waterways",
+      "category": "Grub",
+      "item": "Grub #21 — Royal Waterways (Left of Bench Underwater)",
+      "value": 0.0,
+      "location": "Unlock Royal Waterways hatch in City of Tears with Simple Key #1. Just left of Waterways bench, drop into water and break right wall.",
+      "notes": "Quick grab right near the Waterways bench (21/46 Grubs).",
+      "scene": "Waterways_04",
+      "map": "royal-waterways",
+      "markerKind": "item",
+      "source": "Grub-Waterways_Main",
+      "point": [
+        3.5068,
+        -4.7382
+      ],
+      "id": "r085"
+    },
+    {
+      "step": 92,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Royal Waterways",
+      "category": "Boss",
+      "item": "Dung Defender",
+      "value": 1.0,
+      "location": "Head east through Royal Waterways to Dung Defender's arena.",
+      "notes": "Use Descending Dark when he dives underground to pop him out stunned! Drops Defender's Crest.",
+      "scene": "Waterways_05",
+      "map": "royal-waterways",
+      "markerKind": "room",
+      "source": "@Waterways_05",
+      "point": [
+        7.214,
+        -4.464
+      ],
+      "id": "r086"
+    },
+    {
+      "step": 93,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Royal Waterways",
+      "category": "Charm",
+      "item": "Defender's Crest",
+      "value": 1.0,
+      "location": "Dropped immediately by Dung Defender.",
+      "notes": "Flip the pump valve just right of his arena to drain the acid blocking Isma's Grove!",
+      "scene": "Waterways_05",
+      "map": "royal-waterways",
+      "markerKind": "item",
+      "source": "Defender's_Crest",
+      "point": [
+        7.5665,
+        -4.5114
+      ],
+      "id": "r087"
+    },
+    {
+      "step": 94,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Royal Waterways",
+      "category": "Mask Shard",
+      "item": "Mask Shard #10 (Royal Waterways NW)",
+      "value": 0.25,
+      "location": "Far-west Royal Waterways (just south of Cornifer—swim left under the ceiling passage).",
+      "notes": "Quick grab before heading to Flukemarm.",
+      "scene": "Waterways_04b",
+      "map": "royal-waterways",
+      "markerKind": "item",
+      "source": "Mask_Shard-Waterways",
+      "point": [
+        -0.4565,
+        -4.6727
+      ],
+      "id": "r088"
+    },
+    {
+      "step": 95,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Royal Waterways",
+      "category": "Charm",
+      "item": "Flukenest",
+      "value": 1.0,
+      "location": "Defeat Flukemarm in western Royal Waterways (break shaky floor south of main bench).",
+      "notes": "High-burst spell charm; easy fight with Shade Soul / Descending Dark.",
+      "scene": "Waterways_12",
+      "map": "royal-waterways",
+      "markerKind": "item",
+      "source": "Flukenest",
+      "point": [
+        2.2647,
+        -5.7154
+      ],
+      "id": "r089"
+    },
+    {
+      "step": 96,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Ancient Basin",
+      "category": "Prereq",
+      "item": "Pale Ore #1 (Ancient Basin)",
+      "value": 0.0,
+      "location": "Drop from Royal Waterways into Ancient Basin; head west of the Tram station and defeat two Lesser Mawleks.",
+      "notes": "Gives you 1 Pale Ore—upgrade to Channelled Nail on your next City of Tears stop!",
+      "scene": "Abyss_17",
+      "map": "ancient-basin",
+      "markerKind": "item",
+      "source": "Pale_Ore-Basin",
+      "point": [
+        1.5463,
+        -7.8391
+      ],
+      "id": "r090"
+    },
+    {
+      "step": 97,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Ancient Basin",
+      "category": "Grub",
+      "item": "Grub #22 — Ancient Basin (Tunnel SW of Tram)",
+      "value": 0.0,
+      "location": "In the same tunnel down-and-left of the Ancient Basin Tram stop (smash shaky floor with Desolate Dive near Lesser Mawleks).",
+      "notes": "Zero extra travel—right beside Pale Ore #1! (22/46 Grubs).",
+      "scene": "Abyss_17",
+      "map": "ancient-basin",
+      "markerKind": "item",
+      "source": "Grub-Basin_Requires_Dive",
+      "point": [
+        4.2502,
+        -8.0399
+      ],
+      "id": "r091"
+    },
+    {
+      "step": 98,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Ancient Basin",
+      "category": "Prereq",
+      "item": "Simple Key #2 (Ancient Basin)",
+      "value": 0.0,
+      "location": "Inside the dead Mawlurk corpse in the western Ancient Basin chamber (above Broken Vessel path).",
+      "notes": "Save this key for Godseeker in Junk Pit (or grab Pale Lurker's key later).",
+      "scene": "Abyss_20",
+      "map": "ancient-basin",
+      "markerKind": "item",
+      "source": "Simple_Key-Basin",
+      "point": [
+        -0.6391,
+        -10.0849
+      ],
+      "id": "r092"
+    },
+    {
+      "step": 99,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Ancient Basin",
+      "category": "Boss",
+      "item": "Broken Vessel",
+      "value": 1.0,
+      "location": "Western Ancient Basin (Crystal Heart across the spiked corridor). Defeat Broken Vessel.",
+      "notes": "Tip: Defender's Crest kills the floating infection balloons automatically!",
+      "scene": "Abyss_19",
+      "map": "ancient-basin",
+      "markerKind": "room",
+      "source": "@Abyss_19",
+      "point": [
+        -0.187,
+        -8.64
+      ],
+      "id": "r093"
+    },
+    {
+      "step": 100,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Ancient Basin",
+      "category": "Equipment",
+      "item": "Monarch Wings",
+      "value": 2.0,
+      "location": "Picked up directly left of Broken Vessel's arena.",
+      "notes": "Unlocks Double Jump! Now you can reach almost every corner of Hallownest.",
+      "scene": "Abyss_21",
+      "map": "ancient-basin",
+      "markerKind": "item",
+      "source": "Monarch_Wings",
+      "point": [
+        -2.8941,
+        -8.7651
+      ],
+      "id": "r094"
+    },
+    {
+      "step": 101,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Ancient Basin",
+      "category": "Grub",
+      "item": "Grub #23 — Ancient Basin (Passage Above Broken Vessel)",
+      "value": 0.0,
+      "location": "Top-left of the spiked passage just northeast of Broken Vessel's arena (use your brand-new Monarch Wings + Crystal Heart).",
+      "notes": "Both Ancient Basin Grubs done! (23/46 Grubs — unlocks Grubfriend & Hallownest Seal).",
+      "scene": "Abyss_19",
+      "map": "ancient-basin",
+      "markerKind": "item",
+      "source": "Grub-Basin_Requires_Wings",
+      "point": [
+        -0.1483,
+        -8.0137
+      ],
+      "id": "r095"
+    },
+    {
+      "step": 102,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "City of Tears",
+      "category": "Nail",
+      "item": "Channelled Nail (Upgrade 2)",
+      "value": 1.0,
+      "location": "Nailsmith in City of Tears (800 Geo + 1 Pale Ore).",
+      "notes": "Nail damage jumps from 9 -> 13. Huge midpoint power spike.",
+      "scene": "Room_nailsmith",
+      "map": "city-of-tears",
+      "markerKind": "entrance",
+      "source": "Nailsmith_Upgrade_2",
+      "point": [
+        0.0091,
+        -3.1712
+      ],
+      "id": "r096"
+    },
+    {
+      "step": 103,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "City of Tears",
+      "category": "Grub",
+      "item": "Grub #24 — City of Tears (Great Husk Sentry Room)",
+      "value": 0.0,
+      "location": "East City of Tears (access via Royal Waterways or Resting Grounds elevator): side room off the hall left of King's Station (locked in with Great Husk Sentry).",
+      "notes": "Use Shade Soul / Descending Dark on the Great Husk Sentry (24/46 Grubs).",
+      "scene": "Ruins_House_01",
+      "map": "city-of-tears",
+      "markerKind": "entrance",
+      "source": "Grub-City_of_Tears_Guarded",
+      "point": [
+        10.7444,
+        -3.4326
+      ],
+      "id": "r097"
+    },
+    {
+      "id": "stag-kings-station",
+      "step": 104,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "City of Tears",
+      "category": "Stag",
+      "item": "Stag Station — King's Station",
+      "value": 0.0,
+      "location": "King's Station. Pay the toll to open it.",
+      "notes": "Needed later for the Stag Nest.",
+      "scene": "Ruins2_08",
+      "map": "city-of-tears",
+      "markerKind": "item",
+      "source": "stag-kings-station",
+      "point": null
+    },
+    {
+      "step": 105,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "City of Tears",
+      "category": "Grub",
+      "item": "Grub #25 — City of Tears (Below-Right of King's Station)",
+      "value": 0.0,
+      "location": "Directly below and right of King's Station—swim through the hidden underwater gap in the wall (normal water, not acid).",
+      "notes": "4 of 5 City Grubs done (last one is in Watcher's Spire in Phase 5) (25/46 Grubs).",
+      "scene": "Ruins2_07",
+      "map": "city-of-tears",
+      "markerKind": "item",
+      "source": "Grub-King's_Station",
+      "point": [
+        13.6154,
+        -3.8291
+      ],
+      "id": "r098"
+    },
+    {
+      "step": 106,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "City of Tears",
+      "category": "Vessel Fragment",
+      "item": "Vessel Fragment #4 (Above King's Station)",
+      "value": 0.3333333333333333,
+      "location": "Room directly above King's Station behind the enemy arena gate.",
+      "notes": "Unlock King's Station Stag while here!",
+      "scene": "Ruins2_09",
+      "map": "city-of-tears",
+      "markerKind": "item",
+      "source": "Vessel_Fragment-City",
+      "point": [
+        12.606,
+        -1.372
+      ],
+      "id": "r099"
+    },
+    {
+      "step": 107,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Royal Waterways",
+      "category": "Equipment",
+      "item": "Isma's Tear",
+      "value": 2.0,
+      "location": "Isma's Grove (far-east Royal Waterways, reachable via Crystal Heart after flipping Dung Defender's valve).",
+      "notes": "Grants Acid immunity! Opens Fog Canyon / Teacher's Archives, Queen's Gardens shortcut, and Shape of Unn.",
+      "scene": "Waterways_13",
+      "map": "royal-waterways",
+      "markerKind": "item",
+      "source": "Isma's_Tear",
+      "point": [
+        11.7427,
+        -5.9875
+      ],
+      "id": "r100"
+    },
+    {
+      "step": 108,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Royal Waterways",
+      "category": "Grub",
+      "item": "Grub #26 — Royal Waterways (Isma's Grove)",
+      "value": 0.0,
+      "location": "Right inside Isma's Grove: from the spot where you pick up Isma's Tear, swim right through the acid and climb up.",
+      "notes": "Zero extra travel! (3rd Waterways Grub is entered from Kingdom's Edge in Phase 4) (26/46 Grubs).",
+      "scene": "Waterways_13",
+      "map": "royal-waterways",
+      "markerKind": "item",
+      "source": "Grub-Waterways_East",
+      "point": [
+        11.956,
+        -5.4681
+      ],
+      "id": "r101"
+    },
+    {
+      "step": 109,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Greenpath",
+      "category": "Charm",
+      "item": "Shape of Unn",
+      "value": 1.0,
+      "location": "Lake of Unn (southwest Greenpath)—swim far west across the acid with Isma's Tear.",
+      "notes": "Lets you move while healing; fun pickup on your Greenpath sweep.",
+      "scene": "Fungus1_Slug",
+      "map": "greenpath",
+      "markerKind": "item",
+      "source": "Shape_of_Unn",
+      "point": [
+        -18.1234,
+        4.4269
+      ],
+      "id": "r102"
+    },
+    {
+      "step": 110,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Greenpath",
+      "category": "Nail Art",
+      "item": "Great Slash",
+      "value": 1.0,
+      "location": "Nailmaster Sheo's hut in far-west Greenpath (platform across thorny corridor using Crystal Heart + Wings).",
+      "notes": "2 of 3 Nail Arts!",
+      "scene": "Room_nailmaster_02",
+      "map": "greenpath",
+      "markerKind": "entrance",
+      "source": "Great_Slash",
+      "point": [
+        -17.0533,
+        4.14
+      ],
+      "id": "r103"
+    },
+    {
+      "step": 111,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Greenpath",
+      "category": "Vessel Fragment",
+      "item": "Vessel Fragment #5 (Near Queen's Gardens)",
+      "value": 0.3333333333333333,
+      "location": "Southwest Greenpath, bottom room near the Queen's Gardens entrance (acid corridor).",
+      "notes": "Grab Grub #27 in the exact same room!",
+      "scene": "Fungus1_13",
+      "map": "greenpath",
+      "markerKind": "item",
+      "source": "Vessel_Fragment-Greenpath",
+      "point": [
+        -11.6448,
+        2.9351
+      ],
+      "id": "r104"
+    },
+    {
+      "step": 112,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Greenpath",
+      "category": "Grub",
+      "item": "Grub #27 — Greenpath (SW Acid Corridor)",
+      "value": 0.0,
+      "location": "Long acid corridor in southern Greenpath toward Queen's Gardens—same room as Vessel Fragment #5 (easy with Isma's Tear).",
+      "notes": "All 4 Greenpath Grubs complete! (27/46 Grubs).",
+      "scene": "Fungus1_13",
+      "map": "greenpath",
+      "markerKind": "item",
+      "source": "Grub-Greenpath_MMC",
+      "point": [
+        -11.0901,
+        2.7452
+      ],
+      "id": "r105"
+    },
+    {
+      "step": 113,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Greenpath",
+      "category": "Dreamer/Warrior",
+      "item": "No Eyes (Warrior Dream)",
+      "value": 1.0,
+      "location": "Stone Sanctuary in SE Greenpath (use Lumafly Lantern). Dream Nail her statue.",
+      "notes": "Rewards 200 Essence (400 total). Grab Mask Shard #11 right outside her room!",
+      "scene": "Fungus1_35",
+      "map": "greenpath",
+      "markerKind": "entrance",
+      "source": "Boss_Essence-No_Eyes",
+      "point": [
+        -5.4751,
+        3.1164
+      ],
+      "id": "r106"
+    },
+    {
+      "step": 114,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Greenpath",
+      "category": "Mask Shard",
+      "item": "Mask Shard #11 (Stone Sanctuary)",
+      "value": 0.25,
+      "location": "Small dark room northeast of No Eyes inside Stone Sanctuary.",
+      "notes": "Right next to No Eyes—zero extra travel.",
+      "scene": "Fungus1_36",
+      "map": "greenpath",
+      "markerKind": "entrance",
+      "source": "Mask_Shard-Stone_Sanctuary",
+      "point": [
+        -5.4751,
+        3.1164
+      ],
+      "id": "r107"
+    },
+    {
+      "step": 115,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Fog Canyon",
+      "category": "Spell",
+      "item": "Howling Wraiths",
+      "value": 1.0,
+      "location": "Overgrown Mound (west side of Fog Canyon, accessible via Greenpath/Queen's Station with Isma's Tear/Wings).",
+      "notes": "Needed so you can upgrade it to Abyss Shriek when you enter The Abyss!",
+      "scene": "Room_Fungus_Shaman",
+      "map": "fog-canyon",
+      "markerKind": "entrance",
+      "source": "Howling_Wraiths",
+      "point": [
+        -11.1442,
+        1.5325
+      ],
+      "id": "r108"
+    },
+    {
+      "step": 116,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Fungal Wastes",
+      "category": "Dreamer/Warrior",
+      "item": "Elder Hu (Warrior Dream)",
+      "value": 1.0,
+      "location": "East Fungal Wastes (above the City of Tears bridge approach). Dream Nail his grave.",
+      "notes": "Rewards 100 Essence (500 total—enough for Pale Ore #2 & Dream Wielder from Seer!).",
+      "scene": "Fungus2_32",
+      "map": "fungal-wastes",
+      "markerKind": "item",
+      "source": "Boss_Essence-Elder_Hu",
+      "point": [
+        0.63,
+        -0.1262
+      ],
+      "id": "r109"
+    },
+    {
+      "step": 117,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Resting Grounds",
+      "category": "Prereq",
+      "item": "Pale Ore #2 (Seer — 300 Essence)",
+      "value": 0.0,
+      "location": "Talk to the Seer in Resting Grounds once you have 300+ Essence.",
+      "notes": "You're at 500 Essence now—claim both Pale Ore #2 and Dream Wielder in one visit!",
+      "scene": "RestingGrounds_07",
+      "map": "resting-grounds",
+      "markerKind": "entrance",
+      "source": "Pale_Ore-Seer",
+      "point": [
+        12.0387,
+        5.3548
+      ],
+      "id": "r110"
+    },
+    {
+      "step": 118,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Resting Grounds",
+      "category": "Charm",
+      "item": "Dream Wielder",
+      "value": 1.0,
+      "location": "Talk to the Seer in Resting Grounds once you have 500+ Essence.",
+      "notes": "Super fast Dream Nail swings + double Soul—great for Colosseum & Pantheons.",
+      "scene": "RestingGrounds_07",
+      "map": "resting-grounds",
+      "markerKind": "entrance",
+      "source": "Dream_Wielder",
+      "point": [
+        12.0387,
+        5.3548
+      ],
+      "id": "r111"
+    },
+    {
+      "step": 119,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Crystal Peak",
+      "category": "Mask Shard",
+      "item": "Mask Shard #12 (Enraged Guardian)",
+      "value": 0.25,
+      "location": "Double-jump up through the ceiling above Crystal Guardian's bench in Crystal Peak and beat Enraged Guardian.",
+      "notes": "Completes your 3rd full Mask upgrade (8 Masks total)!",
+      "scene": "Mines_32",
+      "map": "crystal-peak",
+      "markerKind": "item",
+      "source": "Mask_Shard-Enraged_Guardian",
+      "point": [
+        6.2857,
+        8.6534
+      ],
+      "id": "r112"
+    },
+    {
+      "step": 120,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Crystal Peak",
+      "category": "Grub",
+      "item": "Grub #28 — Crystal Peak (Climb to Hallownest's Crown)",
+      "value": 0.0,
+      "location": "Far-east Crystal Peak, on the lower path during the climb up to Hallownest's Crown (Monarch Wings + Dash).",
+      "notes": "All 7 Crystal Peak Grubs complete! (28/46 Grubs).",
+      "scene": "Mines_24",
+      "map": "crystal-peak",
+      "markerKind": "item",
+      "source": "Grub-Hallownest_Crown",
+      "point": [
+        11.9153,
+        9.1405
+      ],
+      "id": "r113"
+    },
+    {
+      "step": 121,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Crystal Peak",
+      "category": "Prereq",
+      "item": "Pale Ore #3 (Hallownest's Crown)",
+      "value": 0.0,
+      "location": "Climb to the very top of Crystal Peak (Hallownest's Crown) with Monarch Wings + Crystal Heart.",
+      "notes": "Now you have 2 Pale Ore on hand—go forge the Coiled Nail!",
+      "scene": "Mines_34",
+      "map": "crystal-peak",
+      "markerKind": "item",
+      "source": "Pale_Ore-Crystal_Peak",
+      "point": [
+        9.3902,
+        12.5343
+      ],
+      "id": "r114"
+    },
+    {
+      "step": 122,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "City of Tears",
+      "category": "Nail",
+      "item": "Coiled Nail (Upgrade 3)",
+      "value": 1.0,
+      "location": "Nailsmith in City of Tears (2,000 Geo + 2 Pale Ore).",
+      "notes": "Nail damage jumps from 13 -> 17! Melts Deepnest, Kingdom's Edge, and Dreamers.",
+      "scene": "Room_nailsmith",
+      "map": "city-of-tears",
+      "markerKind": "entrance",
+      "source": "Nailsmith_Upgrade_3",
+      "point": [
+        0.0091,
+        -3.1712
+      ],
+      "id": "r115"
+    },
+    {
+      "step": 123,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Deepnest",
+      "category": "Mask Shard",
+      "item": "Mask Shard #13 (Fungal Core / Deepnest)",
+      "value": 0.25,
+      "location": "From Fungal Wastes near Mantis Village, use Monarch Wings to ascend Fungal Core, go left, and drop into Deepnest right onto the shard.",
+      "notes": "Clean entry into Deepnest without backtracking.",
+      "scene": "Fungus2_25",
+      "map": "deepnest",
+      "markerKind": "item",
+      "source": "Mask_Shard-Deepnest",
+      "point": [
+        -5.0986,
+        -4.956
+      ],
+      "id": "r116"
+    },
+    {
+      "step": 124,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Deepnest",
+      "category": "Grub",
+      "item": "Grub #29 — Deepnest (NE 4-Jar Room — 3 MIMICS!)",
+      "value": 0.0,
+      "location": "Hidden room in northeast Deepnest under Fungal Wastes (Mantis Claw). Four jars sit in a row—the 3rd jar from the left is the real Grub!",
+      "notes": "WATCH OUT: Jars 1, 2, and 4 are Mimics! Break only #3 from the left (29/46 Grubs).",
+      "scene": "Deepnest_36",
+      "map": "deepnest",
+      "markerKind": "item",
+      "source": "Grub-Deepnest_Mimic",
+      "point": [
+        -5.8952,
+        -2.926
+      ],
+      "id": "r117"
+    },
+    {
+      "step": 125,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Deepnest",
+      "category": "Prereq",
+      "item": "Tram Pass (Failed Tramway)",
+      "value": 0.0,
+      "location": "Northwestern Deepnest (Failed Tramway, above the Hot Spring bench).",
+      "notes": "Unlocks all Trams (Deepnest <-> Ancient Basin <-> Kingdom's Edge & Crossroads <-> Resting Grounds)!",
+      "scene": "Deepnest_26b",
+      "map": "deepnest",
+      "markerKind": "item",
+      "source": "Tram_Pass",
+      "point": [
+        -13.2694,
+        -3.9633
+      ],
+      "id": "r118"
+    },
+    {
+      "step": 126,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Deepnest",
+      "category": "Grub",
+      "item": "Grub #30 — Deepnest (Tall Room Up-Left of Hot Spring)",
+      "value": 0.0,
+      "location": "Up and left of the Deepnest Hot Spring bench, in the top-left corner of a tall vertical room (Super Dash left, climb, jump right).",
+      "notes": "Right next to the Hot Spring bench (30/46 Grubs).",
+      "scene": "Deepnest_03",
+      "map": "deepnest",
+      "markerKind": "item",
+      "source": "Grub-Deepnest_Spike",
+      "point": [
+        -9.1601,
+        -5.3741
+      ],
+      "id": "r119"
+    },
+    {
+      "step": 127,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Deepnest",
+      "category": "Grub",
+      "item": "Grub #31 — Deepnest (Below Path to Nosk)",
+      "value": 0.0,
+      "location": "Left of the Deepnest Hot Spring, just below the hidden wall path leading to Nosk (breakable wall, then drop down).",
+      "notes": "31/46 Grubs! Enough for Grubfather's Pale Ore #5 whenever you visit Crossroads!",
+      "scene": "Deepnest_31",
+      "map": "deepnest",
+      "markerKind": "item",
+      "source": "Grub-Deepnest_Nosk",
+      "point": [
+        -9.7931,
+        -7.3166
+      ],
+      "id": "r120"
+    },
+    {
+      "step": 128,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Deepnest",
+      "category": "Boss",
+      "item": "Nosk",
+      "value": 1.0,
+      "location": "Break hidden wall in the room west of Deepnest Hot Spring, follow your double into Nosk's lair.",
+      "notes": "Hide right against the left edge of the central raised platform to dodge most attacks safely!",
+      "scene": "Deepnest_32",
+      "map": "deepnest",
+      "markerKind": "room",
+      "source": "@Deepnest_32",
+      "point": [
+        -7.863,
+        -7.713
+      ],
+      "id": "r121"
+    },
+    {
+      "step": 129,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Deepnest",
+      "category": "Prereq",
+      "item": "Pale Ore #4 (Nosk's Lair)",
+      "value": 0.0,
+      "location": "Room directly past Nosk's boss arena in Deepnest.",
+      "notes": "1 of the 3 Pale Ore needed for Pure Nail.",
+      "scene": "Deepnest_32",
+      "map": "deepnest",
+      "markerKind": "item",
+      "source": "Pale_Ore-Nosk",
+      "point": [
+        -6.5928,
+        -7.8781
+      ],
+      "id": "r122"
+    },
+    {
+      "step": 130,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Deepnest",
+      "category": "Dreamer/Warrior",
+      "item": "Galien (Warrior Dream)",
+      "value": 1.0,
+      "location": "West Deepnest, in the glowing mushroom cave below the Failed Tramway. Dream Nail Galien's husk.",
+      "notes": "Rewards 200 Essence (700 total—unlocks Seer's Vessel Fragment!).",
+      "scene": "Deepnest_40",
+      "map": "deepnest",
+      "markerKind": "item",
+      "source": "Boss_Essence-Galien",
+      "point": [
+        -12.2106,
+        -4.9718
+      ],
+      "id": "r123"
+    },
+    {
+      "step": 131,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Deepnest",
+      "category": "Charm",
+      "item": "Weaversong",
+      "value": 1.0,
+      "location": "Weaver's Den (hidden wall above the long corridor leading to Distant Village).",
+      "notes": "Grab Grub #32 right outside Weaver's Den!",
+      "scene": "Deepnest_45_v02",
+      "map": "deepnest",
+      "markerKind": "entrance",
+      "source": "Weaversong",
+      "point": [
+        -12.1932,
+        -6.0765
+      ],
+      "id": "r124"
+    },
+    {
+      "step": 132,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Deepnest",
+      "category": "Grub",
+      "item": "Grub #32 — Deepnest (Right of Weavers' Den)",
+      "value": 0.0,
+      "location": "In the Whispering Root room just right of Weavers' Den (watch for Stalking Devout).",
+      "notes": "Right outside Weavers' Den (32/46 Grubs).",
+      "scene": "Deepnest_39",
+      "map": "deepnest",
+      "markerKind": "item",
+      "source": "Grub-Dark_Deepnest",
+      "point": [
+        -13.5036,
+        -5.9508
+      ],
+      "id": "r125"
+    },
+    {
+      "step": 133,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Deepnest",
+      "category": "Grub",
+      "item": "Grub #33 — Deepnest (Inside Beast's Den)",
+      "value": 0.0,
+      "location": "Inside Beast's Den on the path to Herrah (hidden breakable wall/floor section while climbing out).",
+      "notes": "All 5 Deepnest Grubs complete! Grab BEFORE leaving Beast's Den (33/46 Grubs).",
+      "scene": "Deepnest_Spider_Town",
+      "map": "deepnest",
+      "markerKind": "entrance",
+      "source": "Grub-Beast's_Den",
+      "point": [
+        -18.8355,
+        -5.0329
+      ],
+      "id": "r126"
+    },
+    {
+      "id": "stag-distant-village",
+      "step": 134,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "Deepnest",
+      "category": "Stag",
+      "item": "Stag Station — Distant Village",
+      "value": 0.0,
+      "location": "Distant Village Stag Station in Deepnest. Pay the toll to open it.",
+      "notes": "Needed later for the Stag Nest.",
+      "scene": "Deepnest_09",
+      "map": "deepnest",
+      "markerKind": "item",
+      "source": "stag-distant-village",
+      "point": null
+    },
+    {
+      "step": 135,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Deepnest",
+      "category": "Dreamer/Warrior",
+      "item": "Herrah the Beast (Dreamer #1)",
+      "value": 1.0,
+      "location": "Distant Village (far-west Deepnest). Sit on the trap bench -> escape Beast's Den -> Dream Nail Herrah.",
+      "notes": "No boss fight! Unlock Distant Village Stag Station right outside.",
+      "scene": "Deepnest_Spider_Town",
+      "map": "deepnest",
+      "markerKind": "entrance",
+      "source": "Herrah",
+      "point": [
+        -18.8355,
+        -5.0329
+      ],
+      "id": "r127"
+    },
+    {
+      "step": 136,
+      "phase": "Phase 3: Mid-Game Mobility & Deepnest",
+      "area": "Deepnest",
+      "category": "Vessel Fragment",
+      "item": "Vessel Fragment #6 (Working Tram)",
+      "value": 0.3333333333333333,
+      "location": "Eastern Deepnest, room directly above the Working Tram (cross the Garpede corridor).",
+      "notes": "Completes your 2nd extra Soul Vessel! Take the Working Tram east to Kingdom's Edge.",
+      "scene": "Deepnest_38",
+      "map": "deepnest",
+      "markerKind": "item",
+      "source": "Vessel_Fragment-Deepnest",
+      "point": [
+        -4.1175,
+        -6.3478
+      ],
+      "id": "r128"
+    },
+    {
+      "step": 137,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "Kingdom's Edge",
+      "category": "Nail Art",
+      "item": "Dash Slash",
+      "value": 1.0,
+      "location": "Nailmaster Oro's hut in far-southeast Kingdom's Edge (costs 800 Geo).",
+      "notes": "3 of 3 Nail Arts! Now Sly will give you Nailmaster's Glory in Dirtmouth.",
+      "scene": "Room_nailmaster_03",
+      "map": "kingdoms-edge",
+      "markerKind": "entrance",
+      "source": "Dash_Slash",
+      "point": [
+        20.9866,
+        -5.0078
+      ],
+      "id": "r129"
+    },
+    {
+      "step": 138,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "Kingdom's Edge",
+      "category": "Charm",
+      "item": "Quick Slash",
+      "value": 1.0,
+      "location": "Far east Kingdom's Edge, past Oro's hut, break the floor next to his training dummy with Desolate Dive. Drop a few levels, loop up the west end of that lower section, and take the small wall tunnel to the anvil in front of the Ancient Nailsmith corpse.",
+      "notes": "Top-3 charm in the entire game—insane DPS paired with Fragile/Unbreakable Strength!",
+      "scene": "Deepnest_East_14b",
+      "map": "kingdoms-edge",
+      "markerKind": "item",
+      "source": "Quick_Slash",
+      "point": [
+        19.9901,
+        -5.4615
+      ],
+      "id": "r130"
+    },
+    {
+      "step": 139,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "Kingdom's Edge",
+      "category": "Grub",
+      "item": "Grub #34 — Kingdom's Edge (Below Oro's Training Dummy)",
+      "value": 0.0,
+      "location": "Same lower tunnels reached through the breakable floor by Oro's training dummy, past his hut. The Grub is past a Great Hopper.",
+      "notes": "Right next to Quick Slash! (34/46 Grubs).",
+      "scene": "Deepnest_East_14",
+      "map": "kingdoms-edge",
+      "markerKind": "item",
+      "source": "Grub-Kingdom's_Edge_Oro",
+      "point": [
+        21.9112,
+        -5.9177
+      ],
+      "id": "r131"
+    },
+    {
+      "step": 140,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "Royal Waterways",
+      "category": "Grub",
+      "item": "Grub #35 — Royal Waterways (Acid Tunnel From Kingdom's Edge)",
+      "value": 0.0,
+      "location": "Narrow acid tunnel above Isma's Grove, ONLY entered from west Kingdom's Edge—Crystal Heart halfway, cancel, and double-jump up.",
+      "notes": "All 3 Royal Waterways Grubs complete! (35/46 Grubs).",
+      "scene": "Waterways_14",
+      "map": "royal-waterways",
+      "markerKind": "item",
+      "source": "Grub-Waterways_Requires_Tram",
+      "point": [
+        11.83,
+        -4.2108
+      ],
+      "id": "r132"
+    },
+    {
+      "step": 141,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "Kingdom's Edge",
+      "category": "Grub",
+      "item": "Grub #36 — Kingdom's Edge (Under Camp Bench)",
+      "value": 0.0,
+      "location": "Upper Kingdom's Edge cliffs, directly under the camp bench—breakable wall on the right (spikes & Primal Aspids).",
+      "notes": "Both Kingdom's Edge Grubs complete! (36/46 Grubs).",
+      "scene": "Deepnest_East_11",
+      "map": "kingdoms-edge",
+      "markerKind": "item",
+      "source": "Grub-Kingdom's_Edge_Camp",
+      "point": [
+        17.8467,
+        -3.6078
+      ],
+      "id": "r133"
+    },
+    {
+      "step": 142,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "Dirtmouth",
+      "category": "Charm",
+      "item": "Nailmaster's Glory",
+      "value": 1.0,
+      "location": "Speak to Sly in his back room in Dirtmouth after learning all 3 Nail Arts.",
+      "notes": "Speeds up Nail Art charge—amazing for Trial of the Fool and Pantheons.",
+      "scene": "Room_Sly_Storeroom",
+      "map": "dirtmouth",
+      "markerKind": "entrance",
+      "source": "Nailmaster's_Glory",
+      "point": [
+        -2.0881,
+        6.9044
+      ],
+      "id": "r134"
+    },
+    {
+      "step": 143,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "Kingdom's Edge",
+      "category": "Boss",
+      "item": "Hornet Sentinel (Cast-Off Shell)",
+      "value": 1.0,
+      "location": "Upper-east Kingdom's Edge (near the snowy Cast-Off Shell). Defeat Hornet's rematch.",
+      "notes": "Equip Quick Slash + Fragile Strength + Stalwart Shell/Quick Focus to breeze through her.",
+      "scene": "Deepnest_East_Hornet",
+      "map": "kingdoms-edge",
+      "markerKind": "room",
+      "source": "@Deepnest_East_Hornet",
+      "point": [
+        21.351,
+        -3.213
+      ],
+      "id": "r135"
+    },
+    {
+      "step": 144,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "Kingdom's Edge",
+      "category": "Equipment",
+      "item": "King's Brand",
+      "value": 2.0,
+      "location": "Inside the Cast-Off Shell directly past Hornet Sentinel.",
+      "notes": "Unlocks the sealed Abyss door at the bottom of Ancient Basin!",
+      "scene": "Room_Wyrm",
+      "map": "kingdoms-edge",
+      "markerKind": "entrance",
+      "source": "King's_Brand",
+      "point": [
+        21.0678,
+        -3.9483
+      ],
+      "id": "r136"
+    },
+    {
+      "step": 145,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "Ancient Basin",
+      "category": "Vessel Fragment",
+      "item": "Vessel Fragment #7 (Ancient Basin Fountain)",
+      "value": 0.3333333333333333,
+      "location": "Drop 3,000 Geo into the King's fountain just east of the Ancient Basin bench.",
+      "notes": "Do this whenever you're flush with Geo (before or after Colosseum).",
+      "scene": "Abyss_04",
+      "map": "ancient-basin",
+      "markerKind": "item",
+      "source": "Vessel_Fragment-Basin",
+      "point": [
+        5.645,
+        -7.9993
+      ],
+      "id": "r137"
+    },
+    {
+      "step": 146,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "The Abyss",
+      "category": "Charm",
+      "item": "Lifeblood Core",
+      "value": 1.0,
+      "location": "West wall of The Abyss—open the blue Lifeblood door by having 14+ Lifeblood masks (equip Joni's Blessing + Lifeblood Heart + Fragile Heart at bench).",
+      "notes": "Grab BEFORE Shade Cloak so you don't have to climb back down The Abyss twice!",
+      "scene": "Abyss_08",
+      "map": "the-abyss",
+      "markerKind": "item",
+      "source": "Lifeblood_Core",
+      "point": [
+        3.5242,
+        -12.4697
+      ],
+      "id": "r138"
+    },
+    {
+      "step": 147,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "The Abyss",
+      "category": "Spell",
+      "item": "Abyss Shriek",
+      "value": 1.0,
+      "location": "Southwest Abyss shrine—stand on the stone pedestal and cast Howling Wraiths.",
+      "notes": "Highest burst-damage spell in Hollow Knight (120 dmg with Shaman Stone)!",
+      "scene": "Abyss_12",
+      "map": "the-abyss",
+      "markerKind": "item",
+      "source": "Abyss_Shriek",
+      "point": [
+        2.0255,
+        -13.9174
+      ],
+      "id": "r139"
+    },
+    {
+      "step": 148,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "The Abyss",
+      "category": "Equipment",
+      "item": "Shade Cloak",
+      "value": 2.0,
+      "location": "Far-east cavern of The Abyss (climb lighthouse to turn off Void tendrils, dash right into the black pool).",
+      "notes": "Unlocks Shadow Dash (dash through enemies & Shade Gates)! Final Equipment upgrade (14/14%).",
+      "scene": "Abyss_10",
+      "map": "the-abyss",
+      "markerKind": "item",
+      "source": "Shade_Cloak",
+      "point": [
+        14.162,
+        -13.6937
+      ],
+      "id": "r140"
+    },
+    {
+      "step": 149,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "Deepnest",
+      "category": "Charm",
+      "item": "Sharp Shadow",
+      "value": 1.0,
+      "location": "Behind the Shade Gate southeast of Deepnest Hot Spring (just take Tram back from Basin).",
+      "notes": "Extends Shadow Dash distance and deals nail damage through enemies.",
+      "scene": "Deepnest_44",
+      "map": "deepnest",
+      "markerKind": "item",
+      "source": "Sharp_Shadow",
+      "point": [
+        -5.2302,
+        -8.2633
+      ],
+      "id": "r141"
+    },
+    {
+      "step": 150,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "The Hive",
+      "category": "Grub",
+      "item": "Grub #37 — The Hive (Top-Left Pocket via Kingdom's Edge Floor)",
+      "value": 0.0,
+      "location": "Cut-off pocket at the top-left of The Hive: smash the shaky floor at the bottom of Kingdom's Edge with Desolate Dive (cannot be reached from main Hive).",
+      "notes": "Grab right before entering main Hive via the Tram breakable wall (37/46 Grubs).",
+      "scene": "Hive_03",
+      "map": "the-hive",
+      "markerKind": "item",
+      "source": "Grub-Hive_External",
+      "point": [
+        13.4409,
+        -5.436
+      ],
+      "id": "r142"
+    },
+    {
+      "step": 151,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "The Hive",
+      "category": "Boss",
+      "item": "Hive Knight",
+      "value": 1.0,
+      "location": "Enter The Hive via breakable wall in SE Kingdom's Edge (near Tram station). Defeat Hive Knight.",
+      "notes": "Quick Slash + Shade Cloak trivializes his lunges. Unlocks Hiveblood right past him.",
+      "scene": "Hive_05",
+      "map": "the-hive",
+      "markerKind": "room",
+      "source": "@Hive_05",
+      "point": [
+        18.2031,
+        -6.1982
+      ],
+      "id": "r143"
+    },
+    {
+      "step": 152,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "The Hive",
+      "category": "Charm",
+      "item": "Hiveblood",
+      "value": 1.0,
+      "location": "Room directly east of Hive Knight's arena.",
+      "notes": "Regenerates your last lost mask automatically—makes White Palace virtually impossible to die in!",
+      "scene": "Hive_05",
+      "map": "the-hive",
+      "markerKind": "item",
+      "source": "Hiveblood",
+      "point": [
+        17.933,
+        -6.4366
+      ],
+      "id": "r144"
+    },
+    {
+      "step": 153,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "The Hive",
+      "category": "Mask Shard",
+      "item": "Mask Shard #14 (The Hive)",
+      "value": 0.25,
+      "location": "West of Hive Knight's arena—lure a big charging Hive Guardian to smash the breakable left wall.",
+      "notes": "Your nail cannot break this wall—must bait the big bee into charging it.",
+      "scene": "Hive_04",
+      "map": "the-hive",
+      "markerKind": "item",
+      "source": "Mask_Shard-Hive",
+      "point": [
+        16.7386,
+        -5.7079
+      ],
+      "id": "r145"
+    },
+    {
+      "step": 154,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "The Hive",
+      "category": "Grub",
+      "item": "Grub #38 — The Hive (Big Shaft Before Hive Knight)",
+      "value": 0.0,
+      "location": "Same big shaft room as Hive Mask Shard #14: stay at the top-right, Crystal Heart left, and Monarch Wings up through the ceiling gap.",
+      "notes": "Both Hive Grubs complete! (38/46 Grubs — unlocks King's Idol at Grubfather).",
+      "scene": "Hive_04",
+      "map": "the-hive",
+      "markerKind": "item",
+      "source": "Grub-Hive_Internal",
+      "point": [
+        17.3943,
+        -5.5076
+      ],
+      "id": "r146"
+    },
+    {
+      "step": 155,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "Kingdom's Edge",
+      "category": "Dreamer/Warrior",
+      "item": "Markoth (Warrior Dream)",
+      "value": 1.0,
+      "location": "Eastern Kingdom's Edge (dash through the Shade Gate using your new Shade Cloak). Dream Nail Markoth.",
+      "notes": "Right next to Kingdom's Edge / The Hive! Rewards 250 Essence (950 total; 1,100 after Marmu).",
+      "scene": "Deepnest_East_10",
+      "map": "kingdoms-edge",
+      "markerKind": "item",
+      "source": "Boss_Essence-Markoth",
+      "point": [
+        19.0976,
+        -4.4371
+      ],
+      "id": "r147"
+    },
+    {
+      "id": "stag-queens-gardens",
+      "step": 156,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "Queen's Gardens",
+      "category": "Stag",
+      "item": "Stag Station — Queen's Gardens",
+      "value": 0.0,
+      "location": "Queen's Gardens Stag Station. Pay the toll to open it.",
+      "notes": "Needed later for the Stag Nest.",
+      "scene": "Fungus3_40",
+      "map": "queens-gardens",
+      "markerKind": "item",
+      "source": "stag-queens-gardens",
+      "point": null
+    },
+    {
+      "step": 157,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "Queen's Gardens",
+      "category": "Dreamer/Warrior",
+      "item": "Marmu (Warrior Dream)",
+      "value": 1.0,
+      "location": "Queen's Gardens, west of the Stag Station. Dream Nail Marmu's grave.",
+      "notes": "Stand still and upslash her like a volleyball! Rewards 150 Essence (1,100 total with all 7 Warriors!).",
+      "scene": "Fungus3_40",
+      "map": "queens-gardens",
+      "markerKind": "item",
+      "source": "Boss_Essence-Marmu",
+      "point": [
+        -15.1644,
+        -0.2144
+      ],
+      "id": "r148"
+    },
+    {
+      "step": 158,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "Queen's Gardens",
+      "category": "Grub",
+      "item": "Grub #39 — Queen's Gardens (Directly Under Stag Station)",
+      "value": 0.0,
+      "location": "Directly under the Queen's Gardens Stag Station: go right, drop down, then back left through hidden thorny passage.",
+      "notes": "Quick grab right below the Stag bench (39/46 Grubs).",
+      "scene": "Fungus3_10",
+      "map": "queens-gardens",
+      "markerKind": "item",
+      "source": "Grub-Queen's_Gardens_Stag",
+      "point": [
+        -13.6787,
+        -0.4172
+      ],
+      "id": "r149"
+    },
+    {
+      "step": 159,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "Queen's Gardens",
+      "category": "Grub",
+      "item": "Grub #40 — Queen's Gardens (Top Near Greenpath Shortcut)",
+      "value": 0.0,
+      "location": "Very top of Queen's Gardens near the Greenpath shortcut—chain Crystal Heart + Monarch Wings over thorns.",
+      "notes": "2 of 3 Queen's Gardens Grubs (40/46 Grubs).",
+      "scene": "Fungus3_22",
+      "map": "queens-gardens",
+      "markerKind": "item",
+      "source": "Grub-Queen's_Gardens_Top",
+      "point": [
+        -13.4626,
+        3.3365
+      ],
+      "id": "r150"
+    },
+    {
+      "step": 160,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "Queen's Gardens",
+      "category": "Prereq",
+      "item": "Love Key",
+      "value": 0.0,
+      "location": "Southeast Queen's Gardens, on a Husk corpse above the path to the Fungal Wastes. Guarded by Mantis Traitors; requires Isma's Tear.",
+      "notes": "Unlocks the Tower of Love in Kingdom's Edge / City of Tears border for The Collector!",
+      "scene": "Fungus3_39",
+      "map": "queens-gardens",
+      "markerKind": "item",
+      "source": "Love_Key",
+      "point": [
+        -8.4918,
+        -1.2691
+      ],
+      "id": "r151"
+    },
+    {
+      "step": 161,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "Queen's Gardens",
+      "category": "Boss",
+      "item": "Traitor Lord",
+      "value": 1.0,
+      "location": "Far-northwest Queen's Gardens (past the Shade Gate). Defeat Traitor Lord.",
+      "notes": "Stay close and Shade Cloak through every lunge/dive—he rarely uses shockwaves up close.",
+      "scene": "Fungus3_23",
+      "map": "queens-gardens",
+      "markerKind": "room",
+      "source": "@Fungus3_23",
+      "point": [
+        -14.787,
+        1.926
+      ],
+      "id": "r152"
+    },
+    {
+      "step": 162,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "Queen's Gardens",
+      "category": "Grub",
+      "item": "Grub #41 — Queen's Gardens (Left of White Lady's Door)",
+      "value": 0.0,
+      "location": "Far-northwest Queen's Gardens, left of the White Lady's cocoon (climb past thorns with Mantis Claw).",
+      "notes": "All 3 Queen's Gardens Grubs complete! (41/46 Grubs).",
+      "scene": "Fungus3_48",
+      "map": "queens-gardens",
+      "markerKind": "item",
+      "source": "Grub-Queen's_Gardens_Marmu",
+      "point": [
+        -17.0238,
+        2.0103
+      ],
+      "id": "r153"
+    },
+    {
+      "step": 163,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "Queen's Gardens",
+      "category": "Prereq",
+      "item": "White Fragment #1 (White Lady)",
+      "value": 0.0,
+      "location": "Speak to the White Lady in the cocoon directly past Traitor Lord.",
+      "notes": "First half of Kingsoul (second half is in White Palace at 1,800 Essence).",
+      "scene": "Room_Queen",
+      "map": "queens-gardens",
+      "markerKind": "entrance",
+      "source": "Queen_Fragment",
+      "point": [
+        -16.6306,
+        1.9947
+      ],
+      "id": "r154"
+    },
+    {
+      "id": "stag-hidden-station",
+      "step": 164,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "Ancient Basin",
+      "category": "Stag",
+      "item": "Stag Station — Hidden Station",
+      "value": 0.0,
+      "location": "Palace Grounds on the east side of Ancient Basin. Needs Monarch Wings. Go east to the dead end and break the wall near the two Royal Retainer corpses.",
+      "notes": "The Last Stag does not know this station until the bell is rung. Needed for the Stag Nest.",
+      "scene": "Abyss_22",
+      "map": "ancient-basin",
+      "markerKind": "item",
+      "source": "stag-hidden-station",
+      "point": null
+    },
+    {
+      "step": 165,
+      "phase": "Phase 4: Kingdom's Edge, Abyss & Gardens",
+      "area": "Howling Cliffs",
+      "category": "Vessel Fragment",
+      "item": "Vessel Fragment #8 (Stag Nest)",
+      "value": 0.3333333333333333,
+      "location": "Stag Nest, reached by riding the Last Stag after every Stag Station is open, including Hidden Station. Take the Vessel Fragment.",
+      "notes": "Requires Dirtmouth, Crossroads, Greenpath, Queen's Station, City Storerooms, King's Station, Resting Grounds, Distant Village, Queen's Gardens, and Hidden Station.",
+      "scene": "Cliffs_03",
+      "map": "howling-cliffs",
+      "markerKind": "entrance",
+      "source": "Vessel_Fragment-Stag_Nest",
+      "point": [
+        -10.0986,
+        9.7954
+      ],
+      "id": "r155"
+    },
+    {
+      "step": 166,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "Fog Canyon",
+      "category": "Grub",
+      "item": "Grub #42 — Fog Canyon (Left of Teacher's Archives)",
+      "value": 0.0,
+      "location": "Across the gap directly left of Teacher's Archives entrance—Crystal Heart straight into the fake wall.",
+      "notes": "Only Grub in Fog Canyon! Zero extra travel on the way to Uumuu (42/46 Grubs).",
+      "scene": "Fungus3_47",
+      "map": "fog-canyon",
+      "markerKind": "item",
+      "source": "Grub-Fog_Canyon",
+      "point": [
+        -6.7569,
+        1.3683
+      ],
+      "id": "r156"
+    },
+    {
+      "step": 167,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "Fog Canyon",
+      "category": "Boss",
+      "item": "Uumuu",
+      "value": 1.0,
+      "location": "Teacher's Archives (central Fog Canyon, pass Shade Gate or acid swim). Defeat Uumuu with Quirrel's help.",
+      "notes": "Wait for Quirrel to slice Uumuu open, then blast with Abyss Shriek / Quick Slash.",
+      "scene": "Fungus3_archive_02",
+      "map": "fog-canyon",
+      "markerKind": "entrance",
+      "source": "@Fungus3_archive_02",
+      "point": [
+        -6.1268,
+        1.1981
+      ],
+      "id": "r157"
+    },
+    {
+      "step": 168,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "Fog Canyon",
+      "category": "Dreamer/Warrior",
+      "item": "Monomon the Teacher (Dreamer #2)",
+      "value": 1.0,
+      "location": "Directly past Uumuu inside Teacher's Archives. Dream Nail Monomon.",
+      "notes": "2 of 3 Dreamers done!",
+      "scene": "Fungus3_archive_02",
+      "map": "fog-canyon",
+      "markerKind": "entrance",
+      "source": "Monomon",
+      "point": [
+        -6.1268,
+        1.1981
+      ],
+      "id": "r158"
+    },
+    {
+      "step": 169,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "City of Tears",
+      "category": "Grub",
+      "item": "Grub #43 — City of Tears (Watcher's Spire)",
+      "value": 0.0,
+      "location": "Halfway up Watcher's Spire on the left side (guarded by a Lance Sentry) on your way up to Watcher Knights.",
+      "notes": "All 5 City of Tears Grubs complete! (43/46 Grubs).",
+      "scene": "Ruins2_03",
+      "map": "city-of-tears",
+      "markerKind": "item",
+      "source": "Grub-Watcher's_Spire",
+      "point": [
+        7.6717,
+        -0.9658
+      ],
+      "id": "r159"
+    },
+    {
+      "step": 170,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "City of Tears",
+      "category": "Boss",
+      "item": "Watcher Knights",
+      "value": 1.0,
+      "location": "Top of Watcher's Spire (east City of Tears). Tip: break hidden ceiling wall before arena to drop chandelier and permanently kill 1 Knight!",
+      "notes": "Quick Slash + Fragile Strength + Shade Cloak + Descending Dark shreds them.",
+      "scene": "Ruins2_03",
+      "map": "city-of-tears",
+      "markerKind": "room",
+      "source": "@Ruins2_03",
+      "point": [
+        7.966,
+        -0.762
+      ],
+      "id": "r160"
+    },
+    {
+      "step": 171,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "City of Tears",
+      "category": "Dreamer/Warrior",
+      "item": "Lurien the Watcher (Dreamer #3)",
+      "value": 1.0,
+      "location": "Directly past Watcher Knights at the top of Watcher's Spire. Dream Nail Lurien.",
+      "notes": "All 3 Dreamers done—Black Egg Temple is now open (save finale for after 112%).",
+      "scene": "Ruins2_Watcher_Room",
+      "map": "city-of-tears",
+      "markerKind": "item",
+      "source": "Lurien",
+      "point": [
+        8.3955,
+        2.173
+      ],
+      "id": "r161"
+    },
+    {
+      "step": 172,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "City of Tears",
+      "category": "Boss",
+      "item": "The Collector",
+      "value": 1.0,
+      "location": "Unlock the Tower of Love (east of King's Station / Kingdom's Edge border) using the Love Key. Defeat The Collector.",
+      "notes": "Unlocks the Collector's Map + the final 3 Grubs right upstairs!",
+      "scene": "Ruins2_11",
+      "map": "city-of-tears",
+      "markerKind": "item",
+      "source": "Collector's_Map",
+      "point": [
+        13.5614,
+        -1.5187
+      ],
+      "id": "r162"
+    },
+    {
+      "step": 173,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "Tower of Love",
+      "category": "Grub",
+      "item": "Grub #44 — Tower of Love (Jar 1 of 3)",
+      "value": 0.0,
+      "location": "Room directly above The Collector's boss arena at the top of the Tower of Love.",
+      "notes": "44/46 Grubs!",
+      "scene": "Ruins2_11",
+      "map": "city-of-tears",
+      "markerKind": "item",
+      "source": "Grub-Collector_1",
+      "point": [
+        14.2956,
+        -1.5177
+      ],
+      "id": "r163"
+    },
+    {
+      "step": 174,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "Tower of Love",
+      "category": "Grub",
+      "item": "Grub #45 — Tower of Love (Jar 2 of 3)",
+      "value": 0.0,
+      "location": "Room directly above The Collector's boss arena at the top of the Tower of Love.",
+      "notes": "45/46 Grubs!",
+      "scene": "Ruins2_11",
+      "map": "city-of-tears",
+      "markerKind": "item",
+      "source": "Grub-Collector_2",
+      "point": [
+        14.1365,
+        -1.5177
+      ],
+      "id": "r164"
+    },
+    {
+      "step": 175,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "Tower of Love",
+      "category": "Grub",
+      "item": "Grub #46 — Tower of Love (Jar 3 of 3)",
+      "value": 0.0,
+      "location": "Room directly above The Collector's boss arena at the top of the Tower of Love.",
+      "notes": "ALL 46/46 GRUBS RESCUED! Zero end-game Grub backtracking needed!",
+      "scene": "Ruins2_11",
+      "map": "city-of-tears",
+      "markerKind": "item",
+      "source": "Grub-Collector_3",
+      "point": [
+        13.8362,
+        -1.5177
+      ],
+      "id": "r165"
+    },
+    {
+      "step": 176,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "Forgotten Crossroads",
+      "category": "Prereq",
+      "item": "Pale Ore #5 (Grubfather — 31 Grubs)",
+      "value": 0.0,
+      "location": "Visit Grubfather in northwest Forgotten Crossroads. The Pale Ore reward is given at 31 rescued Grubs.",
+      "notes": "Single trip claims Pale Ore #5, King's Idol, ~5,000+ Geo, AND Grubberfly's Elegy!",
+      "scene": "Crossroads_38",
+      "map": "forgotten-crossroads",
+      "markerKind": "item",
+      "source": "Pale_Ore-Grubs",
+      "point": [
+        -2.988,
+        6.3248
+      ],
+      "id": "r166"
+    },
+    {
+      "step": 177,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "Forgotten Crossroads",
+      "category": "Charm",
+      "item": "Grubberfly's Elegy",
+      "value": 1.0,
+      "location": "Final reward from Grubfather in NW Forgotten Crossroads for rescuing all 46 Grubs.",
+      "notes": "Also unlocks Metamorphosis achievement!",
+      "scene": "Crossroads_38",
+      "map": "forgotten-crossroads",
+      "markerKind": "item",
+      "source": "Grubberfly's_Elegy",
+      "point": [
+        -3.0823,
+        6.3248
+      ],
+      "id": "r167"
+    },
+    {
+      "step": 178,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "Kingdom's Edge",
+      "category": "Colosseum",
+      "item": "Trial of the Warrior (Colosseum 1)",
+      "value": 1.0,
+      "location": "Colosseum of Fools at the top of Kingdom's Edge (100 Geo entry).",
+      "notes": "Rewards a Charm Notch! Also grab Pale Lurker's Simple Key behind the breakable wall right of the arena benches if desired.",
+      "scene": "Room_Colosseum_Bronze",
+      "map": "kingdoms-edge",
+      "markerKind": "entrance",
+      "source": "@Room_Colosseum_Bronze",
+      "point": [
+        14.4506,
+        0.7768
+      ],
+      "id": "r168"
+    },
+    {
+      "step": 179,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "Kingdom's Edge",
+      "category": "Colosseum",
+      "item": "Trial of the Conqueror (Colosseum 2)",
+      "value": 1.0,
+      "location": "Colosseum of Fools (450 Geo entry).",
+      "notes": "Rewards Pale Ore #6! You now have all 3 Pale Ore needed for the Pure Nail!",
+      "scene": "Room_Colosseum_Silver",
+      "map": "kingdoms-edge",
+      "markerKind": "entrance",
+      "source": "@Room_Colosseum_Silver",
+      "point": [
+        14.4506,
+        0.7768
+      ],
+      "id": "r169"
+    },
+    {
+      "step": 180,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "City of Tears",
+      "category": "Nail",
+      "item": "Pure Nail (Upgrade 4)",
+      "value": 1.0,
+      "location": "Nailsmith in City of Tears (4,000 Geo + 3 Pale Ore).",
+      "notes": "Max nail damage (21)! Everything from here—Trial of the Fool, Dream Bosses, Grimm, Godhome—is much easier.",
+      "scene": "Room_nailsmith",
+      "map": "city-of-tears",
+      "markerKind": "entrance",
+      "source": "Nailsmith_Upgrade_4",
+      "point": [
+        0.0091,
+        -3.1712
+      ],
+      "id": "r170"
+    },
+    {
+      "step": 181,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "Kingdom's Edge",
+      "category": "Colosseum",
+      "item": "Trial of the Fool (Colosseum 3)",
+      "value": 1.0,
+      "location": "Colosseum of Fools (800 Geo entry).",
+      "notes": "Tip: Equip Nailmaster's Glory + Great Slash to one-shot Primal Aspids & Soul Twisters during the floorless section!",
+      "scene": "Room_Colosseum_Gold",
+      "map": "kingdoms-edge",
+      "markerKind": "entrance",
+      "source": "@Room_Colosseum_Gold",
+      "point": [
+        14.4506,
+        0.7768
+      ],
+      "id": "r171"
+    },
+    {
+      "step": 182,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "Ancient Basin",
+      "category": "Prereq",
+      "item": "Dream Boss: Lost Kin (+400 Essence)",
+      "value": 0.0,
+      "location": "Dream Nail Broken Vessel's corpse in Ancient Basin.",
+      "notes": "1,100 (Warriors) + 400 = 1,500 Essence! Defender's Crest again deletes all balloons.",
+      "scene": "Abyss_19",
+      "map": "ancient-basin",
+      "markerKind": "item",
+      "source": "Boss_Essence-Lost_Kin",
+      "point": [
+        -1.0594,
+        -8.9462
+      ],
+      "id": "r172"
+    },
+    {
+      "step": 183,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "City of Tears",
+      "category": "Prereq",
+      "item": "Dream Boss: Soul Tyrant (+300 Essence)",
+      "value": 0.0,
+      "location": "Dream Nail Soul Master's corpse in Soul Sanctum.",
+      "notes": "1,500 + 300 = 1,800 Essence! Enough to Awaken the Dream Nail right now!",
+      "scene": "Ruins1_24",
+      "map": "city-of-tears",
+      "markerKind": "item",
+      "source": "Boss_Essence-Soul_Tyrant",
+      "point": [
+        4.5444,
+        0.675
+      ],
+      "id": "r173"
+    },
+    {
+      "step": 184,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "Resting Grounds",
+      "category": "Vessel Fragment",
+      "item": "Vessel Fragment #9 (Seer — 700 Essence)",
+      "value": 0.3333333333333333,
+      "location": "Claim from Seer in Resting Grounds (unlocked at 700 Essence).",
+      "notes": "Completes your 3rd & final extra Soul Vessel! Also unlocks Dreamgate at 900 Essence!",
+      "scene": "RestingGrounds_07",
+      "map": "resting-grounds",
+      "markerKind": "entrance",
+      "source": "Vessel_Fragment-Seer",
+      "point": [
+        12.0387,
+        5.3548
+      ],
+      "id": "r174"
+    },
+    {
+      "step": 185,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "Resting Grounds",
+      "category": "Mask Shard",
+      "item": "Mask Shard #15 (Seer — 1,500 Essence)",
+      "value": 0.25,
+      "location": "Claim from Seer in Resting Grounds (unlocked at 1,500 Essence).",
+      "notes": "Claim alongside Vessel Fragment #9 and Awakened Dream Nail in one trip!",
+      "scene": "RestingGrounds_07",
+      "map": "resting-grounds",
+      "markerKind": "entrance",
+      "source": "Mask_Shard-Seer",
+      "point": [
+        12.0387,
+        5.3548
+      ],
+      "id": "r175"
+    },
+    {
+      "step": 186,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "Resting Grounds",
+      "category": "Dream Nail",
+      "item": "Awaken Dream Nail (1,800 Essence)",
+      "value": 1.0,
+      "location": "Talk to the Seer in Resting Grounds at 1,800+ Essence.",
+      "notes": "Allows you to Dream Nail the White Armour corpse in Palace Grounds to enter White Palace!",
+      "scene": "RestingGrounds_07",
+      "map": "resting-grounds",
+      "markerKind": "entrance",
+      "source": "Awoken_Dream_Nail",
+      "point": [
+        12.0387,
+        5.3548
+      ],
+      "id": "r176"
+    },
+    {
+      "step": 187,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "Forgotten Crossroads",
+      "category": "Prereq",
+      "item": "Dream Boss: Failed Champion (+300 Essence)",
+      "value": 0.0,
+      "location": "Break hidden upper wall right above False Knight's arena; Dream Nail his maggot corpse.",
+      "notes": "1,800 + 300 = 2,100 Essence. Dream Nail him during staggers for infinite Soul!",
+      "scene": "Crossroads_10",
+      "map": "forgotten-crossroads",
+      "markerKind": "item",
+      "source": "Boss_Essence-Failed_Champion",
+      "point": [
+        -0.6546,
+        5.2836
+      ],
+      "id": "r177"
+    },
+    {
+      "step": 188,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "Royal Waterways",
+      "category": "Prereq",
+      "item": "Dream Boss: White Defender (+300 Essence)",
+      "value": 0.0,
+      "location": "Use Descending Dark on the floor directly beneath the valve room right of Dung Defender; Dream Nail him.",
+      "notes": "2,100 + 300 = 2,400 Essence! (Alternatively, Grey Prince Zote or a few Whispering Roots also reach 2,400).",
+      "scene": "Waterways_15",
+      "map": "royal-waterways",
+      "markerKind": "item",
+      "source": "Boss_Essence-White_Defender",
+      "point": [
+        7.5316,
+        -4.9402
+      ],
+      "id": "r178"
+    },
+    {
+      "step": 189,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "Resting Grounds",
+      "category": "Dream Nail",
+      "item": "Hear Seer's Final Words (2,400 Essence)",
+      "value": 1.0,
+      "location": "Talk to the Seer in Resting Grounds at 2,400+ Essence to trigger her Ascension.",
+      "notes": "Final Dream Nail completion % (3/3%)!",
+      "scene": "RestingGrounds_07",
+      "map": "resting-grounds",
+      "markerKind": "entrance",
+      "source": "@RestingGrounds_07",
+      "point": [
+        12.0387,
+        5.3548
+      ],
+      "id": "r179"
+    },
+    {
+      "step": 190,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "Resting Grounds",
+      "category": "Mask Shard",
+      "item": "Mask Shard #16 (Delicate Flower Quest)",
+      "value": 0.25,
+      "location": "Grey Mourner's house is hidden in east Resting Grounds. Break the ceiling above the chest with Desolate Dive. Carry the Delicate Flower to the grave in Queen's Gardens without taking damage or using the Stagways or Dreamgate.",
+      "notes": "PRO TIP: Walk the exact route from Queen's Gardens back to Grey Mourner killing big enemies WITHOUT sitting on a bench—they won't respawn! Place a Dreamgate outside Grey Mourner to retry instantly. Completes 9th Mask!",
+      "scene": "Room_Mansion",
+      "map": "resting-grounds",
+      "markerKind": "entrance",
+      "source": "Mask_Shard-Grey_Mourner",
+      "point": [
+        14.5135,
+        3.9354
+      ],
+      "id": "r180"
+    },
+    {
+      "step": 191,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "Ancient Basin",
+      "category": "Prereq",
+      "item": "White Palace -> Kingsoul",
+      "value": 0.0,
+      "location": "Dream Nail the Kingsmould corpse in Palace Grounds (east Ancient Basin) with Awakened Dream Nail. Clear White Palace to claim White Fragment #2.",
+      "notes": "Equip Hiveblood + Grubsong + Deep Focus—you literally cannot die! (Path of Pain is OPTIONAL, 0%). Combines with White Lady's fragment into Kingsoul.",
+      "scene": "White_Palace_09",
+      "map": "white-palace",
+      "markerKind": "area",
+      "source": "King_Fragment",
+      "point": null,
+      "id": "r181"
+    },
+    {
+      "step": 192,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "The Abyss",
+      "category": "Charm",
+      "item": "Void Heart (replaces Kingsoul)",
+      "value": 1.0,
+      "location": "Equip Kingsoul and drop to the very bottom of The Abyss—the floor opens to Birthplace. Climb out and Dream Nail your reflection.",
+      "notes": "Kingsoul/Void Heart share 1 charm slot (1%). Void Heart costs 0 notches and unlocks true endings + Godhome P5.",
+      "scene": "Abyss_15",
+      "map": "the-abyss",
+      "markerKind": "entrance",
+      "source": "Void_Heart",
+      "point": [
+        4.4902,
+        -13.932
+      ],
+      "id": "r182"
+    },
+    {
+      "step": 193,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "Dirtmouth",
+      "category": "Boss",
+      "item": "Troupe Master Grimm",
+      "value": 1.0,
+      "location": "Equip Grimmchild, collect 3 Novice flames (marked on map) -> talk to Grimm -> collect 3 Master flames -> defeat Grimm in his Dirtmouth tent.",
+      "notes": "Use Dreamgate right outside Grimm's tent to warp back instantly after each flame! Also gives a Charm Notch.",
+      "scene": "Grimm_Main_Tent",
+      "map": "dirtmouth",
+      "markerKind": "entrance",
+      "source": "@Grimm_Main_Tent",
+      "point": [
+        -2.6792,
+        6.91
+      ],
+      "id": "r183"
+    },
+    {
+      "step": 194,
+      "phase": "Phase 5: Essence, Dreamers, Colosseum & Grimm",
+      "area": "Dirtmouth",
+      "category": "Dreamer/Warrior",
+      "item": "Nightmare King Grimm (OR Banish the Troupe)",
+      "value": 1.0,
+      "location": "Option A (Ritual): Collect 3 Nightmare flames, then Dream Nail sleeping Grimm in his tent and defeat NKG. Option B (Banishment): Meet Brumm in Distant Village (Deepnest), then destroy the Nightmare Lantern in Howling Cliffs.",
+      "notes": "BOTH options award the exact same 1%! If you want Unbreakable Strength/Heart/Greed from Divine, buy them BEFORE banishing (Divine leaves if you banish).",
+      "scene": "Grimm_Main_Tent",
+      "map": "dirtmouth",
+      "markerKind": "entrance",
+      "source": "@Grimm_Main_Tent",
+      "point": [
+        -2.6792,
+        6.91
+      ],
+      "id": "r184"
+    },
+    {
+      "step": 195,
+      "phase": "Phase 6: Godhome & Finale",
+      "area": "Royal Waterways",
+      "category": "Godhome",
+      "item": "Find Godhome (Junk Pit)",
+      "value": 1.0,
+      "location": "Enter Junk Pit (break wall left of Flukemarm / western Royal Waterways), unlock Godseeker's cocoon with a Simple Key, and Dream Nail Godseeker.",
+      "notes": "Awards 1% upon entering Godhome! Note: Fragile charms NEVER break inside Godhome.",
+      "scene": "GG_Waterways",
+      "map": "royal-waterways",
+      "markerKind": "item",
+      "source": "Godtuner",
+      "point": [
+        -0.9661,
+        -6.2459
+      ],
+      "id": "r185"
+    },
+    {
+      "step": 196,
+      "phase": "Phase 6: Godhome & Finale",
+      "area": "Godhome",
+      "category": "Godhome",
+      "item": "Pantheon of the Master (P1)",
+      "value": 1.0,
+      "location": "Godhome Atrium—1st door on the left. 10-boss rush ending with Brothers Oro & Mato.",
+      "notes": "Practice any tricky boss in the Hall of Gods downstairs before running the Pantheon!",
+      "scene": "GG_Atrium",
+      "map": "godhome",
+      "markerKind": "area",
+      "source": "@GG_Atrium",
+      "point": null,
+      "id": "r186"
+    },
+    {
+      "step": 197,
+      "phase": "Phase 6: Godhome & Finale",
+      "area": "Godhome",
+      "category": "Godhome",
+      "item": "Pantheon of the Artist (P2)",
+      "value": 1.0,
+      "location": "Godhome Atrium—2nd door. 10-boss rush ending with Paintmaster Sheo.",
+      "notes": "Recommended build: Unbreakable/Fragile Strength + Quick Slash + Shaman Stone + Longnail/Heart.",
+      "scene": "GG_Atrium",
+      "map": "godhome",
+      "markerKind": "area",
+      "source": "@GG_Atrium",
+      "point": null,
+      "id": "r187"
+    },
+    {
+      "step": 198,
+      "phase": "Phase 6: Godhome & Finale",
+      "area": "Godhome",
+      "category": "Godhome",
+      "item": "Pantheon of the Sage (P3)",
+      "value": 1.0,
+      "location": "Godhome Atrium—3rd door. 10-boss rush ending with Great Nailsage Sly.",
+      "notes": "Practice Sly in Hall of Gods—stay patient and punish the end of his spin/great slash.",
+      "scene": "GG_Atrium",
+      "map": "godhome",
+      "markerKind": "area",
+      "source": "@GG_Atrium",
+      "point": null,
+      "id": "r188"
+    },
+    {
+      "step": 199,
+      "phase": "Phase 6: Godhome & Finale",
+      "area": "Godhome",
+      "category": "Godhome",
+      "item": "Pantheon of the Knight (P4)",
+      "value": 1.0,
+      "location": "Godhome Atrium—4th door (unlocks after P1–P3). 10-boss rush ending with Pure Vessel.",
+      "notes": "Final 1% for 112%! Practice Pure Vessel in Hall of Gods until you can consistently shadow-dash/jump through his attacks. (Pantheon 5 is 0% / NOT required for 112%!)",
+      "scene": "GG_Atrium",
+      "map": "godhome",
+      "markerKind": "area",
+      "source": "@GG_Atrium",
+      "point": null,
+      "id": "r189"
+    },
+    {
+      "step": 200,
+      "phase": "Phase 6: Godhome & Finale",
+      "area": "Forgotten Crossroads",
+      "category": "Prereq",
+      "item": "Beat Final Boss at Black Egg Temple (Pure Completion!)",
+      "value": 0.0,
+      "location": "Return to Black Egg Temple in Forgotten Crossroads and finish the game (defeat The Hollow Knight or The Radiance) AFTER reaching 112%.",
+      "notes": "The 'Pure Completion' achievement/trophy only pops when you view an ending credits screen at 112%!",
+      "scene": "Room_Final_Boss_Atrium",
+      "map": "forgotten-crossroads",
+      "markerKind": "entrance",
+      "source": "@Room_Final_Boss_Atrium",
+      "point": [
+        0.3695,
+        6.4139
+      ],
+      "id": "r190"
+    }
+  ]
+}

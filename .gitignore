@@ -1,0 +1,30 @@
+## Build
+bin/
+obj/
+dist/
+HKManaged/
+.hk-cache/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.idea/
+
+## Game / API binaries — never commit
+**/Assembly-CSharp.dll
+**/Assembly-CSharp-firstpass.dll
+**/MMHOOK_*.dll
+**/UnityEngine*.dll
+**/PlayMaker.dll
+**/Newtonsoft.Json.dll
+**/*.pdb
+
+## OS
+.DS_Store
+Thumbs.db
+
+## Local secrets
+*.GlobalSettings.json
+live_room.json
+config.json

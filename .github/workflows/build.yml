@@ -1,0 +1,104 @@
+name: Build
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*.*.*", "v*.*.*.*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check room paths
+        run: python3 tools/test_room_paths.py
+
+      - name: Check route drawings
+        run: python3 tools/render_route_checks.py
+
+      - name: Check save conditions
+        run: |
+          python3 tools/test_save_conditions.py tools/fixtures/user2-2240.json
+          python3 tools/test_save_conditions.py tools/fixtures/user2-1020.json
+          python3 tools/test_save_conditions.py tools/fixtures/user2-2348.json
+          python3 tools/test_save_conditions.py tools/fixtures/user2-2351.json
+          python3 tools/test_save_conditions.py tools/fixtures/user2-0620.json
+
+      - name: Cache Hollow Knight reference zips
+        uses: actions/cache@v4
+        with:
+          path: .hk-cache
+          key: hk-refs-1.5.78.11833-api77-github-v2
+          restore-keys: |
+            hk-refs-1.5.78.11833-api77-github-
+
+      - name: Fetch Hollow Knight references
+        run: bash scripts/fetch-hk-refs.sh
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Check every step is reachable
+        run: dotnet run --project tools/RouteReachability/RouteReachability.csproj -c Release
+
+      - name: Replay save fixtures
+        run: |
+          python3 -m pip install cryptography
+          python3 tools/run_layer1.py
+          python3 tools/test_ability_routes.py
+          dotnet run --project tools/WalkMachineTest/WalkMachineTest.csproj -c Release
+
+      - name: Restore
+        run: dotnet restore CompletionistsCompass/CompletionistsCompass.csproj
+
+      - name: Build
+        run: dotnet build CompletionistsCompass/CompletionistsCompass.csproj -c Release -p:HollowKnightRefs=${{ github.workspace }}/HKManaged -p:ExportDir=${{ github.workspace }}/dist
+
+      - name: Check assembly references
+        run: python3 tools/check_assembly_refs.py CompletionistsCompass/bin/Release/CompletionistsCompass.dll
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: CompletionistsCompass
+          path: dist/CompletionistsCompass
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download package
+        uses: actions/download-artifact@v4
+        with:
+          name: CompletionistsCompass
+          path: dist/CompletionistsCompass
+
+      - name: Read SHA256
+        id: hash
+        run: |
+          sha=$(tr -d '[:space:]' < dist/CompletionistsCompass/SHA.txt)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "SHA256: $sha"
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/CompletionistsCompass/CompletionistsCompass.zip
+            dist/CompletionistsCompass/SHA.txt
+          body: |
+            Completionist's Compass ${{ github.ref_name }}
+
+            SHA256: ${{ steps.hash.outputs.sha }}
+
+            Lumafly / modlinks should point at `CompletionistsCompass.zip` and use the SHA256 above.

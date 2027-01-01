@@ -1,0 +1,11 @@
+{
+  "slot": 4,
+  "resultsDir": "compass-test-results",
+  "timeoutSeconds": 180,
+  "allowSave": false,
+  "screenshot": true,
+  "steps": [
+    { "action": "waitLoad", "waitSeconds": 3 },
+    { "action": "record", "label": "after-load", "waitSeconds": 1 }
+  ]
+}
