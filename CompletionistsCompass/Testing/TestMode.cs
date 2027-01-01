@@ -455,6 +455,9 @@ namespace CompletionistsCompass
             foreach (var item in breakables) names.Add(item.name);
             var actions = IntraScenePath.Plan(RouteCatalog.CanonicalScene(scene), step.Step, names);
             Log("Intra-scene path " + string.Join(",", actions.ToArray()));
+            RoomNav.Invalidate();
+            RoomNav.Rebuild();
+            Log("Nav graph nodes " + RoomNav.NodeCount);
             Vector3 start = HeroController.instance != null ? HeroController.instance.transform.position : Vector3.zero;
             float lastProgress = Time.realtimeSinceStartup;
             Vector3 lastPos = start;
@@ -478,14 +481,16 @@ namespace CompletionistsCompass
                     nextShot = Time.realtimeSinceStartup + 5f;
                 }
                 Transform shiny = FindNamed(new[] { "Shiny Item" });
+                Vector3 goal = shiny != null ? shiny.position : pos + Vector3.right * 8f;
                 if (shiny != null && Vector3.Distance(pos, shiny.position) <= 1.2f)
                 {
                     rooms.Add(RoomResult(scene, path.Count > 1, false, path, stuck, diverged, "reached shiny"));
                     yield break;
                 }
-                Breakable wall = NextBreakable(pos, shiny != null ? shiny.position : pos + Vector3.right * 8f);
-                bool breaking = wall != null && StillBlocking(wall) && pos.x < wall.transform.position.x + 0.4f;
-                string nextAction = breaking ? "break-wall" : "walk";
+                Breakable wall = NextBreakable(pos, goal);
+                bool breaking = wall != null && StillBlocking(wall) && Mathf.Abs(wall.transform.position.x - pos.x) < 6f
+                    && ((goal.x >= pos.x && pos.x < wall.transform.position.x + 0.4f) || (goal.x < pos.x && pos.x > wall.transform.position.x - 0.4f));
+                string nextAction = breaking ? "break-wall" : RoomNav.FollowAction;
                 if (nextAction != action)
                 {
                     action = nextAction;
@@ -503,7 +508,8 @@ namespace CompletionistsCompass
                         Log("Replan " + replans + " after break attempt on " + wall.name);
                         breakStarted = Time.realtimeSinceStartup;
                         action = "";
-                        if (replans > 4)
+                        RoomNav.Invalidate();
+                        if (replans > 6)
                         {
                             rooms.Add(RoomResult(scene, false, true, path, stuck, diverged, "breakable did not break"));
                             yield break;
@@ -512,7 +518,7 @@ namespace CompletionistsCompass
                         continue;
                     }
                     float dx = wall.transform.position.x - pos.x;
-                    if (Mathf.Abs(dx) > 1.4f) Steer(hero, wall.transform.position);
+                    if (Mathf.Abs(dx) > 1.4f) RoomNav.Follow(hero, wall.transform.position);
                     else
                     {
                         Face(hero, dx);
@@ -526,27 +532,55 @@ namespace CompletionistsCompass
                     lastProgress = Time.realtimeSinceStartup;
                     lastPos = pos;
                 }
-                else if (Time.realtimeSinceStartup - lastProgress > 4f)
+                else if (Time.realtimeSinceStartup - lastProgress > 8f)
                 {
                     var dump = DumpNearby(pos, 4f);
-                    stuck.Add(new JObject { ["scene"] = scene, ["x"] = pos.x, ["y"] = pos.y, ["nearby"] = dump });
-                    Log("Stuck dump " + dump.Count + " objects near " + pos.x.ToString("0.00") + "," + pos.y.ToString("0.00"));
+                    bool towardRight = goal.x >= pos.x;
+                    var kind = RoomNav.Classify(pos, towardRight);
+                    stuck.Add(new JObject
+                    {
+                        ["scene"] = scene,
+                        ["x"] = pos.x,
+                        ["y"] = pos.y,
+                        ["terrain"] = kind.ToString(),
+                        ["nearby"] = dump
+                    });
+                    Log("Stuck dump " + dump.Count + " objects near " + pos.x.ToString("0.00") + "," + pos.y.ToString("0.00") + " terrain " + kind);
                     Capture(Path.Combine(_plan.ResultsDir, "walk-" + scene + "-stuck.png"));
                     replans++;
-                    string retry = RetryAction(replans);
-                    Log("Replan " + replans + " action " + retry + " from x=" + pos.x.ToString("0.00"));
-                    yield return BreakAhead(hero, retry);
+                    Transform breakable = FindBreakableAhead(pos, 2.5f);
+                    if (breakable != null)
+                    {
+                        Log("Replan " + replans + " action break-swing from x=" + pos.x.ToString("0.00"));
+                        yield return BreakAhead(hero, "break-swing");
+                    }
+                    else
+                    {
+                        string retry = TerrainRetry(kind, replans);
+                        Log("Replan " + replans + " action " + retry + " from x=" + pos.x.ToString("0.00"));
+                        yield return RecoverTerrain(hero, goal, kind);
+                    }
                     lastProgress = Time.realtimeSinceStartup;
                     lastPos = hero.transform.position;
-                    action = retry;
-                    if (replans > 4 && (hero.transform.position - pos).sqrMagnitude < 0.25f)
+                    action = "";
+                    RoomNav.Invalidate();
+                    RoomNav.Rebuild();
+                    if (replans > 6 && (hero.transform.position - pos).sqrMagnitude < 0.25f)
                     {
                         rooms.Add(RoomResult(scene, false, true, path, stuck, diverged, "stuck in room"));
                         yield break;
                     }
                     continue;
                 }
-                SteerKingsPass(hero, shiny);
+                Transform spike = FindNamed(new[] { "Spike" });
+                if (spike != null && spike.position.x > pos.x - 0.4f && spike.position.x < pos.x + 3f)
+                {
+                    SteerKingsPass(hero, shiny);
+                }
+                else
+                {
+                    RoomNav.Follow(hero, goal);
+                }
                 yield return null;
             }
             rooms.Add(RoomResult(scene, false, true, path, stuck, diverged, "in-room walk timed out"));
@@ -637,12 +671,76 @@ namespace CompletionistsCompass
             return false;
         }
 
-        private static string RetryAction(int replan)
+        private static string TerrainRetry(TerrainKind kind, int replan)
         {
-            if (replan <= 2) return "break-swing";
-            if (replan == 3) return "jump-attack";
-            if (replan == 4) return "up-attack";
-            return "down-attack";
+            if (kind == TerrainKind.Ceiling) return replan % 2 == 0 ? "ceiling-drop" : "ceiling-back-jump";
+            if (kind == TerrainKind.Ledge) return "ledge-drop";
+            if (kind == TerrainKind.Wall) return "wall-reroute";
+            return "jump-arc";
+        }
+
+        private IEnumerator RecoverTerrain(HeroController hero, Vector3 goal, TerrainKind kind)
+        {
+            if (hero == null) yield break;
+            bool towardRight = goal.x >= hero.transform.position.x;
+            var handler = InputHandler.Instance;
+            if (kind == TerrainKind.Ceiling)
+            {
+                float startX = hero.transform.position.x;
+                float until = Time.realtimeSinceStartup + 1.1f;
+                while (Time.realtimeSinceStartup < until && hero != null)
+                {
+                    if (handler != null && handler.inputActions != null)
+                    {
+                        Hold(handler.inputActions.attack, false);
+                        Hold(handler.inputActions.jump, false);
+                        Hold(handler.inputActions.right, !towardRight);
+                        Hold(handler.inputActions.left, towardRight);
+                    }
+                    if (Mathf.Abs(hero.transform.position.x - startX) >= 2.2f && !RoomNav.CeilingAbove(hero.transform.position)) break;
+                    yield return null;
+                }
+                bool drop = RoomNav.FloorAheadLower(hero.transform.position, towardRight);
+                float jumpUntil = Time.realtimeSinceStartup + (drop ? 0.7f : 0.85f);
+                while (Time.realtimeSinceStartup < jumpUntil && hero != null)
+                {
+                    if (handler != null && handler.inputActions != null)
+                    {
+                        Hold(handler.inputActions.attack, false);
+                        Hold(handler.inputActions.right, towardRight);
+                        Hold(handler.inputActions.left, !towardRight);
+                        Hold(handler.inputActions.jump, !drop && !RoomNav.CeilingAbove(hero.transform.position));
+                        Hold(handler.inputActions.down, drop);
+                    }
+                    yield return null;
+                }
+                yield break;
+            }
+            if (kind == TerrainKind.Ledge)
+            {
+                float until = Time.realtimeSinceStartup + 0.9f;
+                bool jump = RoomNav.JumpArcClear(hero.transform.position, goal);
+                while (Time.realtimeSinceStartup < until && hero != null)
+                {
+                    if (handler != null && handler.inputActions != null)
+                    {
+                        Hold(handler.inputActions.attack, false);
+                        Hold(handler.inputActions.right, towardRight);
+                        Hold(handler.inputActions.left, !towardRight);
+                        Hold(handler.inputActions.jump, jump && !RoomNav.CeilingAbove(hero.transform.position));
+                    }
+                    yield return null;
+                }
+                yield break;
+            }
+            RoomNav.Invalidate();
+            RoomNav.Rebuild();
+            float rerouteUntil = Time.realtimeSinceStartup + 1.4f;
+            while (Time.realtimeSinceStartup < rerouteUntil && hero != null)
+            {
+                RoomNav.Follow(hero, goal);
+                yield return null;
+            }
         }
 
         private IEnumerator BreakAhead(HeroController hero, string retry)
@@ -710,9 +808,11 @@ namespace CompletionistsCompass
             var dump = new JArray();
             var all = UnityEngine.Object.FindObjectsOfType<Transform>();
             if (all == null) return dump;
+            Transform heroRoot = HeroController.instance != null ? HeroController.instance.transform : null;
             foreach (var item in all)
             {
                 if (item == null || Vector3.Distance(from, item.position) > range) continue;
+                if (heroRoot != null && (item == heroRoot || item.IsChildOf(heroRoot))) continue;
                 var components = new JArray();
                 foreach (var component in item.GetComponents<Component>())
                 {
@@ -802,6 +902,8 @@ namespace CompletionistsCompass
             Vector3 lastPos = Vector3.zero;
             int recovery = 0;
             float recoveryUntil = 0f;
+            RoomNav.Invalidate();
+            RoomNav.Rebuild();
 
             while (Time.realtimeSinceStartup < deadline)
             {
@@ -819,6 +921,8 @@ namespace CompletionistsCompass
                     tracked = canonical;
                     recovery = 0;
                     lastProgress = Time.realtimeSinceStartup;
+                    RoomNav.Invalidate();
+                    RoomNav.Rebuild();
                 }
 
                 if (!string.IsNullOrEmpty(current) && enteredShot != current)
@@ -854,13 +958,17 @@ namespace CompletionistsCompass
                 }
                 else if (Time.realtimeSinceStartup - lastProgress > 9f)
                 {
+                    var dump = DumpNearby(pos, 4f);
+                    var kind = RoomNav.Classify(pos, true);
                     stuck.Add(new JObject
                     {
                         ["scene"] = current,
                         ["x"] = pos.x,
                         ["y"] = pos.y,
                         ["segment"] = machine.NextRoom,
-                        ["recovery"] = machine.Recoveries + 1
+                        ["recovery"] = machine.Recoveries + 1,
+                        ["terrain"] = kind.ToString(),
+                        ["nearby"] = dump
                     });
                     Log("Stuck in " + current + " at " + pos.x.ToString("0.0") + "," + pos.y.ToString("0.0") + " toward " + machine.NextRoom);
                     Capture(Path.Combine(_plan.ResultsDir, "walk-" + current + "-stuck.png"));
@@ -894,8 +1002,22 @@ namespace CompletionistsCompass
                     goal = pos + Vector3.right;
                 }
                 goal = VerticalWaypoint(pos, goal);
-                if (Time.realtimeSinceStartup < recoveryUntil) SteerRecovery(hero, goal, recovery);
-                else Steer(hero, goal);
+                Breakable blocker = NextBreakable(pos, goal);
+                if (blocker != null && StillBlocking(blocker) && Mathf.Abs(blocker.transform.position.x - pos.x) < 2.2f)
+                {
+                    Face(hero, blocker.transform.position.x - pos.x);
+                    PulseAttack(null, AttackDirection.normal);
+                }
+                else if (Time.realtimeSinceStartup < recoveryUntil)
+                {
+                    var kind = RoomNav.Classify(pos, goal.x >= pos.x);
+                    if (kind == TerrainKind.Ceiling || kind == TerrainKind.Wall || kind == TerrainKind.Ledge)
+                    {
+                        RoomNav.Follow(hero, goal);
+                    }
+                    else SteerRecovery(hero, goal, recovery);
+                }
+                else RoomNav.Follow(hero, goal);
 
                 if (MapOverlay.RoutePoints().Count > 1)
                 {
@@ -1088,7 +1210,9 @@ namespace CompletionistsCompass
             Hold(actions.right, right);
             Hold(actions.left, left);
             Hold(actions.down, down);
-            Hold(actions.jump, up || BlockedAhead(hero.transform.position, right));
+            bool jump = up || BlockedAhead(hero.transform.position, right);
+            if (jump && RoomNav.CeilingAbove(hero.transform.position)) jump = false;
+            Hold(actions.jump, jump);
             if (up && PlayerData.instance != null && PlayerData.instance.hasWalljump)
             {
                 Hold(actions.jump, (Time.frameCount / 8) % 2 == 0);
