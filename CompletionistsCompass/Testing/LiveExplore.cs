@@ -24,6 +24,21 @@ namespace CompletionistsCompass
             public string[] Moves;
         }
 
+        private sealed class PlatformSurface
+        {
+            public string Name;
+            public float Top;
+            public float MinX;
+            public float MaxX;
+            public float CenterX;
+        }
+
+        private sealed class PlatformAttempt
+        {
+            public bool Landed;
+            public string Blocker = "";
+        }
+
         private IEnumerator Explore(TestStep step)
         {
             if (!HeroReady())
@@ -43,9 +58,12 @@ namespace CompletionistsCompass
             var blocked = new JArray();
             var peaks = new JArray();
             var doors = new JArray();
+            var platforms = new JArray();
             var seen = new HashSet<string>();
             var jumped = new HashSet<string>();
+            var platformTried = new HashSet<string>();
             var frontier = new List<ExploreSpot>();
+            bool pocketDead = false;
             Vector2 start = hero.transform.position;
             RememberSpot(frontier, seen, reached, start);
             float deadline = Time.realtimeSinceStartup + Mathf.Max(60f, step.MaxSeconds);
@@ -63,7 +81,7 @@ namespace CompletionistsCompass
                     Log("explore spots=" + reached.Count + " frontier=" + frontier.Count
                         + " pos=" + hero.transform.position.x.ToString("0.00") + "," + hero.transform.position.y.ToString("0.00")
                         + " action=" + action);
-                    WriteExplore(resultsDir, reached, blocked, peaks, doors);
+                    WriteExplore(resultsDir, reached, blocked, peaks, doors, platforms);
                     nextLog = Time.realtimeSinceStartup + 4f;
                 }
                 if (Time.realtimeSinceStartup >= nextShot)
@@ -73,7 +91,7 @@ namespace CompletionistsCompass
                     nextShot = Time.realtimeSinceStartup + 30f;
                 }
 
-                ExploreSpot spot = NearestChest(frontier);
+                ExploreSpot spot = BestFrontier(frontier, pocketDead);
                 action = "goto";
                 yield return NavigateExplore(hero, spot.Pos, blocked);
                 if (Vector2.Distance(hero.transform.position, spot.Pos) > 2.4f)
@@ -114,6 +132,48 @@ namespace CompletionistsCompass
                     continue;
                 }
 
+                string coarse = Mathf.RoundToInt(spot.Pos.x / 3f) + ":" + Mathf.RoundToInt(spot.Pos.y);
+                if (platformTried.Add(coarse))
+                {
+                    List<PlatformSurface> surfaces = FindPlatforms(hero);
+                    surfaces.Sort(ComparePlatforms);
+                    foreach (var surface in surfaces)
+                    {
+                        action = "platform " + surface.Name;
+                        Vector2 from = hero.transform.position;
+                        var attempt = new PlatformAttempt();
+                        yield return JumpToPlatform(hero, surface, peaks, attempt);
+                        bool success = attempt.Landed && hero.cState != null && hero.cState.onGround
+                            && Mathf.Abs(FeetY(hero) - surface.Top) < 0.55f;
+                        string blocker = attempt.Blocker ?? "";
+                        platforms.Add(new JObject
+                        {
+                            ["fromX"] = from.x,
+                            ["fromY"] = from.y,
+                            ["target"] = surface.Name,
+                            ["top"] = surface.Top,
+                            ["minX"] = surface.MinX,
+                            ["maxX"] = surface.MaxX,
+                            ["landed"] = success,
+                            ["resultX"] = hero.transform.position.x,
+                            ["resultY"] = hero.transform.position.y,
+                            ["feetY"] = FeetY(hero),
+                            ["blocker"] = blocker
+                        });
+                        Log("platform from " + from.x.ToString("0.00") + "," + from.y.ToString("0.00")
+                            + " target " + surface.Name + " top=" + surface.Top.ToString("0.00")
+                            + " x=" + surface.MinX.ToString("0.00") + "-" + surface.MaxX.ToString("0.00")
+                            + " landed=" + success
+                            + " feet=" + FeetY(hero).ToString("0.00")
+                            + " blocker=" + blocker);
+                        if (success) RememberSpot(frontier, seen, reached, hero.transform.position);
+                        if (success && hero.transform.position.y > spot.Pos.y + 1.2f) break;
+                        yield return NavigateExplore(hero, spot.Pos, blocked);
+                    }
+                    if (spot.Pos.x >= 158f && spot.Pos.y < 9f && surfaces.Count == 0)
+                        pocketDead = true;
+                }
+
                 if (spot.Moves == null) spot.Moves = ExploreMoves(spot, jumped);
                 string[] moves = spot.Moves;
                 if (spot.MoveIndex >= moves.Length)
@@ -143,6 +203,7 @@ namespace CompletionistsCompass
                             ["move"] = move,
                             ["collider"] = solid
                         });
+                        if (before.x > 164f && before.y < 9f) pocketDead = true;
                     }
                 }
 
@@ -154,7 +215,7 @@ namespace CompletionistsCompass
             }
 
             TestInput.Clear();
-            WriteExplore(resultsDir, reached, blocked, peaks, doors);
+            WriteExplore(resultsDir, reached, blocked, peaks, doors, platforms);
             string path = Path.Combine(resultsDir, "explore.json");
             Log("Explore reached " + reached.Count + " spots, peaks " + peaks.Count + ", wrote " + path);
             Capture(Path.Combine(resultsDir, "explore-final.png"));
@@ -184,22 +245,33 @@ namespace CompletionistsCompass
             };
         }
 
-        private static ExploreSpot NearestChest(List<ExploreSpot> frontier)
+        private static ExploreSpot BestFrontier(List<ExploreSpot> frontier, bool pocketDead)
         {
             ExploreSpot best = frontier[0];
-            float bestDist = float.MaxValue;
+            float bestScore = float.MaxValue;
             foreach (var spot in frontier)
             {
-                float dx = spot.Pos.x - ExploreChestX;
-                float dy = spot.Pos.y - ExploreChestY;
-                float dist = dx * dx + dy * dy;
-                if (dist < bestDist)
+                float score = -spot.Pos.y * 30f
+                    + Mathf.Abs(spot.Pos.x - ExploreChestX)
+                    + Mathf.Abs(spot.Pos.y - ExploreChestY) * 0.5f;
+                if (pocketDead && spot.Pos.x >= 158f && spot.Pos.y < 9f) score += 140f;
+                else if (spot.Pos.x >= 158f && spot.Pos.y < 9f) score += 40f;
+                if (score < bestScore)
                 {
-                    bestDist = dist;
+                    bestScore = score;
                     best = spot;
                 }
             }
             return best;
+        }
+
+        private static int ComparePlatforms(PlatformSurface a, PlatformSurface b)
+        {
+            int height = b.Top.CompareTo(a.Top);
+            if (height != 0) return height;
+            float da = Mathf.Abs(a.CenterX - ExploreChestX);
+            float db = Mathf.Abs(b.CenterX - ExploreChestX);
+            return da.CompareTo(db);
         }
 
         private static void RememberSpot(List<ExploreSpot> frontier, HashSet<string> seen, JArray reached, Vector2 pos)
@@ -215,7 +287,7 @@ namespace CompletionistsCompass
             return Mathf.RoundToInt(point.x * 2f) + ":" + Mathf.RoundToInt(point.y * 2f);
         }
 
-        private void WriteExplore(string dir, JArray reached, JArray blocked, JArray peaks, JArray doors)
+        private void WriteExplore(string dir, JArray reached, JArray blocked, JArray peaks, JArray doors, JArray platforms)
         {
             var root = new JObject
             {
@@ -223,6 +295,7 @@ namespace CompletionistsCompass
                 ["blocked"] = blocked,
                 ["peaks"] = peaks,
                 ["doors"] = doors,
+                ["platforms"] = platforms,
                 ["reachedCount"] = reached.Count
             };
             File.WriteAllText(Path.Combine(dir, "explore.json"), root.ToString(Formatting.Indented));
@@ -256,6 +329,18 @@ namespace CompletionistsCompass
                 {
                     TestInput.BeginFullJump(handler.inputActions.jump, 0.55f);
                     Hold(handler.inputActions.jump, true);
+                }
+                if (hero.cState != null && !hero.cState.onGround)
+                {
+                    float dx = spot.x - hero.transform.position.x;
+                    bool falling = BodyVelocity(hero).y < 0f;
+                    Hold(handler.inputActions.right, dx > 0.2f);
+                    Hold(handler.inputActions.left, dx < -0.2f);
+                    if (falling && Mathf.Abs(dx) < 0.25f)
+                    {
+                        Hold(handler.inputActions.right, false);
+                        Hold(handler.inputActions.left, false);
+                    }
                 }
                 yield return new WaitForFixedUpdate();
             }
@@ -384,13 +469,16 @@ namespace CompletionistsCompass
                 Hold(handler.inputActions.right, !close && dx > 0.1f);
                 Hold(handler.inputActions.left, !close && dx < -0.1f);
                 if (vy <= 0f) Hold(handler.inputActions.jump, false);
-                if (hero.cState != null && !hero.cState.onGround && vy <= 0.1f && feet <= top + 1.55f
+                if (hero.cState != null && !hero.cState.onGround && vy <= 0.35f && feet <= top + 2.05f
+                    && Mathf.Abs(hero.transform.position.x - aim) < 1.15f
                     && Time.realtimeSinceStartup - lastSlash >= 0.41f)
                 {
                     Hold(handler.inputActions.down, true);
                     Hold(handler.inputActions.attack, true);
+                    hero.Attack(AttackDirection.downward);
                     lastSlash = Time.realtimeSinceStartup;
                     slashFrames = 3;
+                    Log("explore pogo downslash down=true attack=true attacking=" + (hero.cState != null && hero.cState.attacking));
                 }
                 else if (slashFrames > 0)
                 {
@@ -402,6 +490,149 @@ namespace CompletionistsCompass
             }
             peaks.Add(new JObject { ["move"] = "pogo", ["x"] = apexPos.x, ["y"] = apexPos.y });
             TestInput.Clear();
+        }
+
+        private List<PlatformSurface> FindPlatforms(HeroController hero)
+        {
+            var surfaces = new List<PlatformSurface>();
+            float feet = FeetY(hero);
+            float originX = hero.transform.position.x;
+            const float reach = 8.5f;
+            PlatformSurface open = null;
+            for (float x = originX - reach; x <= originX + reach; x += 0.45f)
+            {
+                float top;
+                string name;
+                if (!SurfaceBelow(hero, x, feet + 5.7f, out top, out name)) 
+                {
+                    open = null;
+                    continue;
+                }
+                if (top < feet + 0.85f || top > feet + 5.59f)
+                {
+                    open = null;
+                    continue;
+                }
+                if (open != null && Mathf.Abs(open.Top - top) < 0.35f && x - open.MaxX < 0.7f)
+                {
+                    open.MaxX = x;
+                    open.CenterX = (open.MinX + open.MaxX) * 0.5f;
+                    continue;
+                }
+                open = new PlatformSurface
+                {
+                    Name = name,
+                    Top = top,
+                    MinX = x,
+                    MaxX = x,
+                    CenterX = x
+                };
+                surfaces.Add(open);
+            }
+            for (int i = surfaces.Count - 1; i >= 0; i--)
+            {
+                if (surfaces[i].MaxX - surfaces[i].MinX < 0.4f) surfaces.RemoveAt(i);
+            }
+            return surfaces;
+        }
+
+        private IEnumerator JumpToPlatform(HeroController hero, PlatformSurface surface, JArray peaks, PlatformAttempt attempt)
+        {
+            var handler = InputHandler.Instance;
+            if (handler == null || handler.inputActions == null) yield break;
+            float startX = hero.transform.position.x;
+            bool fromLeft = startX <= surface.CenterX;
+            float runUp = fromLeft ? surface.MinX - 1.6f : surface.MaxX + 1.6f;
+            bool running = Mathf.Abs(surface.CenterX - startX) > 1.3f;
+            if (running)
+            {
+                float walkUntil = Time.realtimeSinceStartup + 2.2f;
+                while (Time.realtimeSinceStartup < walkUntil && Mathf.Abs(hero.transform.position.x - runUp) > 0.3f)
+                {
+                    Hold(handler.inputActions.right, hero.transform.position.x < runUp);
+                    Hold(handler.inputActions.left, hero.transform.position.x > runUp);
+                    yield return new WaitForFixedUpdate();
+                }
+                Hold(handler.inputActions.right, fromLeft);
+                Hold(handler.inputActions.left, !fromLeft);
+                for (int i = 0; i < 10; i++) yield return new WaitForFixedUpdate();
+            }
+            Log("platform run-up " + (running ? "running" : "standing") + " toward " + surface.Name
+                + " from " + hero.transform.position.x.ToString("0.00"));
+            TestInput.BeginFullJump(handler.inputActions.jump, 0.55f);
+            Hold(handler.inputActions.jump, true);
+            float apex = hero.transform.position.y;
+            Vector2 apexPos = hero.transform.position;
+            for (int i = 0; i < 80; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                if (hero.transform.position.y > apex)
+                {
+                    apex = hero.transform.position.y;
+                    apexPos = hero.transform.position;
+                }
+                float vy = BodyVelocity(hero).y;
+                float dx = surface.CenterX - hero.transform.position.x;
+                bool over = hero.transform.position.x >= surface.MinX - 0.15f && hero.transform.position.x <= surface.MaxX + 0.15f;
+                if (vy < 0f) Hold(handler.inputActions.jump, false);
+                Hold(handler.inputActions.right, !over && dx > 0.12f);
+                Hold(handler.inputActions.left, !over && dx < -0.12f);
+                if (vy < 0f && over)
+                {
+                    Hold(handler.inputActions.right, false);
+                    Hold(handler.inputActions.left, false);
+                }
+                if (i > 8 && hero.cState != null && hero.cState.onGround) break;
+            }
+            peaks.Add(new JObject { ["move"] = "platform", ["x"] = apexPos.x, ["y"] = apexPos.y });
+            TestInput.Clear();
+            float landUntil = Time.realtimeSinceStartup + 1.0f;
+            while (Time.realtimeSinceStartup < landUntil && hero != null && (hero.cState == null || !hero.cState.onGround))
+                yield return new WaitForFixedUpdate();
+            float feet = FeetY(hero);
+            attempt.Landed = hero.cState != null && hero.cState.onGround && Mathf.Abs(feet - surface.Top) < 0.55f
+                && hero.transform.position.x >= surface.MinX - 0.35f && hero.transform.position.x <= surface.MaxX + 0.35f;
+            if (!attempt.Landed)
+                attempt.Blocker = SolidHit(hero.transform.position, surface.CenterX >= startX ? 1f : -1f);
+        }
+
+        private static bool SurfaceBelow(HeroController hero, float x, float fromY, out float top, out string name)
+        {
+            top = 0f;
+            name = "";
+            try
+            {
+                var physics = System.Type.GetType("UnityEngine.Physics2D, UnityEngine.Physics2DModule");
+                if (physics == null) return false;
+                var method = physics.GetMethod("RaycastAll", new[] { typeof(Vector2), typeof(Vector2), typeof(float) });
+                if (method == null) return false;
+                object hits = method.Invoke(null, new object[] { new Vector2(x, fromY), Vector2.down, 6.4f });
+                var array = hits as System.Array;
+                if (array == null) return false;
+                float bestY = float.NegativeInfinity;
+                bool found = false;
+                foreach (var hit in array)
+                {
+                    if (hit == null) continue;
+                    var collider = hit.GetType().GetProperty("collider").GetValue(hit, null) as Component;
+                    if (collider == null || !IsSolidBlocker(collider)) continue;
+                    if (hero != null && collider.transform.IsChildOf(hero.transform)) continue;
+                    if (collider.gameObject.layer != 8) continue;
+                    var point = (Vector2)hit.GetType().GetProperty("point").GetValue(hit, null);
+                    if (point.y > bestY)
+                    {
+                        bestY = point.y;
+                        name = SolidName(collider);
+                        found = true;
+                    }
+                }
+                top = bestY;
+                return found;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         private static string SolidHit(Vector3 from, float dir)

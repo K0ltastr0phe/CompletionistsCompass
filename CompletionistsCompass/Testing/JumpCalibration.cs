@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using GlobalEnums;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
@@ -166,30 +167,34 @@ namespace CompletionistsCompass
                 yield break;
             }
 
-            bool stationary = IsSpikeTarget(target);
-            if (!stationary)
-            {
-                float pauseUntil = Time.realtimeSinceStartup + 7f;
-                float lastVx = TargetVelocity(target).x;
-                while (Time.realtimeSinceStartup < pauseUntil)
-                {
-                    float vx = TargetVelocity(target).x;
-                    bool turning = Mathf.Abs(lastVx) > 0.2f && Mathf.Abs(vx) < 0.2f;
-                    bool paused = Mathf.Abs(vx) < 0.18f;
-                    lastVx = vx;
-                    if (paused || turning)
-                    {
-                        stationary = true;
-                        Log("pogo crawler paused vx=" + vx.ToString("0.00"));
-                        break;
-                    }
-                    yield return new WaitForFixedUpdate();
-                }
-            }
-
+            bool stationary = IsStaticPogoTarget(target);
             float top, minX, maxX, midX;
             ReadBounds(target, out top, out minX, out maxX, out midX);
             Vector2 targetVel = TargetVelocity(target);
+            if (!stationary)
+            {
+                float dist = Mathf.Abs(midX - hero.transform.position.x);
+                float intercept = PogoInterceptSeconds(hero, midX, targetVel.x);
+                if (dist > 3f || intercept >= 0.6f)
+                {
+                    trials.Add(new JObject
+                    {
+                        ["name"] = "pogo",
+                        ["skipped"] = true,
+                        ["reason"] = "crawler intercept not ready",
+                        ["target"] = target.gameObject.name,
+                        ["targetX"] = midX,
+                        ["targetVx"] = targetVel.x,
+                        ["distance"] = dist,
+                        ["intercept"] = intercept
+                    });
+                    Log("calibrate pogo skipped crawler x=" + midX.ToString("0.00")
+                        + " vx=" + targetVel.x.ToString("0.00")
+                        + " dist=" + dist.ToString("0.00")
+                        + " intercept=" + intercept.ToString("0.00"));
+                    yield break;
+                }
+            }
             Log("pogo target " + target.gameObject.name + " active=" + target.gameObject.activeInHierarchy
                 + " stationary=" + stationary
                 + " x=" + midX.ToString("0.00") + " top=" + top.ToString("0.00")
@@ -255,20 +260,27 @@ namespace CompletionistsCompass
                     Hold(handler.inputActions.left, !close && dx < -0.12f);
                     if (vy <= 0f) Hold(handler.inputActions.jump, false);
                 }
-                bool slashWindow = airborne && vy <= 0.15f && feet <= liveTop + 1.55f && feet >= liveTop + 0.15f
-                    && Mathf.Abs(hero.transform.position.x - aimX) < 0.85f;
+                bool slashWindow = airborne && vy <= 0.35f && feet <= liveTop + 2.05f && feet >= liveTop - 0.05f
+                    && Mathf.Abs(hero.transform.position.x - aimX) < 1.15f;
                 if (!bounced && slashWindow && Time.realtimeSinceStartup - lastSlash >= 0.41f)
                 {
+                    bool downHeld = false;
+                    bool attackHeld = false;
                     if (handler != null && handler.inputActions != null)
                     {
                         Hold(handler.inputActions.down, true);
                         Hold(handler.inputActions.attack, true);
+                        downHeld = true;
+                        attackHeld = true;
                     }
+                    if (hero != null) hero.Attack(AttackDirection.downward);
                     lastSlash = Time.realtimeSinceStartup;
                     slashFrames = 3;
                     slashes++;
+                    bool attacking = hero.cState != null && hero.cState.attacking;
                     string slash = "downslash at " + hero.transform.position.x.ToString("0.00") + "," + hero.transform.position.y.ToString("0.00")
-                        + " feet=" + feet.ToString("0.00") + " target=" + aimX.ToString("0.00") + "," + liveTop.ToString("0.00");
+                        + " feet=" + feet.ToString("0.00") + " target=" + aimX.ToString("0.00") + "," + liveTop.ToString("0.00")
+                        + " down=" + downHeld + " attack=" + attackHeld + " attacking=" + attacking;
                     events.Add(slash);
                     Log("pogo " + slash);
                 }
@@ -348,13 +360,15 @@ namespace CompletionistsCompass
             float until = Time.realtimeSinceStartup + 35f;
             while (Time.realtimeSinceStartup < until && hero != null)
             {
-                if (FindPogoTarget(hero.transform.position) != null && Mathf.Abs(hero.transform.position.x - FindPogoTarget(hero.transform.position).position.x) < 2.2f)
+                Transform goal = FindPogoTarget(hero.transform.position);
+                if (goal != null && Mathf.Abs(hero.transform.position.x - goal.position.x) < 2.2f)
                     yield break;
-                Breakable door = NextBreakable(hero.transform.position, hero.transform.position.x + 8f, null);
+                bool right = goal == null || goal.position.x >= hero.transform.position.x;
+                Breakable door = right ? NextBreakable(hero.transform.position, hero.transform.position.x + 8f, null) : null;
                 if (handler != null && handler.inputActions != null)
                 {
-                    Hold(handler.inputActions.right, true);
-                    Hold(handler.inputActions.left, false);
+                    Hold(handler.inputActions.right, right);
+                    Hold(handler.inputActions.left, !right);
                     bool strike = door != null && InNailReach(hero.transform.position, door);
                     Hold(handler.inputActions.attack, strike && (Time.frameCount / 4) % 2 == 0);
                     if (strike) Face(hero, 1f);
@@ -412,12 +426,10 @@ namespace CompletionistsCompass
 
         private static Component FindPogoCollider(Vector3 from)
         {
-            Component bestSpike = null;
-            Component bestPaused = null;
-            Component bestMoving = null;
-            float spikeDist = 18f;
-            float pausedDist = 28f;
-            float movingDist = 28f;
+            Component bestStatic = null;
+            Component bestCrawler = null;
+            float staticDist = 40f;
+            float crawlerDist = 3f;
             var colliderType = System.Type.GetType("UnityEngine.Collider2D, UnityEngine.Physics2DModule")
                 ?? System.Type.GetType("UnityEngine.Collider2D, UnityEngine");
             if (colliderType == null) return null;
@@ -430,44 +442,75 @@ namespace CompletionistsCompass
                 float top, minX, maxX, midX;
                 if (!ReadBounds(collider, out top, out minX, out maxX, out midX)) continue;
                 if (maxX - minX < 0.25f) continue;
-                if (top >= from.y - 0.05f) continue;
-                if (midX > 140f) continue;
                 float dist = Mathf.Abs(midX - from.x);
+                if (IsGeoRock(collider))
+                {
+                    var trigger = collider.GetType().GetProperty("isTrigger");
+                    if (trigger != null && (bool)trigger.GetValue(collider, null)) continue;
+                    if (top < from.y - 2.5f || top > from.y + 1.2f) continue;
+                    if (dist < staticDist)
+                    {
+                        staticDist = dist;
+                        bestStatic = collider;
+                    }
+                    continue;
+                }
                 if (IsSpikeTarget(collider))
                 {
-                    if (dist < spikeDist)
+                    if (top >= from.y - 0.2f) continue;
+                    if (dist < staticDist)
                     {
-                        spikeDist = dist;
-                        bestSpike = collider;
+                        staticDist = dist;
+                        bestStatic = collider;
                     }
                     continue;
                 }
                 if (collider.gameObject.layer != 11) continue;
-                float vx = Mathf.Abs(TargetVelocity(collider).x);
-                if (vx < 0.2f)
+                if (top >= from.y + 1.2f) continue;
+                if (midX > 140f) continue;
+                if (dist < crawlerDist)
                 {
-                    if (dist < pausedDist)
-                    {
-                        pausedDist = dist;
-                        bestPaused = collider;
-                    }
-                }
-                else if (dist < movingDist)
-                {
-                    movingDist = dist;
-                    bestMoving = collider;
+                    crawlerDist = dist;
+                    bestCrawler = collider;
                 }
             }
-            if (bestSpike != null) return bestSpike;
-            if (bestPaused != null) return bestPaused;
-            return bestMoving;
+            if (bestStatic != null) return bestStatic;
+            return bestCrawler;
+        }
+
+        private static bool IsStaticPogoTarget(Component collider)
+        {
+            return IsGeoRock(collider) || IsSpikeTarget(collider);
+        }
+
+        private static bool IsGeoRock(Component collider)
+        {
+            if (collider == null) return false;
+            string name = collider.gameObject.name ?? "";
+            Transform parent = collider.transform.parent;
+            string parentName = parent != null ? parent.name ?? "" : "";
+            return name.IndexOf("Geo Rock", System.StringComparison.OrdinalIgnoreCase) >= 0
+                || parentName.IndexOf("Geo Rock", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static float PogoInterceptSeconds(HeroController hero, float targetX, float targetVx)
+        {
+            float dx = targetX - hero.transform.position.x;
+            float knightVx = dx >= 0f ? 8.3f : -8.3f;
+            float closing = knightVx - targetVx;
+            if (Mathf.Abs(closing) < 0.2f) return 99f;
+            float time = dx / closing;
+            return time < 0f ? 99f : time;
         }
 
         private static bool IsSpikeTarget(Component collider)
         {
             if (collider == null) return false;
             string name = collider.gameObject.name ?? "";
+            Transform parent = collider.transform.parent;
+            string parentName = parent != null ? parent.name ?? "" : "";
             return name.IndexOf("Spike", System.StringComparison.OrdinalIgnoreCase) >= 0
+                || parentName.IndexOf("Spike", System.StringComparison.OrdinalIgnoreCase) >= 0
                 || collider.gameObject.layer == 17;
         }
 
