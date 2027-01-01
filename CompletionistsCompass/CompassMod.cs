@@ -22,7 +22,7 @@ namespace CompletionistsCompass
 
         public override string GetVersion()
         {
-            return "0.1.19";
+            return "0.1.20";
         }
 
         public bool ToggleButtonInsideMenu => false;
@@ -109,6 +109,7 @@ namespace CompletionistsCompass
                 On.GameManager.SaveGame_Action1 += OnSaveGameAction;
                 On.GameManager.SaveGame_int_Action1 += OnSaveGameSlot;
                 On.AchievementHandler.AwardAchievementToPlayer += OnAwardAchievement;
+                On.HeroController.TakeDamage += OnTakeDamage;
                 TestMode.Boot();
 
                 _holder = new GameObject("CompletionistsCompass");
@@ -120,6 +121,7 @@ namespace CompletionistsCompass
             catch (Exception e)
             {
                 LogError("Failed to initialize Completionist's Compass: " + e);
+                TestMode.FailInit(e.ToString());
             }
         }
 
@@ -153,6 +155,16 @@ namespace CompletionistsCompass
                 return;
             }
             orig(self, saveSlot, callback);
+        }
+
+        private static void OnTakeDamage(On.HeroController.orig_TakeDamage orig, HeroController self, GameObject go, GlobalEnums.CollisionSide side, int damageAmount, int hazardType)
+        {
+            if (TestMode.Active)
+            {
+                if (PlayerData.instance != null) PlayerData.instance.isInvincible = true;
+                return;
+            }
+            orig(self, go, side, damageAmount, hazardType);
         }
 
         private static void OnAwardAchievement(On.AchievementHandler.orig_AwardAchievementToPlayer orig, AchievementHandler self, string key)

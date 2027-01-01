@@ -90,6 +90,32 @@ static class SaveProgress
         if (Bool(pd, "openedStagNest")) forced.Add("Stag_Nest_Stag");
     }
 
+    public static void ApplyToggle(JObject save, ref Dictionary<string, double> prog, ref List<string> forced, string toggle)
+    {
+        if (string.IsNullOrEmpty(toggle) || toggle.IndexOf('=') < 0) return;
+        string[] parts = toggle.Split('=');
+        string name = parts[0];
+        bool on = parts[1] != "0" && parts[1].ToLowerInvariant() != "false";
+        var pd = (JObject)save["playerData"];
+        pd[name] = on;
+        FromSave(save, out prog, out forced);
+        if (name == "hasWalljump") { prog["LEFTCLAW"] = on ? 1 : 0; prog["RIGHTCLAW"] = on ? 1 : 0; }
+        if (name == "hasDash") { prog["LEFTDASH"] = on ? Math.Max(1, Get(prog, "LEFTDASH")) : 0; prog["RIGHTDASH"] = prog["LEFTDASH"]; }
+        if (name == "hasShadowDash") { prog["LEFTDASH"] = on ? 2 : (Bool(pd, "hasDash") ? 1 : 0); prog["RIGHTDASH"] = prog["LEFTDASH"]; }
+        if (name == "hasDoubleJump") prog["WINGS"] = on ? 1 : 0;
+        if (name == "hasSuperDash") { prog["LEFTSUPERDASH"] = on ? 1 : 0; prog["RIGHTSUPERDASH"] = on ? 1 : 0; }
+        if (name == "hasAcidArmour") { prog["ACID"] = on ? 1 : 0; prog["SWIM"] = on ? 1 : 0; }
+        if (name == "hasLantern") prog["LANTERN"] = on ? 1 : 0;
+        if (name == "hasTramPass") prog["TRAM"] = on ? 1 : 0;
+        if (name == "quakeLevel") prog["QUAKE"] = on ? Math.Max(1, Int(pd, "quakeLevel")) : 0;
+    }
+
+    static double Get(Dictionary<string, double> prog, string key)
+    {
+        double value;
+        return prog.TryGetValue(key, out value) ? value : 0;
+    }
+
     static bool Bool(JObject pd, string name)
     {
         var token = pd[name];

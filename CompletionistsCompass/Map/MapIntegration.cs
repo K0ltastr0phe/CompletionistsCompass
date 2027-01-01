@@ -20,8 +20,16 @@ namespace CompletionistsCompass
             {
                 if (ModHooks.GetMod("MapChangerMod") == null && ModHooks.GetMod("MapChanger") == null)
                 {
+                    if (TestMode.Requested)
+                    {
+                        throw new InvalidOperationException("MapChanger 1.5.9820 is required.");
+                    }
                     CompassMod.Instance.LogWarn("MapChanger is not loaded; map overlay disabled.");
                     return;
+                }
+                if (TestMode.Requested && ModHooks.GetMod("MagicUI") == null)
+                {
+                    throw new InvalidOperationException("MagicUI is required.");
                 }
 
                 Events.OnEnterGame += OnEnterGame;

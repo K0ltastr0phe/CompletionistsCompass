@@ -10,6 +10,7 @@ namespace CompletionistsCompass
         {
             _engine = new RouteEngine();
             _engine.Load(RouteCatalog.ReadResource("CompletionistsCompass.Resources.route-logic.json"));
+            _engine.LoadCosts(RouteCatalog.ReadResource("CompletionistsCompass.Resources.route-costs.json"));
         }
 
         public static bool KnowsScene(string scene)
@@ -42,8 +43,9 @@ namespace CompletionistsCompass
 
         private static readonly string[] SignatureKeys =
         {
-            "LEFTDASH", "LEFTCLAW", "WINGS", "LEFTSUPERDASH", "ACID", "QUAKE", "FIREBALL", "SCREAM",
-            "DREAMNAIL", "LANTERN", "TRAM", "CREST", "SIMPLE", "Love_Key", "King's_Brand", "ELEGANT", "DREAMER"
+            "LEFTDASH", "RIGHTDASH", "LEFTCLAW", "RIGHTCLAW", "WINGS", "LEFTSUPERDASH", "RIGHTSUPERDASH",
+            "ACID", "SWIM", "QUAKE", "FIREBALL", "SCREAM", "DREAMNAIL", "LANTERN", "TRAM", "CREST",
+            "SIMPLE", "Love_Key", "King's_Brand", "ELEGANT", "SHOPKEY", "DREAMER", "STAG"
         };
 
         public static RoutePlan Plan(string startScene, string targetScene, string startSource)
@@ -97,29 +99,6 @@ namespace CompletionistsCompass
                 plan.Scenes = result.Scenes;
                 plan.Terms = result.Terms;
                 plan.Message = result.Message + " Start: " + startSource + ".";
-                return plan;
-            }
-
-            // Partial route: walk a fully-equipped path and keep the reachable prefix.
-            var open = _engine.Find(startScene, targetScene, RouteEngine.FullAbilityProgress(), forced);
-            var reachable = _engine.ReachableScenes(startScene, prog, forced);
-            if (open.Found)
-            {
-                var prefix = new List<string>();
-                foreach (var scene in open.Scenes)
-                {
-                    if (!reachable.Contains(scene) && prefix.Count > 0) break;
-                    prefix.Add(scene);
-                    if (!reachable.Contains(scene)) break;
-                }
-                if (prefix.Count == 0) prefix.Add(startScene);
-                plan.Found = prefix.Count > 0;
-                plan.Partial = true;
-                plan.Status = "partial";
-                plan.Scenes = prefix;
-                plan.Terms = open.Terms;
-                string missing = _engine.MissingRequirement(startScene, targetScene, prog, new HashSet<string>(forced));
-                plan.Message = missing + " Showing the reachable part of the route.";
                 return plan;
             }
 

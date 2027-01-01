@@ -29,6 +29,20 @@ The script strips the 22-byte header, reads the varint length, base64-decodes th
 
 ## Layer 2: windowed game
 
+The test install needs Hollow Knight 1.5.78.11833, Modding API v77, and these mods:
+
+- Completionist's Compass
+- MapChanger 1.5.9820
+- MagicUI
+- Satchel
+- Vasi
+
+MapChanger 1.5.9820 references MagicUI, Satchel, Vasi, and DebugMod. The menu `TypeLoadException` from the first runs happens when one of those assemblies is missing. ItemChanger and ConnectionMetadataInjector are not MapChanger dependencies.
+
+Put `steam_appid.txt` containing `367520` next to `hollow_knight.exe`, and set `SteamAppId=367520` and `SteamGameId=367520`. Without those, the game prints `Application was not launched through Steam! Shutting down`. `Run-CompassTest.ps1` writes the file and sets the variables.
+
+If mod init fails in test mode, the game writes `results.json` with `ok: false` and the error, then quits.
+
 Test mode stays off unless the game is launched with `-ccTest <planfile>` or `CompassTest.json` sits next to `CompletionistsCompass.dll`.
 
 When it is on, the mod:
@@ -71,6 +85,44 @@ Compare a clean run with a modded run:
 
 ```bash
 python3 tools/compare_compass_results.py clean/results.json modded/results.json
+```
+
+### walkRoute
+
+`walkRoute` selects `targetStep`, plans the route, and moves the Knight with the abilities that save has. In test mode only, damage is ignored. Each room records `ok` or `stuck`, the Knight's path, stuck points, and places where that path left the drawn line. A stuck point is logged after 4 seconds without progress.
+
+Kingdom's Edge camp to the Colosseum:
+
+```json
+{
+  "slot": 4,
+  "resultsDir": "D:/compass-results",
+  "timeoutSeconds": 240,
+  "allowSave": false,
+  "screenshot": true,
+  "steps": [
+    { "action": "waitLoad", "waitSeconds": 4 },
+    { "action": "teleport", "scene": "Deepnest_East_11", "gate": "left1", "waitSeconds": 3 },
+    { "action": "walkRoute", "targetStep": 178, "maxSeconds": 120, "label": "ke-camp-to-colosseum" }
+  ]
+}
+```
+
+Crossroads well to Resting Grounds, step 71:
+
+```json
+{
+  "slot": 4,
+  "resultsDir": "D:/compass-results",
+  "timeoutSeconds": 240,
+  "allowSave": false,
+  "screenshot": true,
+  "steps": [
+    { "action": "waitLoad", "waitSeconds": 4 },
+    { "action": "teleport", "scene": "Crossroads_01", "gate": "top1", "waitSeconds": 3 },
+    { "action": "walkRoute", "targetStep": 71, "maxSeconds": 120, "label": "crossroads-well-to-resting-grounds" }
+  ]
+}
 ```
 
 ### Plan file

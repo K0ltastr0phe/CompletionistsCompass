@@ -25,6 +25,14 @@ namespace CompletionistsCompass
             get { return _mapOpen; }
         }
 
+        public static bool TryWorldOnMap(Vector3 world, out Vector3 local)
+        {
+            local = Vector3.zero;
+            if (_root == null) return false;
+            local = _root.transform.InverseTransformPoint(world);
+            return true;
+        }
+
         public static List<Vector3> RoutePoints()
         {
             return new List<Vector3>(_routePoints);
@@ -60,6 +68,35 @@ namespace CompletionistsCompass
                 }
             }
             return false;
+        }
+
+        public static void EnsureMap()
+        {
+            if (_root != null) return;
+            try
+            {
+                var maps = Resources.FindObjectsOfTypeAll<GameMap>();
+                if (maps == null) return;
+                foreach (var map in maps)
+                {
+                    if (map == null) continue;
+                    Attach(map.gameObject);
+                    if (_root != null) return;
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        public static void CaptureRoute()
+        {
+            EnsureMap();
+            if (_root == null) return;
+            bool wasOpen = _mapOpen;
+            _mapOpen = true;
+            Refresh(true);
+            _mapOpen = wasOpen || _mapOpen;
         }
 
         public static void SetMapOpen(bool open)

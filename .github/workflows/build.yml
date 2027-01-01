@@ -54,6 +54,7 @@ jobs:
         run: |
           python3 -m pip install cryptography
           python3 tools/run_layer1.py
+          python3 tools/test_ability_routes.py
 
       - name: Restore
         run: dotnet restore CompletionistsCompass/CompletionistsCompass.csproj

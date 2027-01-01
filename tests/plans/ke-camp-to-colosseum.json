@@ -1,0 +1,12 @@
+{
+  "slot": 4,
+  "resultsDir": "compass-test-results",
+  "timeoutSeconds": 240,
+  "allowSave": false,
+  "screenshot": true,
+  "steps": [
+    { "action": "waitLoad", "waitSeconds": 4 },
+    { "action": "teleport", "scene": "Deepnest_East_11", "gate": "left1", "waitSeconds": 3 },
+    { "action": "walkRoute", "targetStep": 178, "maxSeconds": 120, "label": "ke-camp-to-colosseum" }
+  ]
+}

@@ -41,6 +41,11 @@ if (-not (Test-Path $dllDir)) {
 }
 Copy-Item -Force $planPath (Join-Path $dllDir "CompassTest.json")
 
+$steamAppId = Join-Path $InstallPath "steam_appid.txt"
+Set-Content -Path $steamAppId -Value "367520" -NoNewline
+$env:SteamAppId = "367520"
+$env:SteamGameId = "367520"
+
 $args = @(
     "-screen-fullscreen", "0",
     "-screen-width", "960",

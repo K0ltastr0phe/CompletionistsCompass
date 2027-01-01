@@ -65,11 +65,13 @@ static class Program
         string root = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "CompletionistsCompass", "Resources"));
         var engine = new CompletionistsCompass.RouteEngine();
         engine.Load(File.ReadAllText(Path.Combine(root, "route-logic.json")));
+        engine.LoadCosts(File.ReadAllText(Path.Combine(root, "route-costs.json")));
         var aliases = JObject.Parse(File.ReadAllText(Path.Combine(root, "scene-aliases.json")));
         var save = JObject.Parse(File.ReadAllText(args[1]));
         Dictionary<string, double> prog;
         List<string> forced;
         SaveProgress.FromSave(save, out prog, out forced);
+        if (args.Length >= 5) SaveProgress.ApplyToggle(save, ref prog, ref forced, args[4]);
         string start = Canon(aliases, args[2]);
         string target = Canon(aliases, args[3]);
         var result = engine.Find(start, target, prog, forced);

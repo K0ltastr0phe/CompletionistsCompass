@@ -27,6 +27,19 @@ namespace CompletionistsCompass
         private readonly Dictionary<string, string> trGate = new Dictionary<string, string>();
         private readonly Dictionary<string, List<string>> sceneTrans = new Dictionary<string, List<string>>();
         private readonly Dictionary<string, object> parsed = new Dictionary<string, object>();
+        private readonly Dictionary<string, int> roomCost = new Dictionary<string, int>();
+        private int defaultRoomCost = 1;
+        private int acidCost = 8;
+        private int spikeCost = 4;
+        private int darkCost = 6;
+        private int enemyCost = 3;
+        private int gauntletCost = 5;
+        private int darkWithoutLantern = 40;
+        private readonly HashSet<string> acidRooms = new HashSet<string>();
+        private readonly HashSet<string> spikeRooms = new HashSet<string>();
+        private readonly HashSet<string> darkRooms = new HashSet<string>();
+        private readonly HashSet<string> enemyRooms = new HashSet<string>();
+        private readonly HashSet<string> gauntletRooms = new HashSet<string>();
 
         public void Load(string json)
         {
@@ -49,6 +62,61 @@ namespace CompletionistsCompass
                 }
                 list.Add(kv.Key);
             }
+        }
+
+        public void LoadCosts(string json)
+        {
+            if (string.IsNullOrEmpty(json)) return;
+            var root = JObject.Parse(json);
+            var defaults = root["defaults"] as JObject;
+            if (defaults != null)
+            {
+                defaultRoomCost = Cost(defaults, "room", defaultRoomCost);
+                acidCost = Cost(defaults, "acid", acidCost);
+                spikeCost = Cost(defaults, "spike", spikeCost);
+                darkCost = Cost(defaults, "dark", darkCost);
+                enemyCost = Cost(defaults, "enemy", enemyCost);
+                gauntletCost = Cost(defaults, "gauntlet", gauntletCost);
+                darkWithoutLantern = Cost(defaults, "darkWithoutLantern", darkWithoutLantern);
+            }
+            var rooms = root["rooms"] as JObject;
+            if (rooms == null) return;
+            foreach (var kv in rooms)
+            {
+                var room = kv.Value as JObject;
+                if (room == null) continue;
+                if (Flag(room, "acid")) acidRooms.Add(kv.Key);
+                if (Flag(room, "spike")) spikeRooms.Add(kv.Key);
+                if (Flag(room, "dark")) darkRooms.Add(kv.Key);
+                if (Flag(room, "enemy")) enemyRooms.Add(kv.Key);
+                if (Flag(room, "gauntlet")) gauntletRooms.Add(kv.Key);
+            }
+        }
+
+        private static int Cost(JObject obj, string name, int fallback)
+        {
+            var token = obj[name];
+            return token == null ? fallback : token.Value<int>();
+        }
+
+        private static bool Flag(JObject obj, string name)
+        {
+            var token = obj[name];
+            return token != null && token.Type == JTokenType.Boolean && token.Value<bool>();
+        }
+
+        private int EnterCost(string scene, Dictionary<string, double> prog)
+        {
+            if (string.IsNullOrEmpty(scene)) return defaultRoomCost;
+            if (acidRooms.Contains(scene) && Get(prog, "ACID") <= 0) return 100000;
+            int cost = defaultRoomCost;
+            if (acidRooms.Contains(scene)) cost += acidCost;
+            if (spikeRooms.Contains(scene)) cost += spikeCost;
+            if (enemyRooms.Contains(scene)) cost += enemyCost;
+            if (gauntletRooms.Contains(scene)) cost += gauntletCost;
+            if (darkRooms.Contains(scene)) cost += Get(prog, "LANTERN") > 0 ? darkCost : darkWithoutLantern;
+            roomCost[scene] = cost;
+            return cost;
         }
 
         public bool KnowsScene(string scene)
@@ -386,23 +454,49 @@ namespace CompletionistsCompass
 
             var startSet = new HashSet<string>(starts);
             var prev = new Dictionary<string, string>();
-            var q = new Queue<string>();
-            foreach (var s in starts) { if (reach.Contains(s)) { prev[s] = null; q.Enqueue(s); } }
+            var best = new Dictionary<string, int>();
+            var open = new List<string>();
+            foreach (var s in starts)
+            {
+                if (!reach.Contains(s)) continue;
+                prev[s] = null;
+                best[s] = 0;
+                open.Add(s);
+            }
             string goal = null;
             var goalSet = new HashSet<string>(goals);
-            while (q.Count > 0)
+            while (open.Count > 0)
             {
-                string u = q.Dequeue();
+                int pick = 0;
+                for (int i = 1; i < open.Count; i++) if (best[open[i]] < best[open[pick]]) pick = i;
+                string u = open[pick];
+                open.RemoveAt(pick);
                 if (goalSet.Contains(u) && !startSet.Contains(u)) { goal = u; break; }
                 List<string> l;
                 if (!fwd.TryGetValue(u, out l)) continue;
                 foreach (var v in l)
                 {
-                    if (!prev.ContainsKey(v)) { prev[v] = u; q.Enqueue(v); }
+                    int step = 1;
+                    string fromScene = SceneOf(u);
+                    string toScene = SceneOf(v);
+                    if (toScene != fromScene)
+                    {
+                        step = EnterCost(toScene, prog);
+                        if (step >= 100000) continue;
+                    }
+                    int next = best[u] + step;
+                    int old;
+                    if (best.TryGetValue(v, out old) && old <= next) continue;
+                    best[v] = next;
+                    prev[v] = u;
+                    if (!open.Contains(v)) open.Add(v);
                 }
             }
             if (goal == null)
             {
+                // The logic search can miss a door the transition graph still connects.
+                // Walk the doors with the same live requirements before giving up.
+                if (FindByTransitions(startScene, targetScene, prog, res)) return res;
                 res.Status = "nopath";
                 res.Message = "No route with current items.";
                 return res;
@@ -423,6 +517,63 @@ namespace CompletionistsCompass
             res.Status = "ok";
             res.Message = res.UsedStag ? "Route found (includes Stagways)." : "Route found.";
             return res;
+        }
+
+        private bool FindByTransitions(string startScene, string targetScene, Dictionary<string, double> prog, RouteResult res)
+        {
+            var prev = new Dictionary<string, string>();
+            var queue = new Queue<string>();
+            prev[startScene] = null;
+            queue.Enqueue(startScene);
+            while (queue.Count > 0)
+            {
+                string scene = queue.Dequeue();
+                if (scene == targetScene && scene != startScene) break;
+                List<string> terms;
+                if (!sceneTrans.TryGetValue(scene, out terms)) continue;
+                foreach (var term in terms)
+                {
+                    string target;
+                    if (!trTarget.TryGetValue(term, out target) || string.IsNullOrEmpty(target)) continue;
+                    string next = SceneOf(target);
+                    if (prev.ContainsKey(next)) continue;
+                    if (!TransitionOpen(term, prog)) continue;
+                    if (EnterCost(next, prog) >= 100000) continue;
+                    prev[next] = scene;
+                    queue.Enqueue(next);
+                }
+            }
+            if (!prev.ContainsKey(targetScene) || targetScene == startScene) return false;
+            var scenes = new List<string>();
+            for (string cursor = targetScene; cursor != null; cursor = prev[cursor]) scenes.Add(cursor);
+            scenes.Reverse();
+            res.Scenes = scenes;
+            res.Found = true;
+            res.Status = "ok";
+            res.Message = "Route found.";
+            return true;
+        }
+
+        private bool TransitionOpen(string term, Dictionary<string, double> prog)
+        {
+            string logic;
+            if (!defs.TryGetValue(term, out logic) || string.IsNullOrEmpty(logic)) return true;
+            if (logic.Trim() == "NONE") return false;
+            bool needsClaw = logic.IndexOf("CLAW", StringComparison.Ordinal) >= 0;
+            bool needsWings = logic.IndexOf("WINGS", StringComparison.Ordinal) >= 0;
+            bool needsDash = logic.IndexOf("DASH", StringComparison.Ordinal) >= 0 && logic.IndexOf("SUPERDASH", StringComparison.Ordinal) < 0;
+            bool needsShade = logic.IndexOf("SHADOWDASH", StringComparison.Ordinal) >= 0;
+            bool needsSuper = logic.IndexOf("SUPERDASH", StringComparison.Ordinal) >= 0;
+            bool needsAcid = logic.IndexOf("ACID", StringComparison.Ordinal) >= 0;
+            bool hasClaw = Get(prog, "LEFTCLAW") > 0 || Get(prog, "RIGHTCLAW") > 0;
+            bool hasWings = Get(prog, "WINGS") > 0;
+            if (needsShade && Get(prog, "LEFTDASH") < 2) return false;
+            if (needsAcid && Get(prog, "ACID") <= 0 && logic.IndexOf("|", StringComparison.Ordinal) < 0) return false;
+            if (needsClaw && !hasClaw && !hasWings && logic.IndexOf("|", StringComparison.Ordinal) < 0) return false;
+            if (needsWings && !hasWings && !hasClaw && logic.IndexOf("|", StringComparison.Ordinal) < 0) return false;
+            if (needsDash && Get(prog, "LEFTDASH") <= 0 && logic.IndexOf("|", StringComparison.Ordinal) < 0) return false;
+            if (needsSuper && Get(prog, "LEFTSUPERDASH") <= 0 && logic.IndexOf("|", StringComparison.Ordinal) < 0) return false;
+            return true;
         }
 
         private static readonly string[,] ReqNames = new string[,] {

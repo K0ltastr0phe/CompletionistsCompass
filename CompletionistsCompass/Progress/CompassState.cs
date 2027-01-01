@@ -193,6 +193,8 @@ namespace CompletionistsCompass
             return RouteCatalog.Steps.Count;
         }
 
+        private static bool _holdSelection;
+
         public static int SelectedStep
         {
             get
@@ -208,6 +210,16 @@ namespace CompletionistsCompass
                 CompassMod.LS.SelectedStep = value;
                 MarkViewDirty();
             }
+        }
+
+        public static void ForceSelect(int step)
+        {
+            if (step < 1) step = 1;
+            if (step > RouteCatalog.Steps.Count) step = RouteCatalog.Steps.Count;
+            _holdSelection = true;
+            CompassMod.LS.SelectedStep = step;
+            _planKey = "";
+            MarkViewDirty();
         }
 
         public static void ShowNotice(string text)
@@ -277,6 +289,7 @@ namespace CompletionistsCompass
         private static void SnapBackIfEarlierStepOpen()
         {
             int first = FirstNotDone();
+            if (_holdSelection) return;
             if (CompassMod.LS != null && (IsDone(SelectedStep) || SelectedStep > first))
             {
                 CompassMod.LS.SelectedStep = first;
@@ -426,7 +439,7 @@ namespace CompletionistsCompass
             }
             if (revertedManual) ShowNotice("Not done in save yet");
             int first = FirstNotDone();
-            if (first < firstBefore || IsDone(SelectedStep) || SelectedStep < first)
+            if (!_holdSelection && (first < firstBefore || IsDone(SelectedStep) || SelectedStep < first))
             {
                 if (SelectedStep != first)
                 {
