@@ -244,13 +244,14 @@ namespace CompletionistsCompass
                     if (dy > 0.35f && dy <= jumpHeight + 0.2f)
                     {
                         float reach = physics.RunSpeed * physics.AirTime(dy) + 0.4f;
+                        if (reach > 8f) reach = 8f;
                         if (adx <= reach) AddEdge(world, i, j, "jump", adx + dy + 0.4f);
                     }
-                    else if (dy < -0.6f && adx <= physics.RunSpeed * FallTime(-dy, physics) + 0.6f)
+                    else if (dy < -0.6f && dy > -14f && adx <= physics.RunSpeed * FallTime(-dy, physics) + 0.6f && adx <= 8f)
                     {
                         AddEdge(world, i, j, "drop", adx + 0.3f);
                     }
-                    else if (!a.LowCeiling && Math.Abs(dy) <= 0.35f && adx > SampleStep * 1.6f && adx <= physics.RunSpeed * physics.AirTime(0.2f))
+                    else if (!a.LowCeiling && Math.Abs(dy) <= 0.35f && adx > SampleStep * 1.6f && adx <= 6f)
                     {
                         AddEdge(world, i, j, "jump", adx + 0.5f);
                     }
