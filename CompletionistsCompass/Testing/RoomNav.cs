@@ -17,6 +17,7 @@ namespace CompletionistsCompass
         private static List<int> _path = new List<int>();
         private static int _pathIndex;
         private static string _followAction = "walk";
+        private static Vector3 _plannedGoal;
         private static string _edgeKeyNow = "";
         private static float _edgeStarted;
         private static Vector3 _edgePos;
@@ -143,20 +144,23 @@ namespace CompletionistsCompass
                 SteerFallback(hero, goal);
                 return;
             }
-            if (_path.Count == 0 || _pathIndex >= _path.Count || Vector3.Distance(pos, goal) > 0.4f && NeedsRepath(pos, goal))
+            if (_path.Count == 0 || _pathIndex >= _path.Count || (goal - _plannedGoal).sqrMagnitude > 1f)
             {
-                _path = NavGraph.FindPath(_world, pos.x, pos.y, goal.x, goal.y, FailedEdges);
+                _path = NavGraph.FindPath(_world, pos.x, FeetY(hero), goal.x, goal.y, FailedEdges);
                 _pathIndex = 0;
+                _plannedGoal = goal;
+                _edgeKeyNow = "";
             }
             if (_path.Count == 0)
             {
                 SteerFallback(hero, goal);
                 return;
             }
+            float feet = FeetY(hero);
             if (_pathIndex < _path.Count - 1)
             {
                 var here = _world.Nodes[_path[_pathIndex]];
-                if (Math.Abs(pos.x - here.X) <= 0.3f && Math.Abs(pos.y - here.Y) < 0.7f) _pathIndex++;
+                if (Math.Abs(pos.x - here.X) <= 0.3f && Math.Abs(feet - here.Y) < 0.45f) _pathIndex++;
             }
             int nextId = _path[Math.Min(_pathIndex, _path.Count - 1)];
             var next = _world.Nodes[nextId];
@@ -168,7 +172,9 @@ namespace CompletionistsCompass
                 _edgeKeyNow = NavGraph.EdgeKey(prevId, nextId);
                 _edgeStarted = Time.realtimeSinceStartup;
                 _edgePos = pos;
+                DriveEdge(hero, waypoint, _followAction);
                 LogEdge("start", hero, waypoint, _followAction);
+                return;
             }
             else if (Time.realtimeSinceStartup - _edgeStarted > 2f && (pos - _edgePos).sqrMagnitude < 0.04f)
             {
@@ -214,7 +220,11 @@ namespace CompletionistsCompass
                 _edgeKey = key;
                 _edgeFails = 1;
             }
-            if (_edgeFails >= 2) FailedEdges.Add(key);
+            if (_edgeFails >= 2)
+            {
+                FailedEdges.Add(key);
+                if (FailedEdgeLog != null) FailedEdgeLog(key);
+            }
             _path.Clear();
             _pathIndex = 0;
         }
@@ -405,6 +415,8 @@ namespace CompletionistsCompass
             bool right = waypoint.x > pos.x + 0.3f;
             bool left = waypoint.x < pos.x - 0.3f;
             bool ceiling = CeilingAbove(pos);
+            _heldRight = right;
+            _heldLeft = left;
             Hold(actions.right, right);
             Hold(actions.left, left);
             Hold(actions.attack, false);
@@ -428,6 +440,49 @@ namespace CompletionistsCompass
         }
 
         private static float _jumpHoldUntil;
+        private static bool _heldRight;
+        private static bool _heldLeft;
+
+        public static float FeetY(HeroController hero)
+        {
+            if (hero == null) return 0f;
+            foreach (var component in hero.GetComponents<Component>())
+            {
+                if (component == null) continue;
+                if (component.GetType().Name.IndexOf("Collider2D", StringComparison.Ordinal) < 0) continue;
+                var boundsProp = component.GetType().GetProperty("bounds");
+                if (boundsProp == null) continue;
+                var bounds = (Bounds)boundsProp.GetValue(component, null);
+                return bounds.min.y;
+            }
+            return hero.transform.position.y - 1.4f;
+        }
+
+        public static string ProbeRight(HeroController hero)
+        {
+            if (hero == null) return "";
+            float feet = FeetY(hero);
+            float[] heights = { feet + 0.15f, feet + 0.7f, feet + 1.35f };
+            string[] labels = { "feet", "mid", "head" };
+            Vector2[] dirs = { Vector2.right, new Vector2(1f, 0.6f).normalized, new Vector2(1f, -0.6f).normalized };
+            string[] dirNames = { "right", "up-right", "down-right" };
+            var parts = new List<string>();
+            for (int h = 0; h < heights.Length; h++)
+            {
+                for (int d = 0; d < dirs.Length; d++)
+                {
+                    Vector2 point;
+                    string name;
+                    int layer;
+                    if (RaycastAny(new Vector2(hero.transform.position.x, heights[h]), dirs[d], 2.2f, out point, out name, out layer))
+                    {
+                        parts.Add(labels[h] + "/" + dirNames[d] + "=" + name + " L" + layer + " @" + point.x.ToString("0.00") + "," + point.y.ToString("0.00"));
+                    }
+                    else parts.Add(labels[h] + "/" + dirNames[d] + "=none");
+                }
+            }
+            return string.Join("; ", parts.ToArray());
+        }
 
         private static void BeginHoldJump()
         {
@@ -457,8 +512,9 @@ namespace CompletionistsCompass
                 + " -> " + waypoint.x.ToString("0.00") + "," + waypoint.y.ToString("0.00")
                 + " move_input=" + hero.move_input.ToString("0.00")
                 + " vel=" + vx.ToString("0.00") + "," + vy.ToString("0.00")
-                + " right=" + (waypoint.x > hero.transform.position.x + 0.3f)
-                + " left=" + (waypoint.x < hero.transform.position.x - 0.3f));
+                + " feet=" + FeetY(hero).ToString("0.00")
+                + " right=" + _heldRight
+                + " left=" + _heldLeft);
         }
 
         private static void SteerAlong(HeroController hero, Vector3 waypoint, string action)
@@ -523,6 +579,38 @@ namespace CompletionistsCompass
         private static void Hold(InControl.PlayerAction action, bool pressed)
         {
             TestInput.Hold(action, pressed);
+        }
+
+        private static bool RaycastAny(Vector2 origin, Vector2 direction, float distance, out Vector2 point, out string name, out int layer)
+        {
+            point = origin;
+            name = "";
+            layer = -1;
+            try
+            {
+                var physics = Type.GetType("UnityEngine.Physics2D, UnityEngine.Physics2DModule");
+                if (physics == null) return false;
+                var method = physics.GetMethod("Raycast", new[] { typeof(Vector2), typeof(Vector2), typeof(float) });
+                if (method == null) return false;
+                object hit = method.Invoke(null, new object[] { origin, direction, distance });
+                if (hit == null) return false;
+                var collider = hit.GetType().GetProperty("collider").GetValue(hit, null);
+                if (collider == null) return false;
+                var trigger = collider.GetType().GetProperty("isTrigger");
+                if (trigger != null && (bool)trigger.GetValue(collider, null)) return false;
+                point = (Vector2)hit.GetType().GetProperty("point").GetValue(hit, null);
+                var go = collider.GetType().GetProperty("gameObject").GetValue(collider, null) as GameObject;
+                if (go != null)
+                {
+                    name = go.name;
+                    layer = go.layer;
+                }
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         private static bool Raycast(Vector3 origin, Vector2 direction, float distance, out Vector2 point, out string name)

@@ -460,10 +460,10 @@ namespace CompletionistsCompass
             RoomNav.Rebuild();
             Log("Nav graph nodes " + RoomNav.NodeCount);
             Vector3 start = HeroController.instance != null ? HeroController.instance.transform.position : Vector3.zero;
-            Transform startShiny = FindNamed(new[] { "Shiny Item" });
+            Transform startShiny = FindFuryShiny();
             Vector3 startGoal = startShiny != null ? startShiny.position : start + Vector3.right * 8f;
-            if (startShiny != null) Log("Fury shiny " + startShiny.position.x.ToString("0.00") + "," + startShiny.position.y.ToString("0.00"));
-            else Log("Fury shiny missing");
+            if (startShiny != null) Log("Fury shiny " + startShiny.position.x.ToString("0.00") + "," + startShiny.position.y.ToString("0.00") + " active=" + startShiny.gameObject.activeInHierarchy);
+            else Log("Fury shiny missing from " + (GameManager.instance != null ? GameManager.instance.sceneName : "?"));
             RoomNav.EdgeLog = Log;
             RoomNav.FailedEdgeLog = key => Log("failedEdge " + key);
             Log("Nav path " + RoomNav.DescribePath(start, startGoal));
@@ -494,7 +494,7 @@ namespace CompletionistsCompass
                     Capture(Path.Combine(_plan.ResultsDir, "walk-" + scene + "-" + ((int)Time.realtimeSinceStartup) + ".png"));
                     nextShot = Time.realtimeSinceStartup + 5f;
                 }
-                Transform shiny = FindNamed(new[] { "Shiny Item" });
+                Transform shiny = FindFuryShiny();
                 Vector3 goal = shiny != null ? shiny.position : pos + Vector3.right * 8f;
                 if (shiny != null && Vector3.Distance(pos, shiny.position) <= 1.2f)
                 {
@@ -619,6 +619,7 @@ namespace CompletionistsCompass
                         replanLog.Add(jumpRetry);
                         Log("Replan " + replans + " action " + jumpRetry + " from x=" + pos.x.ToString("0.00"));
                         Log("Nav path " + RoomNav.DescribePath(pos, goal));
+                        Log("Probe " + RoomNav.ProbeRight(hero));
                         if (ceiling) RoomNav.FailCurrentEdge();
                         else yield return FullJumpAttempt(hero, goal.x >= pos.x, failedJumps >= 3);
                         if (ceiling) RoomNav.Follow(hero, goal);
