@@ -66,8 +66,12 @@ namespace CompletionistsCompass
             Vector2 floorPoint;
             string floorName;
             bool floor = Raycast(probe + Vector3.up * 0.4f, Vector2.down, 4.5f, out floorPoint, out floorName);
-            bool ledge = !floor || floorPoint.y < pos.y - 1.1f;
-            return NavGraph.Classify(ceiling, wall, ledge, wallHeight, physics.JumpHeight());
+            return NavGraph.ClassifyHits(ceiling, wall, floor, floor ? floorPoint.y : pos.y, pos.y, wallHeight, physics.JumpHeight());
+        }
+
+        public static bool HasTerrainEvidence(Vector3 pos, bool towardRight)
+        {
+            return Classify(pos, towardRight) != TerrainKind.Clear;
         }
 
         public static bool CeilingAbove(Vector3 pos)
@@ -82,7 +86,7 @@ namespace CompletionistsCompass
             Vector3 probe = pos + (towardRight ? Vector3.right : Vector3.left) * 1.2f;
             Vector2 floorPoint;
             string floorName;
-            if (!Raycast(probe + Vector3.up * 0.35f, Vector2.down, 5f, out floorPoint, out floorName)) return true;
+            if (!Raycast(probe + Vector3.up * 0.35f, Vector2.down, 5f, out floorPoint, out floorName)) return false;
             return floorPoint.y < pos.y - 1.1f;
         }
 
@@ -153,6 +157,9 @@ namespace CompletionistsCompass
             _followAction = NavGraph.ActionBetween(_world, prevId, nextId);
             var waypoint = new Vector3(next.X, next.Y, 0f);
             if (_pathIndex >= _path.Count - 1) waypoint = goal;
+            bool goalRight = goal.x >= pos.x;
+            bool waypointAhead = goalRight ? waypoint.x > pos.x + 0.2f : waypoint.x < pos.x - 0.2f;
+            if (!waypointAhead && Math.Abs(goal.x - pos.x) > 0.35f) waypoint = new Vector3(goal.x, waypoint.y, 0f);
             SteerAlong(hero, waypoint, _followAction);
         }
 

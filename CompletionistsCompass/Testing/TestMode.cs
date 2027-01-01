@@ -459,6 +459,7 @@ namespace CompletionistsCompass
             RoomNav.Rebuild();
             Log("Nav graph nodes " + RoomNav.NodeCount);
             Vector3 start = HeroController.instance != null ? HeroController.instance.transform.position : Vector3.zero;
+            float walkStarted = Time.realtimeSinceStartup;
             float lastProgress = Time.realtimeSinceStartup;
             Vector3 lastPos = start;
             float nextShot = Time.realtimeSinceStartup + 10f;
@@ -488,9 +489,10 @@ namespace CompletionistsCompass
                     yield break;
                 }
                 Breakable wall = NextBreakable(pos, goal);
-                bool breaking = wall != null && StillBlocking(wall) && Mathf.Abs(wall.transform.position.x - pos.x) < 6f
-                    && ((goal.x >= pos.x && pos.x < wall.transform.position.x + 0.4f) || (goal.x < pos.x && pos.x > wall.transform.position.x - 0.4f));
-                string nextAction = breaking ? "break-wall" : RoomNav.FollowAction;
+                bool breaking = wall != null && StillBlocking(wall)
+                    && ((goal.x >= pos.x && pos.x < ColliderMaxX(wall) + 0.4f) || (goal.x < pos.x && pos.x > ColliderMinX(wall) - 0.4f));
+                bool inReach = breaking && InNailReach(pos, wall);
+                string nextAction = breaking ? (inReach ? "break-wall" : "walk") : "walk";
                 if (nextAction != action)
                 {
                     action = nextAction;
@@ -501,7 +503,14 @@ namespace CompletionistsCompass
                 }
                 if (breaking)
                 {
-                    lastProgress = Time.realtimeSinceStartup;
+                    float dx = FacingDelta(pos, wall);
+                    if (!inReach)
+                    {
+                        Steer(hero, new Vector3(pos.x + dx, wall.transform.position.y, 0f));
+                        lastProgress = Time.realtimeSinceStartup;
+                        yield return null;
+                        continue;
+                    }
                     if (Time.realtimeSinceStartup - breakStarted > 8f)
                     {
                         replans++;
@@ -514,16 +523,14 @@ namespace CompletionistsCompass
                             rooms.Add(RoomResult(scene, false, true, path, stuck, diverged, "breakable did not break"));
                             yield break;
                         }
+                        Steer(hero, wall.transform.position);
                         yield return null;
                         continue;
                     }
-                    float dx = wall.transform.position.x - pos.x;
-                    if (Mathf.Abs(dx) > 1.4f) RoomNav.Follow(hero, wall.transform.position);
-                    else
-                    {
-                        Face(hero, dx);
-                        PulseAttack(null, AttackDirection.normal);
-                    }
+                    Face(hero, dx);
+                    Steer(hero, new Vector3(pos.x + dx, pos.y, 0f));
+                    PulseAttack(null, AttackDirection.normal);
+                    lastProgress = Time.realtimeSinceStartup;
                     yield return null;
                     continue;
                 }
@@ -534,8 +541,18 @@ namespace CompletionistsCompass
                 }
                 else if (Time.realtimeSinceStartup - lastProgress > 8f)
                 {
-                    var dump = DumpNearby(pos, 4f);
                     bool towardRight = goal.x >= pos.x;
+                    bool introPause = Time.realtimeSinceStartup - walkStarted < 10f || !hero.acceptingInput || hero.controlReqlinquished;
+                    bool terrain = RoomNav.HasTerrainEvidence(pos, towardRight);
+                    if (introPause || !terrain)
+                    {
+                        Log("Stopped without terrain evidence at " + pos.x.ToString("0.00") + "," + pos.y.ToString("0.00") + ". Walking on.");
+                        lastProgress = Time.realtimeSinceStartup;
+                        SteerKingsPass(hero, shiny);
+                        yield return null;
+                        continue;
+                    }
+                    var dump = DumpNearby(pos, 4f);
                     var kind = RoomNav.Classify(pos, towardRight);
                     stuck.Add(new JObject
                     {
@@ -577,9 +594,13 @@ namespace CompletionistsCompass
                 {
                     SteerKingsPass(hero, shiny);
                 }
-                else
+                else if (RoomNav.CeilingAbove(pos) || (shiny != null && Math.Abs(shiny.position.y - pos.y) > 1.6f))
                 {
                     RoomNav.Follow(hero, goal);
+                }
+                else
+                {
+                    SteerKingsPass(hero, shiny);
                 }
                 yield return null;
             }
@@ -629,6 +650,63 @@ namespace CompletionistsCompass
                 }
             }
             return best;
+        }
+
+        private static bool InNailReach(Vector3 pos, Breakable wall)
+        {
+            float minX = ColliderMinX(wall);
+            float maxX = ColliderMaxX(wall);
+            bool facingRight = wall.transform.position.x >= pos.x;
+            return NavGraph.InNailReach(pos.x, minX, maxX, facingRight, 1.2f);
+        }
+
+        private static float FacingDelta(Vector3 pos, Breakable wall)
+        {
+            bool facingRight = wall.transform.position.x >= pos.x;
+            float edge = facingRight ? ColliderMinX(wall) : ColliderMaxX(wall);
+            return edge - pos.x;
+        }
+
+        private static float ColliderMinX(Breakable wall)
+        {
+            float minX, maxX;
+            if (TryColliderSpan(wall.gameObject, out minX, out maxX)) return minX;
+            return wall.transform.position.x - 0.4f;
+        }
+
+        private static float ColliderMaxX(Breakable wall)
+        {
+            float minX, maxX;
+            if (TryColliderSpan(wall.gameObject, out minX, out maxX)) return maxX;
+            return wall.transform.position.x + 0.4f;
+        }
+
+        private static bool TryColliderSpan(GameObject go, out float minX, out float maxX)
+        {
+            minX = float.PositiveInfinity;
+            maxX = float.NegativeInfinity;
+            bool any = false;
+            if (go == null) return false;
+            foreach (var child in go.GetComponentsInChildren<Transform>(true))
+            {
+                if (child == null) continue;
+                foreach (var component in child.GetComponents<Component>())
+                {
+                    if (component == null) continue;
+                    if (component.GetType().Name.IndexOf("Collider2D", System.StringComparison.Ordinal) < 0) continue;
+                    var trigger = component.GetType().GetProperty("isTrigger");
+                    var enabled = component.GetType().GetProperty("enabled");
+                    if (trigger != null && (bool)trigger.GetValue(component, null)) continue;
+                    if (enabled != null && !(bool)enabled.GetValue(component, null)) continue;
+                    var boundsProp = component.GetType().GetProperty("bounds");
+                    if (boundsProp == null) continue;
+                    var bounds = (Bounds)boundsProp.GetValue(component, null);
+                    if (bounds.min.x < minX) minX = bounds.min.x;
+                    if (bounds.max.x > maxX) maxX = bounds.max.x;
+                    any = true;
+                }
+            }
+            return any;
         }
 
         private static bool StillBlocking(Breakable wall)

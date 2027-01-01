@@ -112,27 +112,56 @@ namespace CompletionistsCompass
             return TerrainKind.Clear;
         }
 
+        /// <summary>
+        /// Terrain labels require a real layer-8 hit. A missed raycast is not a ledge.
+        /// </summary>
+        public static TerrainKind ClassifyHits(bool ceilingHit, bool wallHit, bool floorAheadHit, float floorAheadY, float posY, float wallHeight, float jumpHeight)
+        {
+            bool ledge = floorAheadHit && floorAheadY < posY - 1.1f;
+            return Classify(ceilingHit, wallHit, ledge, wallHeight, jumpHeight);
+        }
+
+        public static bool InNailReach(float heroX, float colliderMinX, float colliderMaxX, bool facingRight, float reach)
+        {
+            float edge = facingRight ? colliderMinX : colliderMaxX;
+            if (facingRight && heroX > colliderMaxX + 0.15f) return false;
+            if (!facingRight && heroX < colliderMinX - 0.15f) return false;
+            return Math.Abs(heroX - edge) <= reach;
+        }
+
         public static List<NavPlatform> Merge(IList<NavSample> samples)
         {
             var platforms = new List<NavPlatform>();
             if (samples == null || samples.Count == 0) return platforms;
             var ordered = new List<NavSample>(samples);
-            ordered.Sort(CompareSample);
-            NavPlatform current = null;
+            ordered.Sort(CompareSampleX);
+            var counts = new List<int>();
             for (int i = 0; i < ordered.Count; i++)
             {
                 var sample = ordered[i];
-                if (current == null
-                    || Math.Abs(sample.Y - current.Y) > HeightJoin
-                    || sample.X - current.X1 > SampleStep * 2.2f)
+                int best = -1;
+                float bestDy = HeightJoin;
+                for (int p = 0; p < platforms.Count; p++)
                 {
-                    current = new NavPlatform { X0 = sample.X, X1 = sample.X, Y = sample.Y };
-                    platforms.Add(current);
+                    var platform = platforms[p];
+                    float dy = Math.Abs(sample.Y - platform.Y);
+                    if (dy > bestDy) continue;
+                    if (sample.X + 0.01f < platform.X0) continue;
+                    if (sample.X - platform.X1 > SampleStep * 2.2f) continue;
+                    bestDy = dy;
+                    best = p;
+                }
+                if (best < 0)
+                {
+                    platforms.Add(new NavPlatform { X0 = sample.X, X1 = sample.X, Y = sample.Y });
+                    counts.Add(1);
                 }
                 else
                 {
-                    current.X1 = sample.X;
-                    current.Y = (current.Y + sample.Y) * 0.5f;
+                    var platform = platforms[best];
+                    if (sample.X > platform.X1) platform.X1 = sample.X;
+                    counts[best]++;
+                    platform.Y += (sample.Y - platform.Y) / counts[best];
                 }
             }
             return platforms;
@@ -175,6 +204,11 @@ namespace CompletionistsCompass
                     if (a.Platform == b.Platform && adx <= SampleStep * 1.6f && Math.Abs(dy) <= HeightJoin)
                     {
                         AddEdge(world, i, j, "walk", adx);
+                        continue;
+                    }
+                    if (adx <= SampleStep * 1.8f && Math.Abs(dy) <= 0.9f)
+                    {
+                        AddEdge(world, i, j, "walk", adx + Math.Abs(dy));
                         continue;
                     }
                     if (dy > 0.35f && dy <= jumpHeight + 0.2f)
@@ -331,11 +365,11 @@ namespace CompletionistsCompass
             return (float)Math.Sqrt(dx * dx + dy * dy);
         }
 
-        private static int CompareSample(NavSample a, NavSample b)
+        private static int CompareSampleX(NavSample a, NavSample b)
         {
-            int y = a.Y.CompareTo(b.Y);
-            if (y != 0) return y;
-            return a.X.CompareTo(b.X);
+            int x = a.X.CompareTo(b.X);
+            if (x != 0) return x;
+            return a.Y.CompareTo(b.Y);
         }
     }
 }
