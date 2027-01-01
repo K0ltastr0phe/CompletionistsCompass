@@ -25,6 +25,9 @@ static class Program
         Assert(NavGraph.Classify(false, true, false, 5f, 3.2f) == TerrainKind.Wall, "a tall wall ahead is a wall");
         Assert(NavGraph.ClassifyHits(false, false, false, 11.41f, 11.41f, 0f, 3.2f) == TerrainKind.Clear, "a missed floor raycast is not a ledge");
         Assert(NavGraph.ClassifyHits(false, false, true, 9.2f, 11.41f, 0f, 3.2f) == TerrainKind.Ledge, "a lower floor hit is a ledge");
+        Assert(!NavGraph.BlocksPath(99.72f, 11.41f, 105.72f, 113.3f, 114.2f, 9.0f, 12.5f), "a door past the next waypoint does not block");
+        Assert(!NavGraph.BlocksPath(99.72f, 11.41f, 105.72f, 100.2f, 101.0f, 16.0f, 19.0f), "a door above the path does not block");
+        Assert(NavGraph.BlocksPath(99.72f, 11.41f, 105.72f, 100.4f, 101.2f, 11.0f, 13.2f), "a solid door between the Knight and the waypoint blocks");
         Assert(!NavGraph.InNailReach(54.59f, 58.35f, 59.20f, true, 1.2f), "x=54.59 is short of Tute Door 1 nail reach");
         Assert(NavGraph.InNailReach(57.30f, 58.35f, 59.20f, true, 1.2f), "the facing collider edge within 1.2u is nail reach");
         ReplayTutorial01();

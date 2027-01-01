@@ -451,6 +451,7 @@ namespace CompletionistsCompass
             var diverged = new JArray();
             string scene = GameManager.instance != null ? GameManager.instance.sceneName : "";
             var breakables = FindBreakables();
+            breakables.Sort(CompareBreakablePos);
             var names = new List<string>();
             foreach (var item in breakables) names.Add(item.name);
             var actions = IntraScenePath.Plan(RouteCatalog.CanonicalScene(scene), step.Step, names);
@@ -466,6 +467,10 @@ namespace CompletionistsCompass
             string action = "";
             float breakStarted = 0f;
             int replans = 0;
+            var replanLog = new JArray();
+            var passed = new HashSet<int>();
+            int lastHealth = PlayerData.instance != null ? PlayerData.instance.health : 5;
+            var fightMoves = new HashSet<string>();
             while (Time.realtimeSinceStartup < deadline)
             {
                 var hero = HeroController.instance;
@@ -488,9 +493,38 @@ namespace CompletionistsCompass
                     rooms.Add(RoomResult(scene, path.Count > 1, false, path, stuck, diverged, "reached shiny"));
                     yield break;
                 }
-                Breakable wall = NextBreakable(pos, goal);
-                bool breaking = wall != null && StillBlocking(wall)
-                    && ((goal.x >= pos.x && pos.x < ColliderMaxX(wall) + 0.4f) || (goal.x < pos.x && pos.x > ColliderMinX(wall) - 0.4f));
+                HealthManager enemy = FindEnemyOnPath(pos, goal, 3f);
+                if (enemy != null)
+                {
+                    if (action != "fight")
+                    {
+                        action = "fight";
+                        Log("Action fight " + enemy.name);
+                    }
+                    if (PlayerData.instance != null && PlayerData.instance.health < lastHealth)
+                    {
+                        lastHealth = PlayerData.instance.health;
+                        Steer(hero, pos + (enemy.transform.position.x >= pos.x ? Vector3.left : Vector3.right) * 1.4f);
+                    }
+                    else
+                    {
+                        if (PlayerData.instance != null) lastHealth = PlayerData.instance.health;
+                        FightFrame(enemy, fightMoves);
+                        if (Mathf.Abs(enemy.transform.position.x - pos.x) < 1.1f && hero.cState.onGround && (Time.frameCount / 20) % 5 == 0)
+                        {
+                            var hop = InputHandler.Instance;
+                            if (hop != null && hop.inputActions != null) Hold(hop.inputActions.jump, true);
+                        }
+                    }
+                    lastProgress = Time.realtimeSinceStartup;
+                    yield return null;
+                    continue;
+                }
+                float waypointX = goal.x;
+                if (Mathf.Abs(goal.x - pos.x) > 6f) waypointX = pos.x + (goal.x >= pos.x ? 6f : -6f);
+                Breakable wall = NextBreakable(pos, waypointX, passed);
+                bool breaking = wall != null && StillBlocking(wall) && BlocksWaypoint(pos, waypointX, wall);
+                if (wall != null && !breaking) passed.Add(wall.GetInstanceID());
                 bool inReach = breaking && InNailReach(pos, wall);
                 string nextAction = breaking ? (inReach ? "break-wall" : "walk") : "walk";
                 if (nextAction != action)
@@ -514,16 +548,25 @@ namespace CompletionistsCompass
                     if (Time.realtimeSinceStartup - breakStarted > 8f)
                     {
                         replans++;
-                        Log("Replan " + replans + " after break attempt on " + wall.name);
+                        Breakable again = NextBreakable(pos, waypointX, passed);
+                        bool stillBlocks = again != null && StillBlocking(again) && BlocksWaypoint(pos, waypointX, again);
+                        string retry = stillBlocks ? "break-wall " + again.name : "walk-past";
+                        if (!stillBlocks && wall != null) passed.Add(wall.GetInstanceID());
+                        replanLog.Add(retry);
+                        Log("Replan " + replans + " action " + retry + " from x=" + pos.x.ToString("0.00"));
                         breakStarted = Time.realtimeSinceStartup;
                         action = "";
                         RoomNav.Invalidate();
                         if (replans > 6)
                         {
-                            rooms.Add(RoomResult(scene, false, true, path, stuck, diverged, "breakable did not break"));
+                            WriteFailureDump(scene, pos, stuck, "breakable did not break");
+                            var failed = RoomResult(scene, false, true, path, stuck, diverged, "breakable did not break");
+                            failed["replans"] = replanLog;
+                            rooms.Add(failed);
                             yield break;
                         }
-                        Steer(hero, wall.transform.position);
+                        if (stillBlocks) Steer(hero, wall.transform.position);
+                        else SteerKingsPass(hero, shiny);
                         yield return null;
                         continue;
                     }
@@ -582,9 +625,13 @@ namespace CompletionistsCompass
                     action = "";
                     RoomNav.Invalidate();
                     RoomNav.Rebuild();
+                    replanLog.Add(kind.ToString());
                     if (replans > 6 && (hero.transform.position - pos).sqrMagnitude < 0.25f)
                     {
-                        rooms.Add(RoomResult(scene, false, true, path, stuck, diverged, "stuck in room"));
+                        WriteFailureDump(scene, pos, stuck, "stuck in room");
+                        var failed = RoomResult(scene, false, true, path, stuck, diverged, "stuck in room");
+                        failed["replans"] = replanLog;
+                        rooms.Add(failed);
                         yield break;
                     }
                     continue;
@@ -593,6 +640,10 @@ namespace CompletionistsCompass
                 if (spike != null && spike.position.x > pos.x - 0.4f && spike.position.x < pos.x + 3f)
                 {
                     SteerKingsPass(hero, shiny);
+                }
+                else if (RoomNav.FloorAheadLower(pos, goal.x >= pos.x))
+                {
+                    Steer(hero, new Vector3(pos.x + (goal.x >= pos.x ? 1.6f : -1.6f), pos.y - 2f, 0f));
                 }
                 else if (RoomNav.CeilingAbove(pos) || (shiny != null && Math.Abs(shiny.position.y - pos.y) > 1.6f))
                 {
@@ -604,7 +655,67 @@ namespace CompletionistsCompass
                 }
                 yield return null;
             }
-            rooms.Add(RoomResult(scene, false, true, path, stuck, diverged, "in-room walk timed out"));
+            var timeoutHero = HeroController.instance;
+            Vector3 timeoutPos = timeoutHero != null ? timeoutHero.transform.position : lastPos;
+            WriteFailureDump(scene, timeoutPos, stuck, "in-room walk timed out");
+            var timed = RoomResult(scene, false, true, path, stuck, diverged, "in-room walk timed out");
+            timed["replans"] = replanLog;
+            rooms.Add(timed);
+        }
+
+        private static int CompareBreakablePos(Breakable a, Breakable b)
+        {
+            float ax = a != null ? a.transform.position.x : 0f;
+            float bx = b != null ? b.transform.position.x : 0f;
+            return ax.CompareTo(bx);
+        }
+
+        private static HealthManager FindEnemyOnPath(Vector3 from, Vector3 goal, float range)
+        {
+            HealthManager best = null;
+            float bestDist = range;
+            var all = UnityEngine.Object.FindObjectsOfType<HealthManager>();
+            if (all == null) return null;
+            foreach (var health in all)
+            {
+                if (health == null || !health.isActiveAndEnabled || health.hp <= 0) continue;
+                if (health.GetComponent<HeroController>() != null) continue;
+                float dx = health.transform.position.x - from.x;
+                bool ahead = goal.x >= from.x ? dx >= -0.6f : dx <= 0.6f;
+                if (!ahead) continue;
+                float dist = Vector3.Distance(from, health.transform.position);
+                if (dist < bestDist)
+                {
+                    bestDist = dist;
+                    best = health;
+                }
+            }
+            return best;
+        }
+
+        private static bool BlocksWaypoint(Vector3 pos, float waypointX, Breakable wall)
+        {
+            float minX, maxX, minY, maxY;
+            if (!TryColliderBox(wall.gameObject, pos.y, out minX, out maxX, out minY, out maxY)) return false;
+            return NavGraph.BlocksPath(pos.x, pos.y, waypointX, minX, maxX, minY, maxY);
+        }
+
+        private void WriteFailureDump(string scene, Vector3 pos, JArray stuck, string detail)
+        {
+            var dump = DumpNearby(pos, 4f);
+            bool towardRight = true;
+            var kind = RoomNav.Classify(pos, towardRight);
+            stuck.Add(new JObject
+            {
+                ["scene"] = scene,
+                ["x"] = pos.x,
+                ["y"] = pos.y,
+                ["terrain"] = kind.ToString(),
+                ["detail"] = detail,
+                ["nearby"] = dump
+            });
+            Log("Failure dump " + dump.Count + " objects near " + pos.x.ToString("0.00") + "," + pos.y.ToString("0.00") + " terrain " + kind);
+            if (_plan != null) Capture(Path.Combine(_plan.ResultsDir, "walk-" + scene + "-fail.png"));
         }
 
         private static List<Breakable> FindBreakables()
@@ -635,14 +746,19 @@ namespace CompletionistsCompass
 
         private static Breakable NextBreakable(Vector3 from, Vector3 goal)
         {
+            return NextBreakable(from, goal.x, null);
+        }
+
+        private static Breakable NextBreakable(Vector3 from, float waypointX, HashSet<int> passed)
+        {
             Breakable best = null;
             float bestDist = float.MaxValue;
             foreach (var item in FindBreakables())
             {
-                float x = item.transform.position.x;
-                bool toward = goal.x >= from.x ? x >= from.x - 0.5f && x <= goal.x + 1f : x <= from.x + 0.5f && x >= goal.x - 1f;
-                if (!toward) continue;
-                float dist = Mathf.Abs(x - from.x);
+                if (item == null) continue;
+                if (passed != null && passed.Contains(item.GetInstanceID())) continue;
+                if (!BlocksWaypoint(from, waypointX, item)) continue;
+                float dist = Mathf.Abs(ColliderMinX(item) - from.x);
                 if (dist < bestDist)
                 {
                     bestDist = dist;
@@ -683,13 +799,21 @@ namespace CompletionistsCompass
 
         private static bool TryColliderSpan(GameObject go, out float minX, out float maxX)
         {
+            float minY, maxY;
+            return TryColliderBox(go, float.NaN, out minX, out maxX, out minY, out maxY);
+        }
+
+        private static bool TryColliderBox(GameObject go, float heroY, out float minX, out float maxX, out float minY, out float maxY)
+        {
             minX = float.PositiveInfinity;
             maxX = float.NegativeInfinity;
+            minY = float.PositiveInfinity;
+            maxY = float.NegativeInfinity;
             bool any = false;
             if (go == null) return false;
             foreach (var child in go.GetComponentsInChildren<Transform>(true))
             {
-                if (child == null) continue;
+                if (child == null || !child.gameObject.activeInHierarchy) continue;
                 foreach (var component in child.GetComponents<Component>())
                 {
                     if (component == null) continue;
@@ -701,8 +825,11 @@ namespace CompletionistsCompass
                     var boundsProp = component.GetType().GetProperty("bounds");
                     if (boundsProp == null) continue;
                     var bounds = (Bounds)boundsProp.GetValue(component, null);
+                    if (!float.IsNaN(heroY) && (bounds.max.y < heroY - 0.2f || bounds.min.y > heroY + 1.7f)) continue;
                     if (bounds.min.x < minX) minX = bounds.min.x;
                     if (bounds.max.x > maxX) maxX = bounds.max.x;
+                    if (bounds.min.y < minY) minY = bounds.min.y;
+                    if (bounds.max.y > maxY) maxY = bounds.max.y;
                     any = true;
                 }
             }
