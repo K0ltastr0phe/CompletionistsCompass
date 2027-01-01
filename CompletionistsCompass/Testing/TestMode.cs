@@ -247,6 +247,10 @@ namespace CompletionistsCompass
             {
                 yield return Explore(step);
             }
+            else if (action == "platformtest")
+            {
+                yield return PlatformTest(step);
+            }
 
             if (action == "record" || action == "teleport" || action == "selectstep" || action == "openmap" || action == "walkroute")
             {
